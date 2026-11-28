@@ -38,7 +38,7 @@ attaché stelt regels voor op basis van hoe je de concepten van Claude aanpast. 
 
 ## Eerst meten
 
-Stap 1 is ook de meting of attaché je tijd bespaart. Een opdracht `scripts/mailagent.sh balans` laat per week en per project zien welk deel van de concepten ongewijzigd, licht aangepast, herschreven of niet gebruikt is. Ook toont hij hoe vaak je Wrong suggestion koos of een project verbeterde. De opdracht draait op je Mac en stuurt niets weg. Hoeveel tijd je aan mail besteedt, meet de app niet. Schrijf dat daarom zelf op, ook in de week voordat je attaché gebruikt.
+Stap 1 is ook de meting of attaché je tijd bespaart. Een opdracht `scripts/mailagent.sh balans` laat per week en per project zien welk deel van de concepten ongewijzigd, licht aangepast, herschreven of niet gebruikt is. Ook toont hij hoe vaak je Wrong suggestion koos of een project verbeterde. De opdracht werkt alleen op je Mac en stuurt niets weg. Hoeveel tijd je aan mail besteedt, meet de app niet. Schrijf dat daarom zelf op, ook in de week voordat je attaché gebruikt.
 
 Grens voor de beslissing (een schatting): verstuur je na twee weken minder dan de helft van de concepten met kleine wijzigingen, of mislukken acties in Mail geregeld, dan werken we eerst daaraan voordat de voorstellen worden gebouwd.
 
