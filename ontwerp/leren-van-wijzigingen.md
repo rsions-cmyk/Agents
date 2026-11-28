@@ -16,8 +16,8 @@ attaché stelt regels voor op basis van hoe je de concepten van Claude aanpast. 
 ## Hoe het werkt
 
 1. **Teksten naast elkaar.** Per beantwoorde mail zet attaché drie teksten naast elkaar: het concept, de goedgekeurde tekst en de verstuurde tekst. De verstuurde tekst vindt hij via In-Reply-To en References. attaché meet hoeveel er veranderd is en deelt elk antwoord in als ongewijzigd, kleine wijzigingen, herschreven of niet gebruikt. Een grens voor kleine wijzigingen kan bijvoorbeeld 85 procent overeenkomst zijn (Python `difflib`). Die grens stellen we bij na de eerste cijfers.
-2. **Eens per week een ronde.** attaché stuurt de antwoorden met wijzigingen per project naar Claude, geanonimiseerd en zonder tools. Hij vraagt om hoogstens drie voorstellen, en elk voorstel moet berusten op minstens drie verschillende mails. Mail van privé-afzenders gaat niet mee.
-3. **Voorstellen.** Elk voorstel is één zin, met het project en twee of drie korte fragmenten van het concept en jouw versie. Je kiest Accept, Edit of Reject.
+2. **Eens per week een ronde.** De ronde loopt op maandag in de eerste vaste ronde (07:45). attaché stuurt de antwoorden met wijzigingen per project naar Claude, geanonimiseerd en zonder tools. Hij vraagt om hoogstens drie voorstellen, en elk voorstel moet berusten op minstens drie verschillende mails. Mail van privé-afzenders gaat niet mee.
+3. **Voorstellen.** De voorstellen staan op maandag bovenaan To do (besloten op 28 november 2026). Elk voorstel is één zin, met het project en twee of drie korte fragmenten van het concept en jouw versie. Je kiest Accept, Edit of Reject. Kies je die week niet, dan verhuist het voorstel naar Settings, bij de lijst met regels, zodat het je de week erna niet meer in de weg staat.
 4. **Toepassen.** Goedgekeurde regels gaan bij elk concept mee naar Claude, na de projectinstructies, onder de kop "Geleerd uit je wijzigingen". Onder Settings staat de lijst met regels. Daar zet je een regel uit, pas je hem aan of verwijder je hem.
 
 ## Voorbeelden van regels
@@ -44,7 +44,6 @@ Grens voor de beslissing (een schatting): verstuur je na twee weken minder dan d
 
 ## Open vragen
 
-- Waar komen de voorstellen te staan? Op maandag bovenaan To do, of alleen onder Settings?
 - Vraagt attaché om een reden als je een concept helemaal herschrijft? Eén tik (verkeerde aanpak, verkeerde feiten, verkeerde toon) geeft betere voorstellen, maar kost je bij elk herschreven antwoord een klik.
 - Is drie mails genoeg voor een voorstel?
 

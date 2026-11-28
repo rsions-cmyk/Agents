@@ -25,8 +25,10 @@ Geen open vragen.
 
 Voorstel, nog niet gebouwd. attaché vergelijkt het concept van Claude met wat je uiteindelijk hebt verstuurd en stelt eens per week hoogstens drie regels voor, die jij goedkeurt of afwijst. Stap 1 is ook de meting of attaché je tijd bespaart (`scripts/mailagent.sh balans`).
 
+Besloten op 28 november 2026:
+- De voorstellen staan op maandag bovenaan To do.
+
 Open vragen:
-- Waar komen de voorstellen te staan, op maandag bovenaan To do of alleen onder Settings?
 - Vraagt attaché met één tik om een reden als je een concept helemaal herschrijft?
 - Is drie mails genoeg voor een voorstel?
 
