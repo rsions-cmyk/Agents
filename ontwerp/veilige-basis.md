@@ -36,7 +36,7 @@ Komt een gegeven van een actie uit een mail, dan wordt die actie altijd een voor
 ## Regel 3: zichtbaar en terug te draaien
 
 - Elke automatische actie komt in een logboek dat je in de app kunt lezen, met de vraag "wat heeft attaché vandaag gedaan" als uitgangspunt, en met Undo bij elke actie.
-- Er komt een daglimiet voor automatische acties. Wordt die overschreden, dan stopt de automatisering en meldt attaché dat.
+- Er komt een daglimiet van 50 automatische acties. Wordt die overschreden, dan stopt de automatisering voor die dag en meldt attaché dat.
 - Onder Settings komt één schakelaar die alle automatisering stopt. Wat je zelf doet in de app blijft werken.
 
 ## Regel 4: één ingang voor agents
@@ -74,16 +74,18 @@ Besloten op 28 november 2026. Deze actie past bij regel 1. Ze blijft binnen Mail
 **Daarom alleen afzenders die jij hebt bevestigd.**
 
 1. Tijdens de twee weken meten telt attaché per afzender hoe vaak je zijn mail in Tidy up archiveert zonder hem te openen.
-2. Na drie keer stelt attaché voor om mail van die afzender voortaan automatisch te archiveren. Je kiest Ja of Nee. In Tidy up kun je bij een afzender ook zelf Always archive kiezen.
+2. Na drie keer (besloten op 28 november 2026) stelt attaché voor om mail van die afzender voortaan automatisch te archiveren. Je kiest Ja of Nee. In Tidy up kun je bij een afzender ook zelf Always archive kiezen.
 3. attaché archiveert een mail alleen automatisch als de afzender op die lijst staat en de mail ook als nieuwsbrief herkend is. Beide voorwaarden moeten kloppen.
 
 **Uitzonderingen.** Mail van een belangrijke afzender wordt nooit automatisch gearchiveerd, en ook een antwoord op een mail die je zelf hebt gestuurd niet.
 
 **Wanneer.** In de vaste rondes (07:45, 12:45 en 16:15), tegelijk met het sorteren.
 
+**Ongelezen.** attaché laat een automatisch gearchiveerde nieuwsbrief ongelezen (besloten op 28 november 2026). In het archief zie je dan nog welke je niet hebt gelezen.
+
 **Zichtbaar.** Bovenaan Tidy up staat "Archived automatically today", met het aantal. Die regel opent de lijst. Bij elke mail staan Undo (terug naar de inbox) en Stop for this sender. Elke actie komt in het logboek.
 
-**Grenzen.** De daglimiet geldt ook hier. Wordt die overschreden, dan stopt het archiveren voor die dag en meldt attaché dat. Onder Settings staat de schakelaar Archive newsletters automatically. Die staat uit tot je hem zelf aanzet.
+**Grenzen.** De daglimiet van 50 acties geldt ook hier. Wordt die overschreden, dan stopt het archiveren voor die dag en meldt attaché dat. Onder Settings staat de schakelaar Archive newsletters automatically. Die staat uit tot je hem zelf aanzet.
 
 **Bouwen.** Samen met het logboek, de daglimiet en de schakelaar uit regel 3, want zonder die drie mag er niets automatisch gebeuren. Deze actie is klein en scheelt elke dag tijd. Daarom kan ze direct na de twee weken meten komen, vóór het leren van je wijzigingen. Het tellen uit stap 1 kan al in de meetperiode beginnen, want dat verandert niets aan je mail.
 
@@ -97,7 +99,4 @@ Besloten op 28 november 2026. Deze actie past bij regel 1. Ze blijft binnen Mail
 
 ## Open vragen
 
-- Hoe hoog moet de daglimiet zijn?
-- Is drie keer ongelezen archiveren genoeg voor een voorstel?
-- Laat attaché een automatisch gearchiveerde nieuwsbrief ongelezen, of zet hij hem op gelezen?
 - Wil je bij een voorstel van een agent zien welke agent het deed, en waarom?
