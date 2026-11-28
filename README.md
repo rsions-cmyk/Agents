@@ -160,7 +160,7 @@ With `backend: api`, each email costs one call to sort it, and email that needs 
 | `mailagent/sources/` | Outlook, Apple Mail and a test folder |
 | `mailagent/web.py` | the app's web server |
 | `mailagent/static/` | the app page, icons and manifest |
-| `ontwerp/` | the logo as vector files |
+| `ontwerp/` | design notes in Dutch (listed in `ontwerp/README.md`) and the logo as vector files |
 | `data/` | database, log files, overview (not in git) |
 
 ## Testing
