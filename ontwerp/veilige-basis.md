@@ -47,6 +47,7 @@ Een agent werkt nooit rechtstreeks met Mail of de Agenda. Hij komt binnen via ee
 - De ingang kent alleen de automatische acties en voorstellen. Een verzendactie bestaat er niet.
 - De ingang geeft alleen de gegevens die een taak nodig heeft. Mail van privé-afzenders blijft erbuiten, en studentnummers en IBAN's blijven codes.
 - Alles wat een agent doet, komt in hetzelfde logboek, met de naam van de agent erbij.
+- Bij elk voorstel van een agent toont attaché welke agent het deed en waarom, in één zin van de agent zelf (besloten op 28 november 2026). Die zin is informatie voor jou. attaché voert er niets op uit.
 
 Zo kan een agent zoals Hermes of Claude Code later op attaché werken, maar nooit naast attaché op je inbox.
 
@@ -96,7 +97,3 @@ Besloten op 28 november 2026. Deze actie past bij regel 1. Ze blijft binnen Mail
 3. Het logboek in de app, de daglimiet en de schakelaar (regel 3), met nieuwsbrieven archiveren als eerste automatische actie.
 4. Leren van je wijzigingen, en eventueel de chat over het concept.
 5. De ingang voor agents (regel 4), met de oplossing voor het bekende gat.
-
-## Open vragen
-
-- Wil je bij een voorstel van een agent zien welke agent het deed, en waarom?
