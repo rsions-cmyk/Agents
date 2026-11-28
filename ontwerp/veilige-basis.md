@@ -65,16 +65,39 @@ De server maakt geen onderscheid tussen jou en een programma op je Mac. De sessi
 
 Een agent met toegang tot de terminal op je Mac kan via AppleScript om attaché heen Mail bedienen. attaché is dus alleen een veilige basis als agents geen terminal gebruiken met toestemming om Mail te bedienen. Die toestemming beheer je in macOS onder Systeeminstellingen, Privacy en beveiliging, Automatisering. Kijk daar na of er een app bij is gekomen die Mail mag bedienen, voordat je een agent op je Mac zet.
 
+## Eerste automatische actie: nieuwsbrieven archiveren
+
+Besloten op 28 november 2026. Deze actie past bij regel 1. Ze blijft binnen Mail, ze is terug te draaien en er gaat niets naar buiten. Claude komt er niet aan te pas, want nieuwsbrieven gaan nu al niet naar Claude (`nieuwsbrieven_overslaan`).
+
+**Het risico.** attaché herkent een nieuwsbrief aan de mail zelf, aan een afmeldlink of een markering als bulkmail. Die kenmerken kan elke afzender toevoegen. Ook mail die ertoe doet heeft soms een afmeldlink, bijvoorbeeld meldingen uit Brightspace of reviewverzoeken uit een systeem van een tijdschrift. Archiveren op alleen die kenmerken zou zulke mail ongezien wegzetten.
+
+**Daarom alleen afzenders die jij hebt bevestigd.**
+
+1. Tijdens de twee weken meten telt attaché per afzender hoe vaak je zijn mail in Tidy up archiveert zonder hem te openen.
+2. Na drie keer stelt attaché voor om mail van die afzender voortaan automatisch te archiveren. Je kiest Ja of Nee. In Tidy up kun je bij een afzender ook zelf Always archive kiezen.
+3. attaché archiveert een mail alleen automatisch als de afzender op die lijst staat en de mail ook als nieuwsbrief herkend is. Beide voorwaarden moeten kloppen.
+
+**Uitzonderingen.** Mail van een belangrijke afzender wordt nooit automatisch gearchiveerd, en ook een antwoord op een mail die je zelf hebt gestuurd niet.
+
+**Wanneer.** In de vaste rondes (07:45, 12:45 en 16:15), tegelijk met het sorteren.
+
+**Zichtbaar.** Bovenaan Tidy up staat "Archived automatically today", met het aantal. Die regel opent de lijst. Bij elke mail staan Undo (terug naar de inbox) en Stop for this sender. Elke actie komt in het logboek.
+
+**Grenzen.** De daglimiet geldt ook hier. Wordt die overschreden, dan stopt het archiveren voor die dag en meldt attaché dat. Onder Settings staat de schakelaar Archive newsletters automatically. Die staat uit tot je hem zelf aanzet.
+
+**Bouwen.** Samen met het logboek, de daglimiet en de schakelaar uit regel 3, want zonder die drie mag er niets automatisch gebeuren. Deze actie is klein en scheelt elke dag tijd. Daarom kan ze direct na de twee weken meten komen, vóór het leren van je wijzigingen. Het tellen uit stap 1 kan al in de meetperiode beginnen, want dat verandert niets aan je mail.
+
 ## Volgorde
 
 1. De test op de Mac (zondag 29 november 2026).
-2. Twee weken meten (`leren-van-wijzigingen.md`, stap 1).
-3. Leren van je wijzigingen, en eventueel de chat over het concept.
-4. Het logboek in de app, de daglimiet en de schakelaar (regel 3).
+2. Twee weken meten (`leren-van-wijzigingen.md`, stap 1), en tellen welke afzenders je ongelezen archiveert.
+3. Het logboek in de app, de daglimiet en de schakelaar (regel 3), met nieuwsbrieven archiveren als eerste automatische actie.
+4. Leren van je wijzigingen, en eventueel de chat over het concept.
 5. De ingang voor agents (regel 4), met de oplossing voor het bekende gat.
 
 ## Open vragen
 
-- Welke acties wil je als eerste automatisch laten gebeuren? Archiveren van nieuwsbrieven ligt voor de hand.
 - Hoe hoog moet de daglimiet zijn?
+- Is drie keer ongelezen archiveren genoeg voor een voorstel?
+- Laat attaché een automatisch gearchiveerde nieuwsbrief ongelezen, of zet hij hem op gelezen?
 - Wil je bij een voorstel van een agent zien welke agent het deed, en waarom?
