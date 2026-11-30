@@ -892,38 +892,51 @@ def test_belangrijke_afzender_nooit_overgeslagen(omgeving):
 
 
 def test_al_beantwoord_en_wacht_op_antwoord(omgeving):
-    from datetime import date
+    from datetime import date, datetime, timedelta, timezone
+    from email.utils import format_datetime
     from mailagent.pipeline import controleer_uitgaand
 
     cfg, store, bronnen = omgeving
+    # verstuurd op de laatste werkdag voor vandaag: de controle kijkt een week terug, dus vaste data verlopen
+    dag = date.today() - timedelta(days=1)
+    while dag.weekday() >= 5:
+        dag -= timedelta(days=1)
+    tz = timezone(timedelta(hours=1))
+    op = lambda uur: format_datetime(datetime(dag.year, dag.month, dag.day, uur, tzinfo=tz))
+    terug = dag
+    for _ in range(3):                                    # drie werkdagen later
+        terug += timedelta(days=1)
+        while terug.weekday() >= 5:
+            terug += timedelta(days=1)
+    maand = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][dag.month - 1]
     run(cfg, store, bronnen, NepLLM())
     # 1. de studentmail beantwoordde je vanaf je telefoon
     _verstuur(cfg, "antwoord.eml",
               "From: docent@buas.nl\nTo: 123456@students.buas.nl\nSubject: Re: Uitstel portfolio stage\n"
-              "Date: Mon, 23 Nov 2026 10:00:00 +0100\nMessage-ID: <antw1@buas.nl>\nIn-Reply-To: <a1@students.buas.nl>\n\n"
+              f"Date: {op(10)}\nMessage-ID: <antw1@buas.nl>\nIn-Reply-To: <a1@students.buas.nl>\n\n"
               "Hoi Sanne, je krijgt een week uitstel.\n")
     # 2. een eigen mail met een vraag, en een zonder
     _verstuur(cfg, "vraag.eml",
               "From: docent@buas.nl\nTo: co-auteur@uni.example\nSubject: Revisie hoofdstuk 3\n"
-              "Date: Mon, 23 Nov 2026 11:00:00 +0100\nMessage-ID: <vraag1@buas.nl>\n\n"
+              f"Date: {op(11)}\nMessage-ID: <vraag1@buas.nl>\n\n"
               "Hoi Mark,\n\nKun je voor vrijdag laten weten of de revisie lukt?\n")
     _verstuur(cfg, "bedankt.eml",
               "From: docent@buas.nl\nTo: collega@buas.nl\nSubject: Dank\n"
-              "Date: Mon, 23 Nov 2026 12:00:00 +0100\nMessage-ID: <dank1@buas.nl>\n\nDank voor het overleg.\n")
+              f"Date: {op(12)}\nMessage-ID: <dank1@buas.nl>\n\nDank voor het overleg.\n")
     tel = controleer_uitgaand(cfg, store, bronnen, NepLLM())
     assert tel["beantwoord"] == 1 and tel["wacht_nieuw"] == 1
     student = next(r for r in store.items() if r["onderwerp"] == "Uitstel portfolio stage")
-    assert "answered this email on 23 Nov" in store.item(student["id"])["lijkt_beantwoord"]
+    assert f"answered this email on {dag.day} {maand}" in store.item(student["id"])["lijkt_beantwoord"]
     assert store.item(student["id"])["status"] == "wacht"                  # de app handelt niets zelf af
     wacht = store.wacht_op_lijst("wacht")
     assert [w["onderwerp"] for w in wacht] == ["Revisie hoofdstuk 3"] and wacht[0]["wat"] == "de datum"
-    assert wacht[0]["herinner_op"] == "2026-11-26"                         # ma 23 nov + drie werkdagen
+    assert wacht[0]["herinner_op"] == terug.isoformat()
     assert controleer_uitgaand(cfg, store, bronnen, NepLLM())["wacht_nieuw"] == 0   # niet dubbel
 
     # 3. het antwoord van de co-auteur komt binnen: van de lijst
     (cfg.pad.parent / "mail" / "06-antwoord.eml").write_text(
         "From: Mark <co-auteur@uni.example>\nTo: docent@buas.nl\nSubject: RE: Revisie hoofdstuk 3\n"
-        "Date: Tue, 24 Nov 2026 09:00:00 +0100\nMessage-ID: <m2@uni.example>\nIn-Reply-To: <vraag1@buas.nl>\n\n"
+        f"Date: {op(15)}\nMessage-ID: <m2@uni.example>\nIn-Reply-To: <vraag1@buas.nl>\n\n"
         "Ja, dat lukt.\n")
     run(cfg, store, bronnen, NepLLM())
     assert store.wacht_op_lijst("wacht") == [] and len(store.wacht_op_lijst("beantwoord")) == 1
@@ -2200,3 +2213,19 @@ def test_zelftest_verslag_zonder_inhoud(omgeving, monkeypatch):
     assert "– source: a test folder" in tekst and "✗ page:" in tekst                 # de app draait hier niet
     assert "Geheim" not in tekst and "Vertrouwelijk" not in tekst and "Jan Jansen" not in tekst   # geen inhoud of mapnamen
     assert not veranderd and v.tel()["fout"] >= 1 and regels                          # niets verplaatst, regels meteen getoond
+
+
+def test_applescript_gebruikt_geen_woorden_van_mail_als_variabele():
+    """Binnen 'tell application "Mail"' zijn woorden als inbox en mailbox van Mail zelf. 'set inbox to ...'
+    probeert dan de inbox van Mail te veranderen en geeft fout -10006 (gezien bij Back to To do)."""
+    import re
+    from mailagent.sources import applemail
+    eigen = r"(inbox|outbox|drafts? mailbox|sent mailbox|trash mailbox|junk mailbox|mailbox|account|message|messages|selection|name|id|sender|subject|content|source|version)"
+    fout = []
+    for naam in dir(applemail):
+        tekst = getattr(applemail, naam)
+        if naam.startswith("SCRIPT") and isinstance(tekst, str):
+            for regel in tekst.splitlines():
+                if re.match(rf"\s*set {eigen} to\b", regel):
+                    fout.append(f"{naam}: {regel.strip()}")
+    assert not fout, fout

@@ -416,14 +416,15 @@ on run argv
     set uitvoer to ""
     set van to my zoekMap(accountNaam, vanNaam)
     tell application "Mail"
-        set inbox to mailbox inboxNaam of account accountNaam
+        -- niet 'inbox' als naam: dat woord is van Mail zelf (de gezamenlijke inbox), en 'set inbox to' geeft fout -10006
+        set doelBox to mailbox inboxNaam of account accountNaam
         repeat with i from 4 to count of argv
             set mid to item i of argv
             try
                 set m to first message of van whose message id is mid
-                move m to inbox
+                move m to doelBox
                 delay 0.3
-                set nieuw to first message of inbox whose message id is mid
+                set nieuw to first message of doelBox whose message id is mid
                 set uitvoer to uitvoer & mid & tab & (id of nieuw as string) & linefeed
             on error foutTekst
                 set uitvoer to uitvoer & mid & tab & "FOUT:" & foutTekst & linefeed

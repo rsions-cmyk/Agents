@@ -149,7 +149,8 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
                 tel = {}
                 for waarde, _ in st.values():
                     tel[waarde] = tel.get(waarde, 0) + 1
-                v.zet("ok" if st else "let", "replied to?", ", ".join(f"{k} {n_}" for k, n_ in sorted(tel.items())) + f" of {min(5, len(rijen))} checked ({s:.1f} s)")
+                woord = {"ja": "replied", "nee": "not replied", "weg": "no longer in the inbox"}
+                v.zet("ok" if st else "let", "replied to?", ", ".join(f"{n_} {woord.get(k, k)}" for k, n_ in sorted(tel.items())) + f", {min(5, len(rijen))} checked ({s:.1f} s)")
             except Exception as e:
                 v.zet("fout", "replied to?", _kort(e))
         try:
