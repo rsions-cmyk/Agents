@@ -55,6 +55,10 @@ def item_dict(rij, volledig: bool = False) -> dict:
     d["opgeruimd"] = bool(rij["opgeruimd"]) and rij["opgeruimd"] != "weg" if "opgeruimd" in rij.keys() else False
     d["opgeborgen_in"] = plek_naam(rij["opgeborgen_in"]) if d["opgeruimd"] and "opgeborgen_in" in rij.keys() else None
     d["gelezen"] = bool(rij["gelezen"]) if "gelezen" in rij.keys() else False
+    try:
+        d["uitnodiging"] = json.loads(rij["uitnodiging"]) if "uitnodiging" in rij.keys() and rij["uitnodiging"] else None
+    except ValueError:
+        d["uitnodiging"] = None
     if volledig:
         d.update({
             "reden": rij["reden"], "concept": rij["concept"] or "", "agenda": rij["agenda"],

@@ -186,6 +186,23 @@ main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
 #verzenden{position:relative}
 #verzenden .tel{position:absolute;top:-9px;right:-7px;min-width:20px;height:20px;line-height:20px;padding:0 6px;font-size:12px;font-weight:700;text-align:center;border-radius:999px;background:var(--brass-t,#7A5520);color:var(--s1,#fff);box-shadow:0 0 0 2px var(--s1,#fff)}
 .op-chip .op-taak svg{width:12px;height:12px;vertical-align:-1px;opacity:.7}
+.uitn-kaart{border:1px solid var(--lijn);border-left:3px solid var(--brass-t,var(--brass));border-radius:var(--r2,12px);padding:14px 16px;margin:0 0 16px;background:var(--vlak)}
+.uitn-kaart .label{margin-bottom:6px}
+.uitn-titel{font-size:17px;line-height:1.3;margin:0 0 6px;font-weight:650}
+.uitn-kaart.afgezegd .uitn-titel{text-decoration:line-through;text-decoration-thickness:1.5px}
+.uitn-wanneer{font-size:15px;font-weight:600;margin-bottom:6px}
+.uitn-r + .uitn-wanneer{margin-top:10px}
+.uitn-was{font-weight:400;color:var(--t3)}
+.uitn-r{display:flex;gap:7px;align-items:flex-start;font-size:14px;color:var(--t2);margin-top:4px}
+.uitn-r svg{width:15px;height:15px;flex:none;margin-top:2px}
+.uitn-r.goed{color:var(--ok)}
+.uitn-r.let{color:var(--let)}
+.uitn-knoppen{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.uitn-uitleg{font-size:13px;color:var(--t3)}
+details.uitn-antwoord{margin-bottom:12px}
+details.uitn-antwoord > summary{cursor:pointer;display:flex;gap:7px;align-items:center;font-size:13.5px;color:var(--t2);padding:4px 0}
+details.uitn-antwoord > summary svg{width:15px;height:15px}
+.chip.doorgehaald{text-decoration:line-through}
 .mail-begin{border-left:2px solid var(--line2);padding:2px 0 2px 14px}
 .mail-begin .label{margin-bottom:4px}
 .mail-begin p{margin:0;white-space:pre-line;font-size:14px;line-height:1.55;color:var(--t1);overflow-wrap:anywhere}
@@ -1285,6 +1302,7 @@ const GROEPEN = [["reply", "Reply", "a draft is ready"], ["decide", "Decide", "y
 const GROEP_NR = {reply: 0, decide: 1, do: 2, check: 3};
 const isReview = it => /\b(review|reviewer|referee|beoordel)/i.test(`${it.onderwerp || ""} ${it.samenvatting || ""}`);
 function groepVan(it){
+  if (it.uitnodiging){ const z = it.uitnodiging.soort; return z === "nieuw" || z === "tegenvoorstel" ? "decide" : "check"; }   // je antwoordt in Agenda
   if (it.status === "fout" || it.status === "handmatig" || it.actie === "ter_info" || it.actie === "negeren") return "check";
   if (it.vragen || (it.actie === "taak" && isReview(it))) return "decide";     // review-uitnodigingen: eerst ja of nee
   if (it.actie === "taak") return "do";
@@ -2710,6 +2728,12 @@ function tekenBeoordelen(items){
     if (it.status === "handmatig") chips.push(`<span class="chip">${ik("slot")}Private sender</span>`);
     else if (it.status === "fout") chips.push(`<span class="chip let">${ik("alert")}Claude could not handle this</span>`);
     if (it.deadline) chips.push(`<span class="chip${it.deadline < isoDag(new Date()) ? " let" : ""}">${ik("clock")}${dl.replace(" · ", "")}</span>`);
+    if (it.uitnodiging){
+      const u = it.uitnodiging;
+      chips.push(`<span class="chip${u.soort === "afgezegd" ? " doorgehaald" : ""}">${ik("calendar")}${esc(u.wanneer || "")}</span>`);
+      if (nieuwereUitnodiging(it)) chips.push(`<span class="chip">${ik("alert")}Out of date</span>`);
+      else if ((u.botsingen || []).length && u.soort !== "afgezegd") chips.push(`<span class="chip let">${ik("alert")}Clash</span>`);
+    }
     return kop + `<div class="rij${staat.open===it.id?" gekozen":""}" data-open="${it.id}" tabindex="0" style="--pk:${kleur(it.project)}">
       ${avatar(it)}
       <div class="midden">
@@ -2882,7 +2906,10 @@ function tekenBalk(){
 }
 
 // de vraag van deze mail, in dezelfde woorden als de groep in de lijst
+const UITN_KOP = {nieuw: "Invitation", gewijzigd: "Invitation changed", afgezegd: "Cancelled", tegenvoorstel: "New time proposed",
+                  antwoord: "Reply to your invitation", bestand: "Calendar file"};
 function vraagChip(it){
+  if (it.uitnodiging) return `<span class="chip vraag">${ik("calendar")}${UITN_KOP[it.uitnodiging.soort] || "Invitation"}</span>`;
   const g = groepVan(it);
   const [i, t] = it.status === "handmatig" ? ["slot", "Private sender"] : it.status === "fout" ? ["alert", "Check yourself"]
     : it.actie === "ter_info" || it.actie === "negeren" ? ["eye", "For your information"]
@@ -2891,11 +2918,47 @@ function vraagChip(it){
 }
 // Eén messing hoofdknop per soort mail: wat je hier meestal doet
 function hoofdActie(it){
+  if (it.uitnodiging) return "gedaan";                          // antwoorden doe je in Agenda; hier berg je de mail op
   if (it.lijkt_beantwoord || it.actie === "ter_info" || it.actie === "negeren") return "gedaan";
   if (it.status === "handmatig" && !String(concepten[it.id] ?? it.concept ?? "").trim()) return "gedaan";   // niets bij Claude, nog geen tekst
   if (groepVan(it) === "decide") return "antwoord";             // je beslissing gaat in het antwoord
   if (it.actie === "taak") return "taak";                       // werk: inplannen
   return "antwoord";
+}
+// een latere mail over dezelfde afspraak (zelfde UID) in To do: deze is dan verouderd
+const nieuwereUitnodiging = it => it.uitnodiging && it.uitnodiging.uid
+  ? [...D.zelf, ...D.wacht].find(x => x.id > it.id && x.uitnodiging && x.uitnodiging.uid === it.uitnodiging.uid) : null;
+const klokTijd = iso => new Date(iso).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+function uitnodigingHTML(it){
+  const u = it.uitnodiging; if (!u) return "";
+  const kop = UITN_KOP[u.soort] || "Invitation";
+  const org = u.organisator ? (u.organisator.naam || u.organisator.adres) : "";
+  const mijn = {"accepted": "you accepted", "maybe": "you said maybe", "declined": "you declined",
+                "no response yet": "you have not answered yet"}[u.mijn_status] || "";
+  const was = u.was || {}, nieuwer = nieuwereUitnodiging(it);
+  const r = nieuwer ? [`<div class="uitn-r let">${ik("alert")}A newer email about this meeting is in To do (${esc((UITN_KOP[nieuwer.uitnodiging.soort] || "Invitation").toLowerCase())}, ${esc(nieuwer.uitnodiging.wanneer || "")}). This one is out of date.</div>`] : [];
+  r.push(`<div class="uitn-wanneer">${esc(u.wanneer || "")}${was.wanneer && was.wanneer !== u.wanneer ? ` <span class="uitn-was">(was ${esc(was.wanneer)})</span>` : ""}</div>`);
+  if (u.plaats || was.plaats) r.push(`<div class="uitn-r">${ik("pin")}${esc(u.plaats || "No place given")}${was.plaats ? ` <span class="uitn-was">(was ${esc(was.plaats)})</span>` : ""}</div>`);
+  if (u.soort === "antwoord" && u.antwoord) r.push(`<div class="uitn-r">${ik("mensen")}${esc(it.samenvatting || "")}</div>`);
+  else if (org || mijn) r.push(`<div class="uitn-r">${ik("mensen")}${org ? `From ${esc(org)}` : ""}${org && mijn ? ", " : ""}${esc(mijn)}</div>`);
+  if (u.herhaalt) r.push(`<div class="uitn-r">${ik("refresh")}Repeats</div>`);
+  if (u.tijdzone_onzeker) r.push(`<div class="uitn-r let">${ik("alert")}attaché does not know the time zone "${esc(u.tijdzone || "")}". Check the time in Calendar.</div>`);
+  if (u.agenda_gecheckt && u.soort !== "antwoord" && !nieuwer){
+    const b = u.botsingen || [];
+    r.push(u.soort === "afgezegd"
+      ? (u.in_agenda ? `<div class="uitn-r let">${ik("alert")}Still in your calendar. Remove it there if Calendar has not done so.</div>`
+                     : `<div class="uitn-r goed">${ik("check")}No longer in your calendar</div>`)
+      : b.length ? `<div class="uitn-r let">${ik("alert")}Clashes with ${b.map(x => `${esc(x.titel.length > 50 ? x.titel.slice(0, 48).trimEnd() + "…" : x.titel)} (${klokTijd(x.start)}–${klokTijd(x.eind)})`).join(", ")}</div>`
+      : `<div class="uitn-r goed">${ik("check")}No clash with your calendar</div>`);
+  }
+  const uitleg = {nieuw: "Accept or decline in Calendar, then press Done here.", tegenvoorstel: "Accept or decline the new time in Calendar, then press Done here.",
+                  gewijzigd: "Check the new details in Calendar, then press Done here.", afgezegd: "Nothing to answer. Press Done when you have checked your calendar.",
+                  antwoord: "Nothing to do. Press Done to file it.", bestand: "Add it in Calendar if you want it, then press Done here."}[nieuwer ? "" : u.soort] || (nieuwer ? "Press Done to file this older email." : "");
+  return `<section class="uitn-kaart${u.soort === "afgezegd" ? " afgezegd" : ""}" aria-label="${esc(kop)}">
+    <div class="label">${ik("calendar")}${esc(kop)}</div>
+    <h3 class="uitn-titel">${esc(u.titel || it.onderwerp)}</h3>${r.join("")}
+    <div class="uitn-knoppen"><button class="knop klein" data-uitnagenda="${esc(u.start || "")}">${ik("calendar")}Open in Calendar</button><span class="uitn-uitleg">${uitleg}</span></div>
+  </section>`;
 }
 function tekenPaneel(it){
   const p = document.getElementById("paneel");
@@ -2933,19 +2996,21 @@ function tekenPaneel(it){
         <button class="knop klein" data-nietbeantwoord="${it.id}">Not yet</button></div>` : ""}
       ${it.terug_in_inbox && !beantwoord ? `<div class="melding info">${ik("inbox")}<div><b>Back in your inbox.</b> You moved this email back to your inbox ${wanneerTerug(it.terug_in_inbox)}.
           ${it.eigen_antwoord ? `<details class="al-beantwoord"><summary>Your earlier reply</summary><div class="jouw-antwoord">${esc(it.eigen_antwoord)}</div></details>` : ""}</div></div>` : ""}
-      ${it.samenvatting && it.samenvatting !== it.onderwerp ? `<div class="melding info">${ik("sparkle")}<div>${esc(it.samenvatting)}</div></div>` : ""}
+      ${it.uitnodiging ? uitnodigingHTML(it) : it.samenvatting && it.samenvatting !== it.onderwerp ? `<div class="melding info">${ik("sparkle")}<div>${esc(it.samenvatting)}</div></div>` : ""}
       ${it.status === "handmatig" ? `<div class="melding prive">${ik("slot")}<div><b>Private sender.</b> Claude never sees this email; write the reply yourself.</div></div>`
         : zelf ? `<div class="melding fout">${ik("alert")}<div>${esc(it.opmerking || it.reden || "Check this email yourself.")}</div></div>` : ""}
       ${it.begin && !beantwoord ? `<div class="mail-begin"><div class="label">${ik("mail")}${esc(a.naam || a.adres)} wrote</div>
         <p>${esc(it.begin)}</p>${it.begin_meer ? `<button class="link" data-heelmail="${it.id}">Read the whole email</button>` : ""}</div>` : ""}
       ${it.vragen && !beantwoord ? `<div class="melding">${ik("potlood")}<div><b>Your decision</b><br>${esc(it.vragen)}</div></div>` : ""}
-      ${!beantwoord && (it.actie === "agenda" || afspr[it.id]) ? afspraakHTML(it) : ""}
+      ${!beantwoord && !it.uitnodiging && (it.actie === "agenda" || afspr[it.id]) ? afspraakHTML(it) : ""}
       ${beantwoord ? `<details class="al-beantwoord"${zelfdeMail && p.querySelector("details.al-beantwoord")?.open ? " open" : ""}><summary>Show draft, background and tasks anyway</summary>
         ${it.vragen ? `<div class="melding" style="margin-bottom:12px">${ik("potlood")}<div><b>Your decision</b><br>${esc(it.vragen)}</div></div>` : ""}` : ""}
       ${openPuntenHTML(it, concept)}
+      ${it.uitnodiging ? `<details class="uitn-antwoord"${concept.trim() || (zelfdeMail && p.querySelector("details.uitn-antwoord")?.open) ? " open" : ""}><summary>${ik("reply")}Write to the organiser</summary>` : ""}
       <div><div class="label">${ik("reply")}Draft reply</div>
         <div class="concept-vak"><div class="concept-spiegel" id="concept-spiegel" aria-hidden="true"></div><textarea id="concept" placeholder="${it.status === "handmatig" ? "This sender is not sent to Claude. Type your reply here." : "No draft yet. Have Claude write one, or type your own."}">${esc(concept)}</textarea></div>
         ${it.status === "handmatig" ? "" : `<div class="c-schrijf"${concept.trim() && !schrijft.has(it.id) ? " hidden" : ""}><button class="knop" id="c-claude"${schrijft.has(it.id) ? " disabled" : ""}>${ik("sparkle")}${schrijft.has(it.id) ? "Claude is writing…" : "Draft with Claude"}</button></div>`}</div>
+      ${it.uitnodiging ? "</details>" : ""}
       ${achtergrondHTML(it.context, it.van)}
       <details class="taken-uit"${takenOpen.has(it.id) ? " open" : ""} data-takenvan="${it.id}"><summary>${ik("task")}<span class="tk-samen">${takenSamen(it)}</span><span class="link">Edit</span></summary>
         <div class="takenlijst" style="gap:6px">${bewerkTaken(it).map((t, i) => `
@@ -4314,6 +4379,8 @@ document.addEventListener("click", ev => {
 });
 // Original email: pas bij openen de mail invoegen, en als je hem zelf opent meteen naar de mail springen
 document.addEventListener("click", ev => {
+  const uitn = ev.target.closest && ev.target.closest("[data-uitnagenda]");
+  if (uitn){ if (uitn.dataset.uitnagenda) stil("agenda-openen", {start: uitn.dataset.uitnagenda}); return; }
   const heel = ev.target.closest && ev.target.closest("[data-heelmail]");
   if (heel){
     const d = document.querySelector(`details.origineel[data-orig="${heel.dataset.heelmail}"]`);

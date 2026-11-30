@@ -183,7 +183,8 @@ class Store:
                       "terug_in_inbox",   # wanneer je deze mail zelf terugzette in je inbox
                       "niet_in_inbox",    # sinds wanneer de mail niet meer in je inbox staat (fout 9)
                       "opgeborgen_in",    # waar de app de mail na afhandelen neerzette: 'archief' of 'map:<pad>'
-                      "gelezen"):         # wanneer je hem in attaché opende (en Mail hem op gelezen zette)
+                      "gelezen",          # wanneer je hem in attaché opende (en Mail hem op gelezen zette)
+                      "uitnodiging"):     # de afspraak uit een uitnodiging (JSON, zie uitnodiging.py)
             if kolom not in itemkolommen:
                 self.db.execute(f"ALTER TABLE items ADD COLUMN {kolom} TEXT")
         wachtkolommen = {r["name"] for r in self.db.execute("PRAGMA table_info(wacht_op)")}
@@ -541,6 +542,43 @@ class Store:
     def wis_afspraak_soort(self, sleutel: str) -> None:
         self.db.execute("DELETE FROM afspraak_soorten WHERE sleutel=?", (sleutel,))
         self.db.commit()
+
+    def zet_uitnodiging(self, item_id: int, u: dict) -> None:
+        self.db.execute("UPDATE items SET uitnodiging=? WHERE id=?", (json.dumps(u, ensure_ascii=False), item_id))
+        self.db.commit()
+
+    def vorige_uitnodiging(self, uid: str, behalve: int | None = None) -> Optional[dict]:
+        """De laatste eerdere uitnodiging voor dezelfde afspraak (zelfde UID), om te laten zien wat er veranderde."""
+        if not uid:
+            return None
+        for r in self.db.execute("SELECT id, uitnodiging FROM items WHERE uitnodiging IS NOT NULL ORDER BY id DESC"):
+            if r["id"] == behalve:
+                continue
+            try:
+                u = json.loads(r["uitnodiging"])
+            except (TypeError, ValueError):
+                continue
+            if u.get("uid") == uid:
+                return u
+        return None
+
+    def project_van_afzender(self, adres: str) -> Optional[str]:
+        """Het project waarbij mail van deze afzender meestal hoort (zonder Claude, voor uitnodigingen)."""
+        if not adres:
+            return None
+        r = self.db.execute("SELECT i.project, COUNT(*) AS n FROM items i JOIN mails m ON m.sleutel=i.sleutel "
+                            "WHERE lower(m.van) LIKE ? AND i.project != 'overig' GROUP BY i.project ORDER BY n DESC LIMIT 1",
+                            (f"%{adres.lower()}%",)).fetchone()
+        return r["project"] if r else None
+
+    def zet_als_uitnodiging(self, item_id: int, s, status: str, u: dict) -> None:
+        """Een item dat al bestond, blijkt een uitnodiging: geen concept en geen open punten meer."""
+        self.db.execute("UPDATE items SET project=?, actie=?, prioriteit=?, deadline=?, samenvatting=?, reden=?, "
+                        "concept=NULL, open_punten=NULL, vragen=NULL, afspraak=NULL, status=?, uitnodiging=? WHERE id=?",
+                        (s.project, s.actie, s.prioriteit, s.deadline, s.samenvatting, s.reden, status,
+                         json.dumps(u, ensure_ascii=False), item_id))
+        self.db.commit()
+        self.log(item_id, "herkend als uitnodiging")
 
     def zet_afspraak_verzoek(self, item_id: int, verzoek: dict) -> None:
         self.db.execute("UPDATE items SET afspraak=? WHERE id=?", (json.dumps(verzoek, ensure_ascii=False), item_id))

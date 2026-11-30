@@ -41,12 +41,14 @@ class MapBron:
             tekst = deel.get_content() if deel else ""
             if deel is not None and deel.get_content_type() == "text/html":
                 tekst = re.sub(r"<[^>]+>", " ", tekst)
+            extra = {"bulk": bool(msg["List-Unsubscribe"]) or str(msg["Precedence"] or "").lower() in ("bulk", "list"),
+                     "verwijzingen": f"{msg['In-Reply-To'] or ''} {msg['References'] or ''}".strip()}
+            u = self.lees_uitnodiging(f.name, None)
+            if u:
+                extra["uitnodiging"] = u
             mails.append(Email(bron=self.naam, bron_id=f.name, van=str(msg["From"] or ""),
                                aan=str(msg["To"] or ""), onderwerp=str(msg["Subject"] or ""),
-                               datum=datum, tekst=tekst.strip(), thread_id=msg["Message-ID"],
-                               extra={"bulk": bool(msg["List-Unsubscribe"])
-                                      or str(msg["Precedence"] or "").lower() in ("bulk", "list"),
-                                      "verwijzingen": f"{msg['In-Reply-To'] or ''} {msg['References'] or ''}".strip()}))
+                               datum=datum, tekst=tekst.strip(), thread_id=msg["Message-ID"], extra=extra))
         mails.sort(key=lambda m: m.datum)
         if tot is None:
             self.laatste_rijen = rijen
@@ -138,6 +140,13 @@ class MapBron:
                 f.rename(self.pad / f.name)
                 res[mid] = f.name
         return {m: res.get(m, "FOUT:not found") for m in message_ids}
+
+    def lees_uitnodiging(self, bron_id: str, message_id: str | None) -> dict | None:
+        from ..uitnodiging import uit_mime
+        try:
+            return uit_mime(self.bron(bron_id, message_id).encode("utf-8", errors="replace"))
+        except FileNotFoundError:
+            return None
 
     def bron(self, bron_id: str, message_id: str | None) -> str:
         for f in [self.pad / bron_id, *self.pad.glob(f"_*/{bron_id}")]:

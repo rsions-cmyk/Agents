@@ -93,6 +93,23 @@ on run argv
                     set prec to content of (first header of m whose name is "Precedence")
                     if prec contains "bulk" or prec contains "list" then set bulk to "1"
                 end try
+                -- een uitnodiging voor een afspraak: Exchange zet die in een agendadeel (text/calendar)
+                set uitn to "0"
+                try
+                    if (content of (first header of m whose name is "Content-Class")) contains "calendarmessage" then set uitn to "1"
+                end try
+                if uitn is "0" then
+                    try
+                        if (content of (first header of m whose name is "Content-Type")) contains "text/calendar" then set uitn to "1"
+                    end try
+                end if
+                if uitn is "0" then
+                    try
+                        repeat with a in mail attachments of m
+                            if (name of a) ends with ".ics" or (MIME type of a) contains "calendar" then set uitn to "1"
+                        end repeat
+                    end try
+                end if
                 -- waarop deze mail antwoordt: om 'wacht op antwoord' af te sluiten
                 set verw to ""
                 try
@@ -101,7 +118,7 @@ on run argv
                 try
                     set verw to verw & " " & (content of (first header of m whose name is "References"))
                 end try
-                set uitvoer to uitvoer & (mid as string) & US & (message id of m) & US & (sender of m) & US & ontvangers & US & (subject of m) & US & (geleden as string) & US & bulk & US & verw & US & (content of m) & RS
+                set uitvoer to uitvoer & (mid as string) & US & (message id of m) & US & (sender of m) & US & ontvangers & US & (subject of m) & US & (geleden as string) & US & bulk & US & uitn & US & verw & US & (content of m) & RS
             end if
         end repeat
     end tell
@@ -725,13 +742,17 @@ class AppleMailBron:
             uit = _osascript(SCRIPT_DETAILS, self.account, self.mailbox, str(seconden), str(tot_s), *deel)
             for rec in uit.split(RS):
                 velden = rec.split(US)
-                if len(velden) < 9:
+                if len(velden) < 10:
                     continue
-                mid, message_id, van, aan, onderwerp, geleden, bulk, verw, inhoud = velden[:8] + [US.join(velden[8:])]
+                mid, message_id, van, aan, onderwerp, geleden, bulk, uitn, verw, inhoud = velden[:9] + [US.join(velden[9:])]
+                extra = {"bulk": bulk == "1", "verwijzingen": verw.strip()}
+                if uitn == "1":
+                    u = self.lees_uitnodiging(mid.strip(), message_id)
+                    if u:
+                        extra["uitnodiging"] = u
                 mails.append(Email(bron=self.naam, bron_id=mid.strip(), van=van, aan=aan.rstrip(", "),
                                    onderwerp=onderwerp, datum=nu - timedelta(seconds=int(geleden or 0)),
-                                   tekst=inhoud.strip(), thread_id=message_id,
-                                   extra={"bulk": bulk == "1", "verwijzingen": verw.strip()}))
+                                   tekst=inhoud.strip(), thread_id=message_id, extra=extra))
         return sorted(mails, key=lambda m: m.datum)
 
     def maak_concept(self, bron_id: str, tekst: str, onderwerp: str, aan: str, message_id: str | None = None,
@@ -792,6 +813,15 @@ class AppleMailBron:
             if mid:
                 res[mid] = nieuw.strip()
         return res
+
+    def lees_uitnodiging(self, bron_id: str, message_id: str | None) -> dict | None:
+        """De afspraak uit het agendadeel van een uitnodiging (uit de volledige mail), of None."""
+        from ..uitnodiging import uit_mime
+        try:
+            return uit_mime(self.bron(bron_id, message_id))
+        except Exception as e:
+            log.warning("%s: uitnodiging %s niet te lezen: %s", self.naam, bron_id, e)
+            return None
 
     def bron(self, bron_id: str, message_id: str | None) -> str:
         """De volledige mail (MIME-bron), voor de opgemaakte weergave."""

@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     tb.add_argument("--uren", type=int, default=24)
     zt = sub.add_parser("zelftest", help="check everything that can only be checked on this Mac; moves and sends nothing")
     zt.add_argument("--zonder-claude", action="store_true", help="skip the test question to Claude")
+    sub.add_parser("uitnodigingen", help="check the email in To do for calendar invitations; moves and sends nothing")
     vb = sub.add_parser("vergeet-bron", help="remove everything attaché stored from an account that is no longer in config.yaml")
     vb.add_argument("naam", help="the account's naam: from config.yaml, for example google")
     vb.add_argument("--ja", action="store_true", help="don't ask for confirmation")
@@ -152,6 +153,14 @@ def main(argv: list[str] | None = None) -> int:
     from .config import pas_instellingen_toe
     pas_instellingen_toe(cfg, store)   # de keuzes uit het menu Settings
 
+    if args.opdracht == "uitnodigingen":
+        from .agenda import maak_agenda
+        from .pipeline import herken_uitnodigingen
+        ag = maak_agenda(cfg)[0] if (cfg.agenda or {}).get("kalender") else None
+        n = herken_uitnodigingen(cfg, store, bronnen, ag)
+        print(f"{n} email(s) in To do recognised as a calendar invitation." if n
+              else "No calendar invitations found among the email in To do.")
+        return 0
     if args.opdracht == "zelftest":
         from datetime import datetime
         from .zelftest import zelftest

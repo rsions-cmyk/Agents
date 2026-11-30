@@ -2229,3 +2229,145 @@ def test_applescript_gebruikt_geen_woorden_van_mail_als_variabele():
                 if re.match(rf"\s*set {eigen} to\b", regel):
                     fout.append(f"{naam}: {regel.strip()}")
     assert not fout, fout
+
+
+ICS_EXCHANGE = """BEGIN:VCALENDAR
+METHOD:{methode}
+PRODID:Microsoft Exchange Server 2010
+VERSION:2.0
+BEGIN:VTIMEZONE
+TZID:W. Europe Standard Time
+BEGIN:STANDARD
+DTSTART:16010101T030000
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+END:STANDARD
+BEGIN:DAYLIGHT
+DTSTART:16010101T020000
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VEVENT
+ORGANIZER;CN="Denise de Vries":mailto:devries@buas.nl
+ATTENDEE;PARTSTAT={partstat};CN=Rob:mailto:docent@buas.nl
+SUMMARY;LANGUAGE=nl-NL:Staff Study Morning
+DTSTART;TZID=W. Europe Standard Time:{dag}T{van}00
+DTEND;TZID=W. Europe Standard Time:{dag}T{tot}00
+UID:040000008200E00074C5B7101A82E00800000000
+ 0ABCDEF
+SEQUENCE:{volgnummer}
+LOCATION;LANGUAGE=nl-NL:Zaal M1.02\\, Breda
+STATUS:{status}
+END:VEVENT
+END:VCALENDAR
+"""
+
+
+def _uitnodiging_eml(pad, naam, onderwerp, msgid, **kw):
+    import base64
+    w = {"methode": "REQUEST", "partstat": "NEEDS-ACTION", "dag": "20261201", "van": "0900", "tot": "1230",
+         "volgnummer": 0, "status": "CONFIRMED", **kw}
+    ics = ICS_EXCHANGE.format(**w).replace("\n", "\r\n")
+    (pad / naam).write_text(
+        f"From: Denise de Vries <devries@buas.nl>\nTo: docent@buas.nl\nSubject: {onderwerp}\n"
+        f"Date: Mon, 30 Nov 2026 09:48:00 +0100\nMessage-ID: <{msgid}>\n"
+        "Content-Class: urn:content-classes:calendarmessage\nMIME-Version: 1.0\n"
+        'Content-Type: multipart/alternative; boundary="b1"\n\n--b1\nContent-Type: text/plain; charset="utf-8"\n\n \n\n'
+        f'--b1\nContent-Type: text/calendar; charset="utf-8"; method={w["methode"]}\nContent-Transfer-Encoding: base64\n\n'
+        + base64.encodebytes(ics.encode()).decode() + "\n--b1--\n")
+
+
+def test_uitnodiging_lezen():
+    from datetime import datetime
+    from mailagent.uitnodiging import lees_ics, soort_van
+
+    u = lees_ics(ICS_EXCHANGE.format(methode="REQUEST", partstat="NEEDS-ACTION", dag="20260701", van="0900",
+                                     tot="1230", volgnummer=0, status="CONFIRMED"))
+    assert u["titel"] == "Staff Study Morning" and u["plaats"] == "Zaal M1.02, Breda"
+    assert u["organisator"] == {"naam": "Denise de Vries", "adres": "devries@buas.nl"}
+    assert u["uid"].endswith("0ABCDEF")                                       # gevouwen regel weer aan elkaar
+    assert datetime.fromisoformat(u["start"]).utcoffset().total_seconds() == 7200   # zomertijd in juli
+    assert soort_van(u) == "nieuw" and not u["tijdzone_onzeker"]
+    # een UTC-tijd, een hele dag, een afzegging en de naam van de tijdzone zoals Outlook hem schrijft
+    kaal = "BEGIN:VCALENDAR\nMETHOD:{m}\nBEGIN:VEVENT\nSUMMARY:X\n{d}\nEND:VEVENT\nEND:VCALENDAR\n"
+    assert lees_ics(kaal.format(m="REQUEST", d="DTSTART:20261201T080000Z"))["start"] == "2026-12-01T08:00:00+00:00"
+    heel = lees_ics(kaal.format(m="REQUEST", d="DTSTART;VALUE=DATE:20261201"))
+    assert heel["heledag"] and heel["eind"] == "2026-12-02"
+    assert soort_van(lees_ics(kaal.format(m="CANCEL", d="DTSTART:20261201T080000Z"))) == "afgezegd"
+    o = lees_ics(kaal.format(m="REQUEST", d='DTSTART;TZID="(UTC+01:00) Amsterdam, Berlin, Bern, Rome":20261201T090000'))
+    assert o["start"] == "2026-12-01T09:00:00+01:00" and not o["tijdzone_onzeker"]
+    onbekend = lees_ics(kaal.format(m="REQUEST", d="DTSTART;TZID=Ergens:20261201T090000"))
+    assert onbekend["tijdzone_onzeker"]
+    assert lees_ics("BEGIN:VCALENDAR\nEND:VCALENDAR\n") is None
+
+
+def test_uitnodiging_zonder_claude_met_agenda(omgeving, monkeypatch):
+    import time
+    from datetime import datetime
+    from mailagent.pipeline import herken_uitnodigingen
+
+    monkeypatch.setenv("TZ", "Europe/Amsterdam")       # tijden zoals je Mac ze toont
+    time.tzset()
+    cfg, store, bronnen = omgeving
+    map_ = cfg.pad.parent / "mail"
+
+    class Ag:
+        def bezet(self, van, tot):
+            return []
+
+        def afspraken(self, van, tot):
+            tz = datetime.fromisoformat("2026-12-01T00:00:00+01:00").tzinfo
+            return [{"titel": "Staff Study Morning", "start": datetime(2026, 12, 1, 9, 0, tzinfo=tz),
+                     "eind": datetime(2026, 12, 1, 12, 30, tzinfo=tz), "heledag": False, "vrij": False,
+                     "deelnemers": [{"naam": "Rob", "ik": True, "status": "no response yet"}]},
+                    {"titel": "Teamoverleg TM", "start": datetime(2026, 12, 1, 11, 0, tzinfo=tz),
+                     "eind": datetime(2026, 12, 1, 12, 0, tzinfo=tz), "heledag": False, "vrij": False}]
+
+    llm = NepLLM()
+    _uitnodiging_eml(map_, "07-uitnodiging.eml", "Staff Study Morning", "inv1@buas.nl")
+    run(cfg, store, bronnen, llm, agenda=Ag())
+    it = next(store.item(r["id"]) for r in store.items() if r["onderwerp"] == "Staff Study Morning")
+    u = json.loads(it["uitnodiging"])
+    assert it["status"] == "wacht" and it["actie"] == "agenda" and not it["concept"]
+    assert u["soort"] == "nieuw" and u["wanneer"] == "Tue 1 Dec, 09:00–12:30"
+    assert u["in_agenda"] and u["mijn_status"] == "no response yet"
+    assert [b["titel"] for b in u["botsingen"]] == ["Teamoverleg TM"]              # niet de afspraak zelf
+    assert it["samenvatting"].startswith("Invitation from Denise de Vries: Staff Study Morning, Tue 1 Dec")
+    assert not any("Staff Study" in t for t in llm.gezien)                       # niets naar Claude
+
+    # een wijziging van dezelfde afspraak: andere tijd, en wat het was
+    _uitnodiging_eml(map_, "08-gewijzigd.eml", "Updated: Staff Study Morning", "inv2@buas.nl",
+                     van="1300", tot="1700", volgnummer=1)
+    run(cfg, store, bronnen, llm, agenda=Ag())
+    it2 = next(store.item(r["id"]) for r in store.items() if r["onderwerp"] == "Updated: Staff Study Morning")
+    u2 = json.loads(it2["uitnodiging"])
+    assert u2["soort"] == "gewijzigd" and u2["wanneer"] == "Tue 1 Dec, 13:00–17:00"
+    assert u2["was"]["wanneer"] == "09:00–12:30"                                 # zelfde dag: alleen de oude tijd
+
+    # een afzegging en een antwoord op je eigen uitnodiging
+    _uitnodiging_eml(map_, "09-afgezegd.eml", "Canceled: Staff Study Morning", "inv3@buas.nl",
+                     methode="CANCEL", volgnummer=2, status="CANCELLED")
+    _uitnodiging_eml(map_, "10-antwoord.eml", "Accepted: Staff Study Morning", "inv4@buas.nl",
+                     methode="REPLY", partstat="ACCEPTED")
+    run(cfg, store, bronnen, llm, agenda=Ag())
+    per = {r["onderwerp"]: store.item(r["id"]) for r in store.items()}
+    assert json.loads(per["Canceled: Staff Study Morning"]["uitnodiging"])["soort"] == "afgezegd"
+    antwoord = per["Accepted: Staff Study Morning"]
+    assert antwoord["status"] == "ter_info" and antwoord["samenvatting"].startswith("Rob accepted your invitation")
+
+    # mail van vóór deze versie: een gewoon item met een concept, dat toch een uitnodiging blijkt
+    rij = store.items(status="wacht")[0]
+    store.db.execute("UPDATE items SET uitnodiging=NULL, concept='Dear Denise' WHERE id=?", (rij["id"],))
+    store.db.commit()
+    bron = bronnen["test"]
+    bron.lees_uitnodiging = lambda bid, mid, _id=store.item(rij["id"])["bron_id"]: (
+        __import__("mailagent.uitnodiging", fromlist=["x"]).lees_ics(ICS_EXCHANGE.format(
+            methode="REQUEST", partstat="NEEDS-ACTION", dag="20261203", van="1000", tot="1100", volgnummer=0,
+            status="CONFIRMED").replace("UID:", "UID:ander")) if bid == _id else None)
+    assert herken_uitnodigingen(cfg, store, bronnen, Ag()) == 1
+    omgezet = store.item(rij["id"])
+    assert omgezet["uitnodiging"] and not omgezet["concept"] and omgezet["actie"] == "agenda"
+    assert herken_uitnodigingen(cfg, store, bronnen, Ag()) == 0                  # niet twee keer
+    monkeypatch.delenv("TZ")
+    time.tzset()

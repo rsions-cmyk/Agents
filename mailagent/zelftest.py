@@ -95,7 +95,7 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
     v.kop("Database")
     try:
         kolommen = {r[1] for r in store.db.execute("PRAGMA table_info(items)")}
-        nodig = {"opgeruimd", "open_punten", "terug_in_inbox", "niet_in_inbox", "opgeborgen_in", "gelezen"}
+        nodig = {"opgeruimd", "open_punten", "terug_in_inbox", "niet_in_inbox", "opgeborgen_in", "gelezen", "uitnodiging"}
         mist = sorted(nodig - kolommen)
         v.zet("fout" if mist else "ok", "schema", f"missing columns: {', '.join(mist)}" if mist else "up to date")
         n = lambda sql, *a: store.db.execute(sql, a).fetchone()[0]
@@ -103,6 +103,9 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
         week = (datetime.now() - timedelta(days=7)).isoformat()
         v.zet("ok", "contents", f"{te_doen} in To do, {n('SELECT COUNT(*) FROM items WHERE afgehandeld >= ?', week)} handled this week, "
                                  f"{n('SELECT COUNT(*) FROM taken WHERE klaar = 0')} open tasks")
+        if "uitnodiging" in kolommen:
+            v.zet("ok", "invitations", f"{n('SELECT COUNT(*) FROM items WHERE uitnodiging IS NOT NULL')} recognised so far, "
+                                       f"{n('SELECT COUNT(*) FROM items WHERE uitnodiging IS NOT NULL AND status IN (?,?,?)', 'wacht', 'fout', 'handmatig')} in To do")
     except Exception as e:
         v.zet("fout", "database", _kort(e))
 

@@ -12,6 +12,7 @@ Gaat er iets mis, stuur dan een schermafbeelding en een zin over wat je verwacht
 4. **Done.** Druk D op een FYI-mail. Die moet in de goede map belanden, en Undo zet hem terug in je inbox.
 5. **Zelf verplaatsen.** Verplaats een mail zelf in Mail. Na twee rondes, minstens tien minuten, staat hij in Handled als "Moved in Mail".
 6. **Get mail.** Er moeten nieuwe concepten komen. Een reviewverzoek staat bij Decide en toont Accept en Decline. Kies je Accept, dan verwerkt Claude je keuze in het concept en komt de review bij de taken. Kies je daarna Decline, dan verdwijnt de taak.
+6b. **Uitnodiging** (toegevoegd op 30 november). Klik na de update op Get mail. De uitnodiging van Denise moet nu een kaart met tijd, plaats en organisator hebben, zonder concept. Kijk of de tijd klopt met Agenda en probeer Open in Calendar. Misschien vraagt macOS de eerste keer of attaché Agenda mag bedienen.
 7. **Planning.** Druk Enter op een taak, verschuif het blok met de pijltjestoetsen en druk weer Enter. De afspraak moet in Exchange staan. Probeer daarna Reschedule en Remove from calendar.
 8. **Oudere mail.** Ga naar Tidy up, kies Older email en haal 30 dagen binnen. Probeer daarna File all.
 

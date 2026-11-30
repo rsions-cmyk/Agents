@@ -146,6 +146,12 @@ def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) 
                       reden="sender is on your list of senders to skip")
         return store.nieuw_item(mail, s, None, "genegeerd")
 
+    if mail.extra.get("uitnodiging"):   # een uitnodiging: de afspraak staat in het agendadeel, Claude is niet nodig
+        s, status, u = sorteer_uitnodiging(cfg, store, mail, mail.extra["uitnodiging"], agenda, vast_project, belangrijk)
+        item_id = store.nieuw_item(mail, s, None, status)
+        store.zet_uitnodiging(item_id, u)
+        return item_id
+
     if not mag_naar_claude(cfg, mail):
         s = Sortering(project=vast_project or "overig", actie="antwoorden", prioriteit="hoog" if belangrijk else "normaal",
                       deadline=None, samenvatting=mail.onderwerp, reden="on the list of senders never sent to Claude")
@@ -200,6 +206,138 @@ def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) 
         return store.nieuw_item(mail, sortering, None, "wacht")
     status = "genegeerd" if sortering.actie == "negeren" else "ter_info"
     return store.nieuw_item(mail, sortering, None, status)
+
+
+WEEKDAG = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MAAND = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def wanneer(u: dict) -> str:
+    """'Tue 1 Dec, 09:00–12:30' in de tijd van je Mac, of 'Tue 1 Dec (all day)'."""
+    try:
+        start, eind = datetime.fromisoformat(u["start"]), datetime.fromisoformat(u["eind"])
+    except (KeyError, TypeError, ValueError):
+        return ""
+    dag = lambda d: f"{WEEKDAG[d.weekday()]} {d.day} {MAAND[d.month - 1]}"
+    if u.get("heledag"):
+        laatste = (eind - timedelta(days=1)).date() if eind.date() > start.date() else start.date()
+        return f"{dag(start)} (all day)" if laatste == start.date() else f"{dag(start)} to {dag(laatste)} (all day)"
+    start, eind = start.astimezone(), eind.astimezone()
+    if start.date() == eind.date():
+        return f"{dag(start)}, {start:%H:%M}–{eind:%H:%M}"
+    return f"{dag(start)} {start:%H:%M} to {dag(eind)} {eind:%H:%M}"
+
+
+def _agenda_bij_uitnodiging(u: dict, agenda) -> dict:
+    """Staat de afspraak al in je agenda (Exchange zet hem er meestal zelf in), wat heb je geantwoord, en botst hij?"""
+    ag = agenda() if callable(agenda) else agenda
+    if ag is None or not hasattr(ag, "afspraken") or u.get("heledag"):
+        return {}
+    try:
+        start, eind = datetime.fromisoformat(u["start"]).astimezone(), datetime.fromisoformat(u["eind"]).astimezone()
+        lijst = ag.afspraken(start - timedelta(minutes=1), eind + timedelta(minutes=1))
+    except Exception as e:
+        log.warning("agenda bij uitnodiging: %s", e)
+        return {}
+    titel = (u.get("titel") or "").strip().casefold()
+    uit: dict = {"agenda_gecheckt": True, "in_agenda": False, "botsingen": []}
+    for a in lijst:
+        a_start, a_eind = a["start"].astimezone(), a["eind"].astimezone()
+        eigen = (str(a.get("titel") or "").strip().casefold() == titel
+                 and abs((a_start - start).total_seconds()) < 90 and abs((a_eind - eind).total_seconds()) < 90)
+        if eigen:
+            uit["in_agenda"] = True
+            mij = next((d for d in a.get("deelnemers") or [] if d.get("ik")), None)
+            if mij and mij.get("status"):
+                uit["mijn_status"] = mij["status"]
+            continue
+        if a.get("heledag") or a.get("vrij") or not (a_start < eind and a_eind > start):
+            continue
+        uit["botsingen"].append({"titel": str(a.get("titel") or "Busy"), "start": a_start.isoformat(),
+                                 "eind": a_eind.isoformat()})
+    uit["botsingen"] = uit["botsingen"][:3]
+    return uit
+
+
+def sorteer_uitnodiging(cfg: Config, store: Store, mail: Email, u: dict, agenda, vast_project: str | None,
+                        belangrijk: bool) -> tuple[Sortering, str, dict]:
+    """Sortering, status en de aangevulde uitnodiging, zonder Claude. Een nieuwe uitnodiging of een tegenvoorstel
+    vraagt om je besluit (Decide); een wijziging of afzegging hoef je alleen na te kijken (Check yourself); een
+    antwoord op je eigen uitnodiging is ter informatie (Tidy up)."""
+    from .uitnodiging import soort_van
+    u = dict(u)
+    u["soort"] = soort_van(u, mail.onderwerp)
+    vorige = store.vorige_uitnodiging(u.get("uid", ""))
+    if vorige and u["soort"] in ("gewijzigd", "nieuw"):   # bij een afzegging doet wat er eerder anders was er niet toe
+        was = {k: vorige.get(k) for k in ("start", "eind", "plaats") if vorige.get(k) != u.get(k)}
+        if was:
+            oud = {**u, **was}
+            u["was"] = {**was, "wanneer": wanneer(oud) if "start" in was or "eind" in was else None}
+            if u["was"]["wanneer"] and str(oud["start"])[:10] == str(u["start"])[:10] and not u.get("heledag"):
+                u["was"]["wanneer"] = wanneer(oud).split(", ", 1)[-1]       # zelfde dag: alleen de oude tijd
+            if u["soort"] == "nieuw":
+                u["soort"] = "gewijzigd"
+    u["wanneer"] = wanneer(u)
+    u.update(_agenda_bij_uitnodiging(u, agenda))
+    org = u.get("organisator") or {}
+    wie = org.get("naam") or org.get("adres") or parseaddr(mail.van)[0] or afzender_adres(mail.van)
+    adres = org.get("adres") or afzender_adres(mail.van)
+    geleerd = store.afzender_regel(afzender_adres(mail.van))
+    project = (vast_project or (geleerd["project"] if geleerd else None) or store.project_van_afzender(adres)
+               or store.project_van_afzender(afzender_adres(mail.van)) or "overig")
+    titel = u.get("titel") or mail.onderwerp
+    plek = f", {u['plaats']}" if u.get("plaats") else ""
+    soort = u["soort"]
+    if soort == "antwoord":
+        a = u.get("antwoord") or {}
+        werkwoord = {"ACCEPTED": "accepted", "DECLINED": "declined", "TENTATIVE": "tentatively accepted",
+                     "DELEGATED": "delegated"}.get(a.get("status", ""), "answered")
+        samenvatting = f"{a.get('naam') or a.get('adres') or wie} {werkwoord} your invitation: {titel}, {u['wanneer']}."
+    elif soort == "afgezegd":
+        samenvatting = f"Cancelled by {wie}: {titel}, {u['wanneer']}."
+    elif soort == "gewijzigd":
+        samenvatting = f"Changed invitation from {wie}: {titel}, now {u['wanneer']}{plek}."
+    elif soort == "tegenvoorstel":
+        samenvatting = f"{wie} proposes another time for {titel}: {u['wanneer']}."
+    elif soort == "bestand":
+        samenvatting = f"Calendar file from {wie}: {titel}, {u['wanneer']}{plek}."
+    else:
+        samenvatting = f"Invitation from {wie}: {titel}, {u['wanneer']}{plek}."
+    reden = "calendar invitation, read from its calendar part; not sent to Claude"
+    if soort == "antwoord":
+        s = Sortering(project=project, actie="ter_info", prioriteit="laag", deadline=None,
+                      samenvatting=samenvatting, reden=reden)
+        return s, ("wacht" if belangrijk else "ter_info"), u
+    s = Sortering(project=project, actie="agenda", prioriteit="hoog" if belangrijk else "normaal", deadline=None,
+                  samenvatting=samenvatting, reden=reden)
+    return s, "wacht", u
+
+
+def herken_uitnodigingen(cfg: Config, store: Store, bronnen: dict, agenda=None) -> int:
+    """Mail in To do die eigenlijk een uitnodiging is (verwerkt vóór deze versie): omzetten naar een uitnodiging.
+    Leest per mail het hele bericht uit Mail; verstuurt en verplaatst niets."""
+    from .models import Email as _Email
+    aantal = 0
+    for status in ("wacht", "handmatig", "fout"):
+        for r in store.items(status=status):
+            it = store.item(r["id"])
+            if it is None or it["uitnodiging"]:
+                continue
+            bron = bronnen.get(it["bron"])
+            if bron is None or not hasattr(bron, "lees_uitnodiging"):
+                continue
+            u = bron.lees_uitnodiging(it["bron_id"], it["thread_id"])
+            if not u:
+                continue
+            mail = _Email(bron=it["bron"], bron_id=it["bron_id"], van=it["van"] or "", aan=it["aan"] or "",
+                          onderwerp=it["onderwerp"] or "", datum=datetime.fromisoformat(it["datum"]),
+                          tekst=it["tekst"] or "", thread_id=it["thread_id"])
+            vast_project, _ = sorteer_met_regels(cfg, mail)
+            s, nieuwe_status, u = sorteer_uitnodiging(cfg, store, mail, u, agenda, vast_project,
+                                                      is_belangrijk(cfg, store, mail.van))
+            store.zet_als_uitnodiging(it["id"], s, nieuwe_status, u)
+            aantal += 1
+    return aantal
 
 
 # Een mail waarin iemand wil afspreken of een moment noemt: eerst de agenda nakijken, zodat het concept niets toezegt
@@ -851,6 +989,14 @@ def run(cfg: Config, store: Store, bronnen: dict, llm: LLM, dagen: int | None = 
             return cache["ag"]
     with ronde_slot(store):
         pas_instellingen_toe(cfg, store)
+        if not store.instelling("uitnodigingen_nagekeken"):   # eenmalig: uitnodigingen van vóór deze versie
+            try:
+                n = herken_uitnodigingen(cfg, store, bronnen, agenda)
+                if n:
+                    log.info("%d mail(s) in To do herkend als uitnodiging", n)
+                store.zet_instelling("uitnodigingen_nagekeken", "1")
+            except Exception as e:
+                log.warning("uitnodigingen nakijken mislukt: %s", e)
         resultaat: dict[str, int] = {}
         uitgaand: dict[str, list] = {}   # per bron: je verstuurde mail van de laatste 30 dagen
         maximum = maximum or cfg.max_mails_per_run
