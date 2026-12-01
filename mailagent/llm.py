@@ -290,6 +290,17 @@ class ClaudeLLM:
             "additionalProperties": False}
         return self._vraag(system, achtergrond_blok(achtergrond) + mail_blok(mail, tekst), schema, self.cfg.sorteren_effort)
 
+    def chat(self, gebruiker: str, doel: str, project: str | None = None) -> dict:
+        """Eén beurt in de chat onder een open mail (zie chat.py). Geen tools; een antwoord en hoogstens één wijziging."""
+        from datetime import date as _date
+        from .chat import SCHEMA_CHAT, SYSTEM_CHAT
+        vandaag = _date.today()
+        dagen = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
+        instructies = self.cfg.project_instructies.get(project or "", "")
+        system = (f"Vandaag is het {dagen[vandaag.weekday()]} {vandaag.isoformat()}.\n\n{SYSTEM_CHAT}\n\n{VEILIGHEID}"
+                  + (f"\n\n<projectinstructies>\n{instructies}\n</projectinstructies>" if instructies else ""))
+        return self._vraag(system, f"doel: {doel}\n\n{gebruiker}", SCHEMA_CHAT, self.cfg.uitwerken_effort)
+
     def concept_met_momenten(self, mail: Email, tekst: str, concept: str, momenten: list[str], niet: list[str],
                              locatie: str | None, voorbeelden: list[dict] | None = None) -> str:
         """Het concept-antwoord herschrijven met de momenten die de eigenaar kiest."""

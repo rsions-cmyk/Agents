@@ -2371,3 +2371,86 @@ def test_uitnodiging_zonder_claude_met_agenda(omgeving, monkeypatch):
     assert herken_uitnodigingen(cfg, store, bronnen, Ag()) == 0                  # niet twee keer
     monkeypatch.delenv("TZ")
     time.tzset()
+
+
+def _werkdag_vooruit(dagen=2):
+    from datetime import date, timedelta
+    d = date.today() + timedelta(days=dagen)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def test_chat_rekent_tijdzones_zelf_om(omgeving, monkeypatch):
+    import time
+    from datetime import datetime
+    from mailagent.chat import chat_beurt
+
+    monkeypatch.setenv("TZ", "Europe/Amsterdam")
+    time.tzset()
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    it = store.item(store.items(status="wacht")[0]["id"])
+    dag = _werkdag_vooruit()
+
+    class Ag:
+        def bezet(self, van, tot):
+            return []
+
+        def afspraken(self, van, tot):   # 10:00-11:00 bezet
+            b = datetime(dag.year, dag.month, dag.day, 10, 0).astimezone()
+            return [{"titel": "Geheim overleg", "start": b, "eind": b.replace(hour=11), "heledag": False, "vrij": False}]
+
+    vragen = []
+
+    class Chat:
+        def chat(self, gebruiker, doel, project=None):
+            vragen.append(gebruiker)
+            return {"antwoord": "Wednesday afternoon suits Tim best.",
+                    "deelnemers": [{"naam": "Tim", "tijdzone": "America/New_York", "bron": "the owner said so"},
+                                   {"naam": "Nergens", "tijdzone": "Mars/Olympus", "bron": "guess"}],
+                    "wijziging": {"veld": "tijden", "concept": None,
+                                  "tijden": [{"start": f"{dag}T15:00", "minuten": 60}, {"start": f"{dag}T10:30", "minuten": 30},
+                                             {"start": f"{dag}T21:00", "minuten": 30}]}}
+
+    uit = chat_beurt(cfg, store, Chat(), Ag(), it, [{"rol": "ik", "tekst": "Which times suit Tim in Boston?"}],
+                     "tijden", "Dear X", None, [])
+    assert len(vragen) == 2                                              # nieuwe tijdzone: de app rekent de tabel opnieuw
+    assert "Tim (America/New_York)" in vragen[1] and "Tim (America/New_York)" not in vragen[0]
+    assert "Geheim overleg" not in vragen[0]                             # Claude hoort alleen vrij of bezet
+    assert [d["naam"] for d in uit["deelnemers"]] == ["Tim"]             # een tijdzone die niet bestaat, valt weg
+    t = uit["wijziging"]["tijden"]
+    assert [x["stand"] for x in t] == ["free", "busy in your calendar", "outside your working hours"]
+    assert t[0]["lokaal"][0]["tekst"].endswith("09:00–10:00")            # 15:00 in Breda is 09:00 in Boston
+    assert uit["wijziging"]["duur"] == 30 and uit["antwoord"].startswith("Wednesday")
+    monkeypatch.delenv("TZ")
+    time.tzset()
+
+
+def test_chat_concept_privé_en_anoniem(omgeving):
+    from mailagent.chat import chat_beurt
+    from mailagent.llm import ClaudeLLM
+
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    it = store.item(store.items(status="wacht")[0]["id"])
+
+    class Chat:
+        def chat(self, gebruiker, doel, project=None):
+            return {"antwoord": "Shorter now.", "deelnemers": [],
+                    "wijziging": {"veld": "concept", "concept": "Dear Sanne,\n\nYes.\n", "tijden": None}}
+    uit = chat_beurt(cfg, store, Chat(), None, it, [{"rol": "ik", "tekst": "Shorter please"}], "concept", "Dear Sanne, ...", None, [])
+    assert uit["wijziging"] == {"veld": "concept", "concept": "Dear Sanne,\n\nYes."}
+
+    # een afzender die nooit naar Claude gaat: zonder lokaal model geen chat
+    prive = next(store.item(r["id"]) for r in store.items(status="handmatig"))
+    geen = chat_beurt(cfg, store, Chat(), None, prive, [{"rol": "ik", "tekst": "Shorter"}], "concept", "", None, [])
+    assert not geen["ok"] and "local model" in geen["melding"]
+
+    # wat je in de chat typt, gaat geanonimiseerd naar Claude
+    gezien = {}
+    llm = ClaudeLLM(cfg)
+    llm._stuur = lambda system, gebruiker, schema, effort: (gezien.update(g=gebruiker) or
+        {"antwoord": "ok", "deelnemers": [], "wijziging": {"veld": "geen", "concept": None, "tijden": None}})
+    chat_beurt(cfg, store, llm, None, it, [{"rol": "ik", "tekst": "Pay it into NL91ABNA0417164300 please"}], "concept", "", None, [])
+    assert "NL91ABNA0417164300" not in gezien["g"] and "doel: concept" in gezien["g"]

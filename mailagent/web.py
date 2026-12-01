@@ -801,6 +801,29 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                         [str(m) for m in v.get("momenten", [])], [str(m) for m in v.get("niet", [])], v.get("locatie"))
                     store.zet_concept(it["id"], concept)
                     return self._json({"ok": True, "concept": concept})
+                elif actie == "chat":
+                    # de chat onder een open mail: een antwoord, en hoogstens één wijziging die de app al heeft nagekeken
+                    from .chat import chat_beurt
+                    it = store.item(int(v["id"]))
+                    if it is None:
+                        return self._json({"ok": False, "melding": "Email not found"})
+                    ag, _ = agenda()
+                    try:
+                        uit = chat_beurt(cfg, store, llm_factory(), ag, it, v.get("berichten") or [], str(v.get("doel") or "concept"),
+                                         str(v.get("concept") or ""), v.get("afspraak") if isinstance(v.get("afspraak"), dict) else None,
+                                         v.get("deelnemers") or [], bron=bronnen.get(it["bron"]))
+                    except Exception as e:
+                        logging.getLogger("mailagent").warning("chat: %s", e)
+                        return self._json({"ok": False, "melding": f"Claude could not answer this time ({str(e)[:160]}). Try again."})
+                    if uit.get("ok") and uit["wijziging"]["veld"] == "concept":
+                        store.zet_concept(it["id"], uit["wijziging"]["concept"])
+                    return self._json(uit)
+                elif actie == "concept-zetten":   # Undo in de chat: het vorige concept terug
+                    it = store.item(int(v["id"]))
+                    if it is None:
+                        return self._json({"ok": False, "melding": "Email not found"})
+                    store.zet_concept(it["id"], str(v.get("concept") or ""))
+                    melding = ""
                 elif actie == "afspraak-vasthouden":
                     ag, fout = agenda()
                     with mail_slot:

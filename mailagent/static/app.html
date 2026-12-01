@@ -186,6 +186,36 @@ main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
 #verzenden{position:relative}
 #verzenden .tel{position:absolute;top:-9px;right:-7px;min-width:20px;height:20px;line-height:20px;padding:0 6px;font-size:12px;font-weight:700;text-align:center;border-radius:999px;background:var(--brass-t,#7A5520);color:var(--s1,#fff);box-shadow:0 0 0 2px var(--s1,#fff)}
 .op-chip .op-taak svg{width:12px;height:12px;vertical-align:-1px;opacity:.7}
+.chat{margin:4px 0 16px}
+.chat .label{margin-bottom:8px}
+.chat-lijst{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto;padding:2px 2px 6px;margin-bottom:8px}
+.chat-b{max-width:88%;padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.chat-tekst{white-space:pre-wrap}
+.chat-b.ik{align-self:flex-end;background:var(--s2);color:var(--t1);border-bottom-right-radius:4px}
+.chat-b.attache{align-self:flex-start;background:var(--vlak);border:1px solid var(--lijn);border-bottom-left-radius:4px}
+.chat-b.fout{border-color:var(--let);color:var(--t1)}
+.chat-b.bezig{color:var(--t3);font-style:italic}
+.chat-wijz{display:flex;gap:7px;align-items:center;margin-top:8px;font-size:13px;color:var(--t2);white-space:normal}
+.chat-wijz svg{width:14px;height:14px}
+.chat-verschil{margin-top:6px;white-space:normal}
+.chat-verschil summary{cursor:pointer;font-size:13px;color:var(--t2)}
+.chat-diff{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--canvas);white-space:pre-wrap;font-size:13.5px;max-height:240px;overflow:auto}
+.chat-diff ins{text-decoration:none;background:color-mix(in srgb,var(--ok) 18%,transparent);border-radius:3px}
+.chat-diff del{color:var(--t3);text-decoration:line-through}
+.chat-tijden{margin-top:8px;display:flex;flex-direction:column;gap:6px;white-space:normal}
+.chat-t{padding:6px 8px;border-radius:8px;background:var(--canvas)}
+.chat-stand{font-size:12.5px;margin-left:6px}
+.chat-stand.ok{color:var(--ok)}
+.chat-stand.let{color:var(--let)}
+.chat-wie{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.chat-wie svg{width:14px;height:14px}
+.chat-snel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chat-invoer{display:flex;gap:8px;align-items:flex-end}
+.chat-invoer textarea{flex:1;min-height:40px;max-height:160px;resize:none;padding:9px 11px;border-radius:var(--r1,8px);border:1px solid var(--line2,var(--lijn));background:var(--input,var(--vlak));color:var(--t1);font:inherit;font-size:14px}
+.chat-doel{margin-top:6px;font-size:12.5px}
+.concept-vak.flits{animation:chat-flits 1.2s ease-out}
+@keyframes chat-flits{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 45%,transparent)}to{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.concept-vak.flits{animation:none}}
 .uitn-kaart{border:1px solid var(--lijn);border-left:3px solid var(--brass-t,var(--brass));border-radius:var(--r2,12px);padding:14px 16px;margin:0 0 16px;background:var(--vlak)}
 .uitn-kaart .label{margin-bottom:6px}
 .uitn-titel{font-size:17px;line-height:1.3;margin:0 0 6px;font-weight:650}
@@ -2964,7 +2994,7 @@ function tekenPaneel(it){
   const p = document.getElementById("paneel");
   zetGelezen(it.id);
   const af = afspr[it.id];
-  const sig = JSON.stringify([it, bewerkt[it.id] || null, schrijft.has(it.id), drieKolommen(),
+  const sig = JSON.stringify([it, bewerkt[it.id] || null, schrijft.has(it.id), drieKolommen(), chats[it.id] ? chats[it.id].versie : 0,
                               af ? [af.laden, af.fout, af.data, [...af.gekozen], af.vast, af.bezig] : null]);
   if (p.dataset.sig === sig && Number(p.dataset.id) === it.id && p.classList.contains("open")) return;   // niets veranderd
   p.dataset.sig = sig;
@@ -3011,6 +3041,7 @@ function tekenPaneel(it){
         <div class="concept-vak"><div class="concept-spiegel" id="concept-spiegel" aria-hidden="true"></div><textarea id="concept" placeholder="${it.status === "handmatig" ? "This sender is not sent to Claude. Type your reply here." : "No draft yet. Have Claude write one, or type your own."}">${esc(concept)}</textarea></div>
         ${it.status === "handmatig" ? "" : `<div class="c-schrijf"${concept.trim() && !schrijft.has(it.id) ? " hidden" : ""}><button class="knop" id="c-claude"${schrijft.has(it.id) ? " disabled" : ""}>${ik("sparkle")}${schrijft.has(it.id) ? "Claude is writing…" : "Draft with Claude"}</button></div>`}</div>
       ${it.uitnodiging ? "</details>" : ""}
+      ${chatHTML(it)}
       ${achtergrondHTML(it.context, it.van)}
       <details class="taken-uit"${takenOpen.has(it.id) ? " open" : ""} data-takenvan="${it.id}"><summary>${ik("task")}<span class="tk-samen">${takenSamen(it)}</span><span class="link">Edit</span></summary>
         <div class="takenlijst" style="gap:6px">${bewerkTaken(it).map((t, i) => `
@@ -3045,8 +3076,160 @@ function tekenPaneel(it){
   const inh = p.querySelector(".p-inhoud"); if (inh) inh.scrollTop = scroll;
   if (origOpen) p.querySelector("details.origineel").open = true;
   werkSpiegelBij();
+  const cl = p.querySelector(".chat-lijst"); if (cl) cl.scrollTop = cl.scrollHeight;
   if (focusId){ const f = document.getElementById(focusId); if (f) f.focus(); }
 }
+
+// --- De chat onder een open mail: vragen in je eigen woorden; Claude antwoordt of past het concept of de tijden aan ---
+const chats = {};          // per mail: {berichten, deelnemers, bezig, versie, invoer}
+const laatsteVeld = {};    // per mail: waar je het laatst mee bezig was, 'concept' of 'tijden'
+const chatVan = id => chats[id] || (chats[id] = {berichten: [], deelnemers: [], bezig: false, versie: 0, invoer: ""});
+const chatDoel = id => laatsteVeld[id] || "concept";
+const CHAT_SNEL = [["Shorter", "Make the draft shorter."], ["Warmer", "Make the draft warmer."],
+                   ["More formal", "Make the draft more formal."], ["Decline politely", "Rewrite the draft as a polite decline."],
+                   ["Translate", "Translate the draft: Dutch into English, or English into Dutch."]];
+const lokaleIso = iso => { const d = new Date(iso); const z = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function verschilHTML(oud, nieuw){
+  const a = String(oud || "").split(/(\s+)/), b = String(nieuw || "").split(/(\s+)/);
+  if (a.length * b.length > 250000) return `<ins>${esc(nieuw)}</ins>`;
+  const n = a.length, m = b.length, lcs = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+  const stukken = [];          // [soort, tekst]: gelijk, weg of nieuw; opeenvolgende van dezelfde soort samen
+  const zet = (soort, t) => { const l = stukken[stukken.length - 1]; if (l && l[0] === soort) l[1] += t; else stukken.push([soort, t]); };
+  let i = 0, j = 0;
+  while (i < n || j < m){
+    if (i < n && j < m && a[i] === b[j]){ zet("=", a[i]); i++; j++; }
+    else if (j < m && (i >= n || lcs[i][j + 1] >= lcs[i + 1][j])){ zet("+", b[j]); j++; }
+    else { zet("-", a[i]); i++; }
+  }
+  return stukken.map(([soort, t], k) => {
+    if (soort === "=") return esc(t);
+    const kern = t.trim(), voor = t.match(/^\s*/)[0], na = t.match(/\s*$/)[0];
+    if (!kern) return soort === "+" ? esc(t) : "";
+    const los = k > 0 && stukken[k - 1][0] !== "=" ? " " : "";       // tussen weg en nieuw een spatie
+    return `${los}${esc(voor)}<${soort === "+" ? "ins" : "del"}>${esc(kern)}</${soort === "+" ? "ins" : "del"}>${esc(na)}`;
+  }).join("");
+}
+function chatBerichtHTML(id, b, nr){
+  if (b.rol === "ik") return `<div class="chat-b ik"><span class="chat-tekst">${esc(b.tekst)}</span></div>`;
+  const w = b.wijziging || {};
+  let extra = "";
+  if (w.veld === "concept"){
+    extra = `<div class="chat-wijz">${ik("potlood")}<span>${b.ongedaan ? "Change to the draft undone" : "Changed the draft"}</span>
+      ${b.ongedaan ? "" : `<button class="link" data-chatweg="${nr}">Undo</button>`}</div>
+      ${b.ongedaan ? "" : `<details class="chat-verschil"><summary>Show the changes</summary><div class="chat-diff">${verschilHTML(b.vorige, w.concept)}</div></details>`}`;
+  } else if (w.veld === "tijden"){
+    extra = `<div class="chat-wijz">${ik("calendar")}<span>${b.ongedaan ? "Change to the times undone" : "Set the proposed times"}</span>
+      ${b.ongedaan ? "" : `<button class="link" data-chatweg="${nr}">Undo</button>`}</div>
+      <div class="chat-tijden">${w.tijden.map(t => `<div class="chat-t"><div><b>${esc(t.tekst)}</b>
+        <span class="chat-stand${t.stand === "free" ? " ok" : " let"}">${esc(t.stand)}</span></div>
+        ${t.lokaal.map(l => `<div class="meta">${esc(l.naam)} (${esc(l.tijdzone.split("/").pop().replace(/_/g, " "))}): ${esc(l.tekst)}</div>`).join("")}</div>`).join("")}
+      <div class="meta">attaché worked out these local times itself.</div></div>`;
+  }
+  return `<div class="chat-b attache${b.fout ? " fout" : ""}"><span class="chat-tekst">${esc(b.tekst)}</span>${extra}</div>`;
+}
+function chatHTML(it){
+  const c = chatVan(it.id), doel = chatDoel(it.id);
+  const tijden = !!(afspr[it.id] && afspr[it.id].data) || it.actie === "agenda";
+  const snel = [...CHAT_SNEL, ...(tijden ? [["Best times for everyone", "Which of the proposed or free times suit everyone in this email best? Take their time zones into account."]] : [])];
+  return `<section class="chat" aria-label="Ask Claude about this email">
+    <div class="label">${ik("sparkle")}Ask Claude about this email</div>
+    ${c.berichten.length || c.bezig ? `<div class="chat-lijst" role="log" aria-live="polite">${c.berichten.map((b, i) => chatBerichtHTML(it.id, b, i)).join("")}
+      ${c.bezig ? `<div class="chat-b attache bezig">Claude is thinking…</div>` : ""}</div>` : ""}
+    ${c.deelnemers.length ? `<div class="chat-wie meta">${ik("mensen")}${c.deelnemers.map(d => `${esc(d.naam)}: ${esc(d.tijdzone.replace(/_/g, " "))}`).join(" · ")}</div>` : ""}
+    <div class="chat-snel">${snel.map(([l, t]) => `<button class="knop klein" data-chatsnel="${esc(t)}"${c.bezig ? " disabled" : ""}${l === "Best times for everyone" ? ' data-chatnaar="tijden"' : ""}>${esc(l)}</button>`).join("")}</div>
+    <div class="chat-invoer"><textarea id="chat-veld" class="groei" rows="1" placeholder="Ask or tell Claude something about this email (⌘J)" aria-label="Message to Claude">${esc(c.invoer || "")}</textarea>
+      <button class="knop" id="chat-stuur"${c.bezig ? " disabled" : ""}>${ik("sparkle")}Ask</button></div>
+    <div class="chat-doel meta">Works on ${doel === "tijden" ? "the meeting times" : "the draft"}.
+      <button class="link" data-chatdoel="${doel === "tijden" ? "concept" : "tijden"}">${doel === "tijden" ? "Use the draft" : "Use the meeting times"}</button>
+      Claude sends nothing; you still reply yourself.</div>
+  </section>`;
+}
+function zetChatTijden(id, w){
+  let a = afspr[id];
+  if (!a || !a.data){
+    const met = (chats[id]?.deelnemers || []).map(d => d.naam).join(", ");
+    a = afspr[id] = {laden: false, fout: null, vast: false, gekozen: new Set(), data: {verzoek: {met, onderwerp: "", duur_minuten: w.duur, locatie: null},
+      vw: {vanaf: w.vanaf, uiterlijk: w.uiterlijk, dagdeel: "", duur: w.duur}, voorgesteld: [], vrij: [], agenda_fout: null}};
+  }
+  const isos = w.tijden.map(t => t.start);
+  isos.slice().reverse().forEach(iso => { if (!a.data.vrij.includes(iso) && !a.data.voorgesteld.some(x => x.vrij === iso)) a.data.vrij.unshift(iso); });
+  if (w.tijden[0] && w.tijden[0].minuten) a.data.vw.duur = w.tijden[0].minuten;
+  a.gekozen = new Set(isos);
+}
+async function stuurChat(id, tekst, naar){
+  const it = vindItem(id); if (!it) return;
+  const c = chatVan(id);
+  tekst = String(tekst || "").trim();
+  if (c.bezig || !tekst) return;
+  if (naar) laatsteVeld[id] = naar;
+  const veld = document.getElementById("concept");
+  const concept = veld && Number(document.getElementById("paneel").dataset.id) === id ? veld.value : (concepten[id] ?? it.concept ?? "");
+  const a = afspr[id];
+  const afspraak = a && a.data ? {vanaf: a.data.vw.vanaf, uiterlijk: a.data.vw.uiterlijk, duur: a.data.vw.duur, gekozen: [...a.gekozen].sort().map(lokaleIso)} : null;
+  c.berichten.push({rol: "ik", tekst}); c.invoer = ""; c.bezig = true; c.versie++; teken();
+  const j = await stil("chat", {id, berichten: c.berichten.filter(b => !b.fout).map(b => ({rol: b.rol, tekst: b.tekst})),
+                                doel: chatDoel(id), concept, afspraak, deelnemers: c.deelnemers});
+  c.bezig = false; c.versie++;
+  if (!j.ok){ c.berichten.push({rol: "attache", tekst: j.melding || "Claude could not answer.", fout: true}); teken(); return; }
+  c.deelnemers = j.deelnemers || c.deelnemers;
+  const b = {rol: "attache", tekst: j.antwoord || "", wijziging: j.wijziging || {veld: "geen"}};
+  if (b.wijziging.veld === "concept"){
+    b.vorige = concept; concepten[id] = b.wijziging.concept; it.concept = b.wijziging.concept; laatsteVeld[id] = "concept";
+    const v2 = document.getElementById("concept"); if (v2 && Number(document.getElementById("paneel").dataset.id) === id) v2.value = b.wijziging.concept;
+    document.querySelector(".concept-vak")?.classList.add("flits"); setTimeout(() => document.querySelector(".concept-vak")?.classList.remove("flits"), 1200);
+  } else if (b.wijziging.veld === "tijden"){
+    b.vorigeAfspr = a ? {data: JSON.parse(JSON.stringify(a.data)), gekozen: [...a.gekozen]} : null;
+    zetChatTijden(id, b.wijziging); laatsteVeld[id] = "tijden";
+  }
+  c.berichten.push(b); teken();
+  if (!document.activeElement || document.activeElement === document.body) document.getElementById("chat-veld")?.focus();
+}
+function chatOngedaan(id, nr){
+  const c = chats[id], b = c && c.berichten[nr], it = vindItem(id);
+  if (!b || b.ongedaan || !it) return;
+  if (b.wijziging.veld === "concept"){
+    concepten[id] = b.vorige; it.concept = b.vorige;
+    const v2 = document.getElementById("concept"); if (v2) v2.value = b.vorige;
+    stil("concept-zetten", {id, concept: b.vorige});
+  } else if (b.wijziging.veld === "tijden"){
+    if (b.vorigeAfspr){ afspr[id].data = b.vorigeAfspr.data; afspr[id].gekozen = new Set(b.vorigeAfspr.gekozen); }
+    else delete afspr[id];
+  }
+  b.ongedaan = true; c.versie++; teken();
+}
+document.addEventListener("click", ev => {
+  const p = document.getElementById("paneel"); if (!p || !ev.target.closest || !ev.target.closest("#paneel")) return;
+  const id = Number(p.dataset.id);
+  const snel = ev.target.closest("[data-chatsnel]");
+  if (snel) return stuurChat(id, snel.dataset.chatsnel, snel.dataset.chatnaar);
+  if (ev.target.closest("#chat-stuur")) return stuurChat(id, document.getElementById("chat-veld")?.value);
+  const weg = ev.target.closest("[data-chatweg]");
+  if (weg) return chatOngedaan(id, Number(weg.dataset.chatweg));
+  const doel = ev.target.closest("[data-chatdoel]");
+  if (doel){ laatsteVeld[id] = doel.dataset.chatdoel; chatVan(id).versie++; return teken(); }
+  if (ev.target.closest(".afspr")) laatsteVeld[id] = "tijden";
+});
+document.addEventListener("focusin", ev => {
+  const p = document.getElementById("paneel");
+  if (ev.target && ev.target.id === "concept" && p) laatsteVeld[Number(p.dataset.id)] = "concept";
+});
+document.addEventListener("input", ev => {
+  if (ev.target && ev.target.id === "chat-veld"){ const p = document.getElementById("paneel"); if (p) chatVan(Number(p.dataset.id)).invoer = ev.target.value; }
+});
+document.addEventListener("keydown", ev => {
+  if (ev.target && ev.target.id === "chat-veld" && ev.key === "Enter" && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey && !ev.isComposing){
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    const p = document.getElementById("paneel"); if (p) stuurChat(Number(p.dataset.id), ev.target.value);
+    return;
+  }
+  if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && ev.key.toLowerCase() === "j"){
+    const p = document.getElementById("paneel"), veld = document.getElementById("chat-veld");
+    if (p && p.classList.contains("open") && veld){ ev.preventDefault(); ev.stopImmediatePropagation(); veld.focus(); }
+  }
+}, true);
 
 const duurTekst = m => m < 60 ? `${m} min` : `${Math.floor(m/60)} hr${m%60 ? " " + (m%60) + " min" : ""}`;
 function momentTekst(iso, minuten){

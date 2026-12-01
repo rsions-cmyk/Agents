@@ -34,7 +34,7 @@ Open vragen:
 
 ### chat-over-concept.md
 
-Voorstel, nog niet gebouwd. Discuss this draft (⌘J), een gesprek onder het concept waarin Claude het concept aanpast en je elke stap kunt terugzetten. Of we het bouwen, hangt af van de meting. Herschrijf je veel concepten, dan helpt de chat.
+Deel 1 bestaat sinds 1 december 2026, deel 2 nog niet. Deze notitie gaat over de chat onder een open mail (⌘J). Claude antwoordt, of past het concept of de voorgestelde tijden aan, met Undo. attaché rekent vrije tijd en lokale tijden per deelnemer zelf uit, en Claude kiest. Deel 2 gaat over besluiten, taken, uitnodigingen en het herschrijven van één alinea.
 
 Open vragen:
 - Blijft de chat bewaard nadat je de mail hebt afgehandeld?
@@ -45,7 +45,7 @@ Open vragen:
 1. De test op de Mac (zondag 29 november 2026), met `checklist-zondag.md`.
 2. Twee weken meten, en tellen welke afzenders je ongelezen archiveert.
 3. Het logboek in de app, de daglimiet en de schakelaar, met nieuwsbrieven archiveren als eerste automatische actie.
-4. Leren van je wijzigingen, en eventueel de chat over het concept.
+4. Leren van je wijzigingen, en deel 2 van de chat.
 5. De ingang voor agents.
 
 ## Logo
