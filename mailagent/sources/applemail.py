@@ -549,15 +549,32 @@ on run argv
     tell application "Mail"
         set mb to mailbox mailboxNaam of account accountNaam
         repeat with i from 4 to count of argv
-            set berichtId to (item i of argv) as integer
+            -- per mail "id<tab>message-id": het nummer verandert soms, het Message-ID niet
+            set delen to my splits(item i of argv, tab)
+            set berichtId to (item 1 of delen) as integer
+            set berichtMid to ""
+            if (count of delen) > 1 then set berichtMid to item 2 of delen
+            set m to missing value
             try
                 set m to first message of mb whose id is berichtId
-                set read status of m to true
-                move m to doel
-                set uitvoer to uitvoer & berichtId & ":ok" & linefeed
-            on error foutTekst
-                set uitvoer to uitvoer & berichtId & ":" & foutTekst & linefeed
             end try
+            if m is missing value and berichtMid is not "" then
+                try
+                    set m to first message of mb whose message id is berichtMid
+                end try
+            end if
+            if m is missing value then
+                -- niet meer in de inbox: in Outlook, op je telefoon of in Mail weggegooid of verplaatst
+                set uitvoer to uitvoer & berichtId & ":WEG" & linefeed
+            else
+                try
+                    set read status of m to true
+                    move m to doel
+                    set uitvoer to uitvoer & berichtId & ":ok" & linefeed
+                on error foutTekst
+                    set uitvoer to uitvoer & berichtId & ":" & foutTekst & linefeed
+                end try
+            end if
         end repeat
     end tell
     return uitvoer
@@ -865,10 +882,13 @@ class AppleMailBron:
     def maak_map(self, pad: str) -> None:
         _osascript(SCRIPT_MAP_MAKEN, self.account, pad)
 
-    def verplaats(self, bron_ids: list[str], doel: str) -> dict[str, str | None]:
-        """Verplaatst berichten naar archief, prullenbak of 'map:<pad>'. Niets wordt definitief verwijderd."""
+    def verplaats(self, bron_ids: list[str], doel: str, message_ids: list[str | None] | None = None) -> dict[str, str | None]:
+        """Verplaatst berichten naar archief, prullenbak of 'map:<pad>'. Niets wordt definitief verwijderd.
+        Per bericht None (gelukt), 'WEG' (staat niet meer in de inbox, ook niet op Message-ID) of een foutmelding."""
         map_ = doel[4:] if doel.startswith("map:") else self.mappen[doel]
-        uit = _osascript(SCRIPT_VERPLAATS, self.account, self.mailbox, map_, *bron_ids)
+        mids = list(message_ids or []) + [None] * (len(bron_ids) - len(message_ids or []))
+        uit = _osascript(SCRIPT_VERPLAATS, self.account, self.mailbox, map_,
+                         *[f"{bid}\t{mid or ''}" for bid, mid in zip(bron_ids, mids)])
         resultaat: dict[str, str | None] = {i: "no response from Apple Mail" for i in bron_ids}
         for regel in uit.splitlines():
             mid, _, status = regel.partition(":")

@@ -2454,3 +2454,15 @@ def test_chat_concept_privé_en_anoniem(omgeving):
         {"antwoord": "ok", "deelnemers": [], "wijziging": {"veld": "geen", "concept": None, "tijden": None}})
     chat_beurt(cfg, store, llm, None, it, [{"rol": "ik", "tekst": "Pay it into NL91ABNA0417164300 please"}], "concept", "", None, [])
     assert "NL91ABNA0417164300" not in gezien["g"] and "doel: concept" in gezien["g"]
+
+
+def test_archiveren_van_mail_die_al_weg_is(omgeving):
+    """In Outlook weggegooid, nog in Tidy up: archiveren geeft geen fout, de mail gaat naar Handled als Moved in Mail."""
+    from mailagent.pipeline import verplaats_items
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    info = store.items(status="ter_info")[0]
+    (cfg.pad.parent / "mail" / store.item(info["id"])["bron_id"]).unlink()      # weggegooid buiten attaché
+    melding = verplaats_items(store, bronnen, [info["id"]], "archief")
+    assert "no longer in your inbox" in melding and "failed" not in melding
+    assert store.item(info["id"])["status"] == "verplaatst" and store.item(info["id"])["vorige_status"] == "ter_info"

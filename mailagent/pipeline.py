@@ -477,6 +477,25 @@ def plek_naam(plek: str | None) -> str | None:
     return "your archive" if plek == "archief" else plek[4:].split("/")[-1] if plek.startswith("map:") else plek
 
 
+def _mid(it) -> str | None:
+    try:
+        return it["thread_id"]
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def verplaats_bij_bron(bron, items: list, bron_ids: list[str], doel: str) -> dict:
+    """bron.verplaats, met de Message-ID's erbij als de bron die kent: het nummer van een mail verandert soms."""
+    import inspect
+    try:
+        kent_mid = "message_ids" in inspect.signature(bron.verplaats).parameters
+    except (TypeError, ValueError):
+        kent_mid = False
+    if kent_mid:
+        return bron.verplaats(bron_ids, doel, message_ids=[_mid(it) for it in items])
+    return bron.verplaats(bron_ids, doel)
+
+
 def _berg_op_bij_bron(bron, paren: list, slot) -> dict:
     """paren: [(item, bron_id, doel)] -> per item-id de plek waar hij landde, of None. Een map die niet meer bestaat:
     dan het archief."""
@@ -488,7 +507,7 @@ def _berg_op_bij_bron(bron, paren: list, slot) -> dict:
     for doel, lijst in per_doel.items():
         try:
             with slot:
-                res = bron.verplaats([bid for _, bid in lijst], doel)
+                res = verplaats_bij_bron(bron, [it for it, _ in lijst], [bid for _, bid in lijst], doel)
         except Exception as e:
             log.warning("opbergen in %s mislukt: %s", doel, e)
             res = {}
@@ -501,7 +520,7 @@ def _berg_op_bij_bron(bron, paren: list, slot) -> dict:
         if mislukt and doel != "archief":
             try:
                 with slot:
-                    res2 = bron.verplaats([bid for _, bid in mislukt], "archief")
+                    res2 = verplaats_bij_bron(bron, [it for it, _ in mislukt], [bid for _, bid in mislukt], "archief")
             except Exception:
                 res2 = {}
             for it, bid in mislukt:
@@ -673,19 +692,27 @@ def verplaats_items(store: Store, bronnen: dict, item_ids: list[int], doel: str,
         per_bron.setdefault(item["bron"], []).append(item)
 
     nieuwe_status = {"archief": "gearchiveerd", "prullenbak": "verwijderd"}.get(doel, "opgeborgen")
+    weg = 0
     for bron_naam, items in per_bron.items():
         bron = bronnen.get(bron_naam)
         if bron is None or not hasattr(bron, "verplaats"):
             mislukt += [f"{it['onderwerp'][:40]} (account {bron_naam} can't move email)" for it in items]
             continue
         try:
-            res = bron.verplaats([it["bron_id"] for it in items], doel)
+            res = verplaats_bij_bron(bron, items, [it["bron_id"] for it in items], doel)
         except Exception as e:
             mislukt += [f"{it['onderwerp'][:40]} ({e})" for it in items]
             continue
         for it in items:
             fout = res.get(it["bron_id"], "no result")
-            if fout is None and it["status"] in AFGEHANDELD:   # Done blijft Done; alleen de plek verandert
+            if fout == "WEG":   # al weg uit je inbox (in Outlook of op je telefoon weggegooid): dan is het al gebeurd
+                if it["status"] not in AFGEHANDELD:
+                    store.bewaar_vorige_status(it["id"], it["status"])
+                    store.zet_status(it["id"], "verplaatst")
+                    store.zet_niet_in_inbox(it["id"], None)
+                store.log(it["id"], f"niet meer in je inbox bij {doel}: buiten attaché weggegooid of verplaatst")
+                weg += 1
+            elif fout is None and it["status"] in AFGEHANDELD:   # Done blijft Done; alleen de plek verandert
                 store.zet_opgeborgen(it["id"], doel)
                 if doel.startswith("map:") and leer:
                     store.onthoud_map(bron_naam, doel[4:], afzender_adres(it["van"] or ""), it["project"])
@@ -701,7 +728,13 @@ def verplaats_items(store: Store, bronnen: dict, item_ids: list[int], doel: str,
 
     waar = ("the archive" if doel == "archief" else "the Bin (you can restore it in Apple Mail)"
             if doel in ("archief", "prullenbak") else f"folder {doel[4:]}")
-    melding = f"{gelukt} " + ("email" if gelukt == 1 else "emails") + f" moved to {waar}"
+    delen = []
+    if gelukt or not weg:
+        delen.append(f"{gelukt} " + ("email" if gelukt == 1 else "emails") + f" moved to {waar}")
+    if weg:
+        delen.append(("1 email was" if weg == 1 else f"{weg} emails were") + " no longer in your inbox (deleted or moved "
+                     "in Outlook or Mail), so attaché put " + ("it" if weg == 1 else "them") + " under Handled as Moved in Mail")
+    melding = "; ".join(delen)
     if mislukt:
         melding += f"; failed: {'; '.join(mislukt[:5])}"
     return melding

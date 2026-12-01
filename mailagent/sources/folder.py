@@ -95,7 +95,7 @@ class MapBron:
                         "tekst": deel.get_content().strip() if deel else ""})
         return uit
 
-    def verplaats(self, bron_ids: list[str], doel: str) -> dict[str, str | None]:
+    def verplaats(self, bron_ids: list[str], doel: str, message_ids=None) -> dict[str, str | None]:
         doelmap = self.pad / (f"_map_{doel[4:].replace('/', '_')}" if doel.startswith("map:") else f"_{doel}")
         doelmap.mkdir(exist_ok=True)
         resultaat: dict[str, str | None] = {}
@@ -105,7 +105,7 @@ class MapBron:
                 bron.rename(doelmap / i)
                 resultaat[i] = None
             else:
-                resultaat[i] = "file not found"
+                resultaat[i] = "WEG"              # zoals Apple Mail: niet meer in de inbox
         return resultaat
 
     def markeer_gelezen(self, mails: list[tuple[str, str | None]]) -> None:
