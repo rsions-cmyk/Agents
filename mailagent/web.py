@@ -294,7 +294,7 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
         finally:
             ophalen["bezig"] = False
 
-    def oude_mail_op_achtergrond(dagen: int, met_claude: bool):
+    def oude_mail_op_achtergrond(dagen: int, met_claude: bool, alles: bool = False):
         voortgang: dict = {}
         try:
             def toon():   # voortgang voor de pagina, terwijl hij bezig is
@@ -303,14 +303,15 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     time.sleep(1)
             threading.Thread(target=toon, daemon=True).start()
             res = haal_oude_mail(cfg, Store(db_pad), bronnen, dagen=dagen, llm=llm_factory() if met_claude else None,
-                                 voortgang=voortgang)
+                                 voortgang=voortgang, alles=alles, maximum=400 if alles else 150)
             delen = []
             dag = lambda d: f"{d.day} {d:%b}"
             for naam, r in res.items():
                 if r["nieuw"] < 0:
                     delen.append(f"{naam}: failed")
                     continue
-                periode = f"{dag(r['van'])} to {dag(r['tot_was'])}" if r.get("van") and r.get("tot_was") else "that period"
+                periode = (f"before {dag(r['tot_was'])}" if alles and r.get("tot_was") else
+                           f"{dag(r['van'])} to {dag(r['tot_was'])}" if r.get("van") and r.get("tot_was") else "that period")
                 if r["nieuw"]:
                     delen.append(f"{r['nieuw']} older " + ("email" if r["nieuw"] == 1 else "emails") + f" from {periode}, "
                                  "under Older email below" + (f"; {r['rest']} more in this period" if r["rest"] else ""))
@@ -1078,13 +1079,19 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                 elif actie == "regel-weg":
                     store.verwijder_afzender_regel(v["adres"])
                     melding = f"{v['adres']} is no longer skipped"
+                elif actie == "oude-mail-tellen":   # alleen tellen: niets ophalen, niets naar Claude
+                    from .pipeline import tel_oude_mail
+                    with mail_slot:
+                        telling = tel_oude_mail(cfg, store, bronnen)
+                    return self._json({"ok": True, **telling})
                 elif actie == "oude-mail":
                     if oud_ophalen["bezig"]:
                         melding = "Already bringing in older email"
                     else:
                         oud_ophalen.update(bezig=True, laatste="", voortgang="", nieuw=0)
                         threading.Thread(target=oude_mail_op_achtergrond, daemon=True,
-                                         args=(max(7, min(90, int(v.get("dagen") or 30))), bool(v.get("claude")))).start()
+                                         args=(max(7, min(90, int(v.get("dagen") or 30))), bool(v.get("claude")),
+                                               bool(v.get("alles")))).start()
                         melding = "Bringing in older email"
                 elif actie == "ophalen":
                     if ophalen["bezig"]:

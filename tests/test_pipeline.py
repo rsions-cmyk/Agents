@@ -2491,3 +2491,26 @@ def _nu_rfc():
     from datetime import datetime
     from email.utils import format_datetime
     return format_datetime(datetime.now().astimezone())
+
+
+def test_oudere_mail_eerst_tellen_dan_alles(omgeving):
+    """Tellen leest alleen de lijst; daarna haalt 'alles' de mail binnen die attaché nog niet kende."""
+    from datetime import datetime, timedelta
+    from email.utils import format_datetime
+    from mailagent.pipeline import haal_oude_mail, tel_oude_mail
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    cfg.terugkijken_dagen = 14
+    map_ = cfg.pad.parent / "mail"
+    for i, dagen in enumerate([20, 50, 51]):
+        d = format_datetime((datetime.now() - timedelta(days=dagen)).astimezone())
+        (map_ / f"80-oud{i}.eml").write_text(f"From: a{i}@x.example\nTo: docent@buas.nl\nSubject: Old {i}\nDate: {d}\n"
+                                             f"Message-ID: <oud{i}@x.example>\n\nFYI.\n")
+    voor = store.db.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+    t = tel_oude_mail(cfg, store, bronnen)
+    assert t["nieuw"] == 3 and sum(m["nieuw"] for m in t["per_maand"]) == 3
+    assert store.db.execute("SELECT COUNT(*) FROM items").fetchone()[0] == voor          # tellen verandert niets
+    res = haal_oude_mail(cfg, store, bronnen, alles=True, maximum=400)
+    assert res["test"]["nieuw"] == 3 and len(store.items(status="oud")) == 3
+    na = tel_oude_mail(cfg, store, bronnen)
+    assert na["nieuw"] == 0 and na["bekend"] == 3

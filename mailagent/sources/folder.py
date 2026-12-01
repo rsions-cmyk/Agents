@@ -141,6 +141,20 @@ class MapBron:
                 res[mid] = f.name
         return {m: res.get(m, "FOUT:not found") for m in message_ids}
 
+    def lijst(self, sinds, tot=None) -> list:
+        """(id, datum, Message-ID) van alles in de 'inbox' tussen sinds en tot, oudste eerst (zoals Apple Mail)."""
+        rijen = []
+        for f in sorted(self.pad.glob("*.eml")):
+            msg = email.message_from_bytes(f.read_bytes(), policy=email.policy.default)
+            try:
+                datum = parsedate_to_datetime(msg["Date"])
+            except (TypeError, ValueError):
+                datum = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
+            if (sinds and datum <= sinds) or (tot and datum >= tot):
+                continue
+            rijen.append((f.name, datum, str(msg["Message-ID"] or "")))
+        return sorted(rijen, key=lambda r: r[1])
+
     def lees_uitnodiging(self, bron_id: str, message_id: str | None) -> dict | None:
         from ..uitnodiging import uit_mime
         try:

@@ -636,8 +636,42 @@ def verwerk_oude_mail(cfg: Config, store: Store, llm, mail: Email) -> int:
     return store.nieuw_item(mail, sortering, None, "oud")
 
 
+MAANDEN_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+              "November", "December"]
+
+
+def tel_oude_mail(cfg: Config, store: Store, bronnen: dict) -> dict:
+    """Hoeveel oudere mail staat er nog in je inbox (ouder dan de gewone ronde), en hoeveel daarvan kent attaché nog
+    niet, per maand. Leest alleen de lijst (nummer, datum, Message-ID): niets wordt opgehaald, verplaatst of naar
+    Claude gestuurd, en er verandert niets in attaché."""
+    nu_ = datetime.now().astimezone()
+    grens = nu_ - timedelta(days=cfg.terugkijken_dagen)
+    per_maand: dict = {}
+    totaal = nieuw = 0
+    oudste = None
+    for naam, bron in bronnen.items():
+        if not hasattr(bron, "lijst"):
+            continue
+        for bid, datum, mid in bron.lijst(nu_ - timedelta(days=3650), grens):
+            bekend = store.is_bekend_sleutel(f"{naam}:{bid}") or (bool(mid) and store.item_bij_message_id(naam, mid) is not None)
+            d = datum.astimezone()
+            sleutel = f"{d.year}-{d.month:02d}"
+            m = per_maand.setdefault(sleutel, {"maand": sleutel, "label": f"{MAANDEN_EN[d.month - 1]} {d.year}",
+                                               "nieuw": 0, "bekend": 0})
+            totaal += 1
+            if bekend:
+                m["bekend"] += 1
+            else:
+                m["nieuw"] += 1
+                nieuw += 1
+                oudste = d if oudste is None or d < oudste else oudste
+    return {"totaal": totaal, "nieuw": nieuw, "bekend": totaal - nieuw, "grens": grens.isoformat(timespec="minutes"),
+            "oudste_nieuw": oudste.isoformat(timespec="minutes") if oudste else None,
+            "per_maand": sorted(per_maand.values(), key=lambda m: m["maand"], reverse=True)}
+
+
 def haal_oude_mail(cfg: Config, store: Store, bronnen: dict, dagen: int = 30, maximum: int = 150,
-                   llm=None, voortgang: dict | None = None) -> dict:
+                   llm=None, voortgang: dict | None = None, alles: bool = False) -> dict:
     """Oudere mail binnenhalen om op te ruimen, in partijen: elke keer de `dagen` vóór wat er al is, hoogstens
     `maximum` mails per keer. Past een venster niet in één keer, dan gaat de volgende keer daar verder. Zonder
     Claude, tenzij je llm meegeeft (alleen het project, geen concepten). Alleen na een klik."""
@@ -647,6 +681,8 @@ def haal_oude_mail(cfg: Config, store: Store, bronnen: dict, dagen: int = 30, ma
         for naam, bron in bronnen.items():
             tot = store.laatst_opgehaald(f"oud:{naam}") or (nu_ - timedelta(days=cfg.terugkijken_dagen))
             van = tot - timedelta(days=dagen)
+            if alles:   # alles wat nog niet in attaché staat, van de gewone ronde terug, hoogstens `maximum` per keer
+                tot, van = nu_ - timedelta(days=cfg.terugkijken_dagen), nu_ - timedelta(days=3650)
             try:
                 mails = bron.haal_op(van, maximum, tot=tot,
                                      overslaan=lambda bid, mid=None, n=naam: herken_mail(store, n, bid, mid))
@@ -664,7 +700,11 @@ def haal_oude_mail(cfg: Config, store: Store, bronnen: dict, dagen: int = 30, ma
                 if voortgang is not None:
                     voortgang[naam] = f"{i} of {len(mails)}"
             rest = max(0, totaal - len(mails))
-            if rest == 0:
+            if rest == 0 and alles:   # alles is binnen: de stand gaat naar de oudste mail uit je inbox
+                data = [r[1] for r in (getattr(bron, "laatste_rijen_venster", None) or [])] or [m.datum for m in mails]
+                if data:
+                    store.zet_laatst_opgehaald(f"oud:{naam}", min(data).astimezone())
+            elif rest == 0:
                 store.zet_laatst_opgehaald(f"oud:{naam}", van)   # dit venster is binnen: de volgende keer verder terug
             venster = len(getattr(bron, "laatste_rijen_venster", None) or [])   # alles in je inbox uit die periode
             store.log(None, f"oudere mail {naam}: {nieuw} nieuw van {van:%d-%m-%Y} tot {tot:%d-%m-%Y}, nog {rest}, "

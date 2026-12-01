@@ -216,6 +216,10 @@ main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
 .concept-vak.flits{animation:chat-flits 1.2s ease-out}
 @keyframes chat-flits{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 45%,transparent)}to{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.concept-vak.flits{animation:none}}
+.oud-telling{margin:8px 0;font-size:13.5px;line-height:1.45}
+.oud-maanden{display:flex;flex-direction:column;gap:2px;margin:8px 0;max-height:220px;overflow:auto}
+.oud-maand{display:grid;grid-template-columns:minmax(120px,1fr) minmax(70px,auto) minmax(0,1fr);gap:10px;font-size:13px;padding:2px 0;border-bottom:1px solid var(--lijn)}
+.oud-knoppen{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .uitn-kaart{border:1px solid var(--lijn);border-left:3px solid var(--brass-t,var(--brass));border-radius:var(--r2,12px);padding:14px 16px;margin:0 0 16px;background:var(--vlak)}
 .uitn-kaart .label{margin-bottom:6px}
 .uitn-titel{font-size:17px;line-height:1.3;margin:0 0 6px;font-weight:650}
@@ -2915,7 +2919,21 @@ function opruimGroep(titel, items, hoofd){
       </div>`; }).join("")}</div></div>`;
 }
 
-// Oudere mail binnenhalen om op te ruimen: in partijen, standaard zonder Claude
+// Oudere mail binnenhalen om op te ruimen: in partijen, standaard zonder Claude. Eerst tellen kan: hoeveel oudere mail
+// staat er nog in je inbox, en hoeveel daarvan kent attaché nog niet (per maand)
+let oudTelling = null;
+function oudTellingHTML(){
+  const t = oudTelling;
+  if (!t) return "";
+  if (t.laden) return `<div class="oud-telling meta">Counting the older email in your inbox…</div>`;
+  if (t.fout) return `<div class="oud-telling melding fout">${ik("alert")}<div>${esc(t.fout)}</div></div>`;
+  const grens = new Date(t.grens).toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+  if (!t.totaal) return `<div class="oud-telling"><b>No email in your inbox from before ${esc(grens)}.</b></div>`;
+  return `<div class="oud-telling"><b>${t.totaal} ${t.totaal === 1 ? "email" : "emails"} in your inbox from before ${esc(grens)}.</b>
+      ${t.nieuw ? `${t.nieuw} ${t.nieuw === 1 ? "is" : "are"} not in attaché yet${t.bekend ? `, ${t.bekend} already ${t.bekend === 1 ? "is" : "are"}` : ""}.` : "All of them are already in attaché."}
+    <div class="oud-maanden">${t.per_maand.map(m => `<div class="oud-maand"><span>${esc(m.label)}</span>
+      <span class="${m.nieuw ? "" : "meta"}">${m.nieuw ? `${m.nieuw} new` : "nothing new"}</span>${m.bekend ? `<span class="meta">${m.bekend} already in attaché</span>` : "<span></span>"}</div>`).join("")}</div></div>`;
+}
 function oudKaart(){
   const o = D.oud_ophalen || {}, tot = D.oud_tot ? new Date(D.oud_tot) : new Date(Date.now() - 14 * 864e5);
   const totTekst = tot.toLocaleDateString("en-GB", {day: "numeric", month: "short", year: tot.getFullYear() === new Date().getFullYear() ? undefined : "numeric"});
@@ -2923,8 +2941,11 @@ function oudKaart(){
       <span>${D.oud_tot ? `attaché has your email from ${esc(totTekst)} onwards.` : `attaché has the email of the last two weeks.`}
         Bring in the 30 days before that to tidy it up: it lands here, without drafts.</span>
       ${o.bezig ? `<span class="meta">Bringing in older email${o.voortgang ? `: ${esc(o.voortgang)}` : "…"}</span>` : o.laatste ? `<span class="meta">${esc(o.laatste)}</span>` : ""}</div>
+    ${oudTellingHTML()}
     <label class="vinkregel"><input type="checkbox" id="oud-claude"${staat.oudClaude ? " checked" : ""}> Let Claude choose the project (no drafts; takes longer)</label>
-    <button class="knop klein" id="oud-ophalen"${o.bezig ? " disabled" : ""}>${ik("inbox")}${o.bezig ? "Bringing in…" : `Bring in the 30 days before ${esc(totTekst)}`}</button></div>`;
+    <div class="oud-knoppen">${oudTelling && oudTelling.nieuw ? `<button class="knop klein goed" id="oud-alles"${o.bezig ? " disabled" : ""}>${ik("inbox")}Bring in all ${oudTelling.nieuw}${oudTelling.nieuw > 400 ? " (400 at a time)" : ""}</button>` : ""}
+    <button class="knop klein" id="oud-tellen"${o.bezig || (oudTelling && oudTelling.laden) ? " disabled" : ""}>${ik("eye")}${oudTelling && !oudTelling.laden ? "Count again" : "Count first"}</button>
+    <button class="knop klein" id="oud-ophalen"${o.bezig ? " disabled" : ""}>${ik("inbox")}${o.bezig ? "Bringing in…" : `Bring in the 30 days before ${esc(totTekst)}`}</button></div></div>`;
 }
 function tekenOpruimen(){
   const info = filter(D.info), over = filter(D.overgeslagen);
@@ -3651,10 +3672,16 @@ document.addEventListener("click", async ev => {
     return velden[velden.length - 1]?.focus();
   }
   if (t.id === "c-claude") return schrijfConcept(Number(document.getElementById("paneel").dataset.id));
-  if (t.id === "oud-ophalen"){
+  if (t.id === "oud-tellen"){
+    oudTelling = {laden: true}; teken();
+    const j = await stil("oude-mail-tellen", {});
+    oudTelling = j.ok ? j : {fout: j.melding || "Counting failed"};
+    return teken();
+  }
+  if (t.id === "oud-ophalen" || t.id === "oud-alles"){
     staat.oudClaude = !!document.getElementById("oud-claude")?.checked;
-    D.oud_ophalen = {bezig: true, laatste: "", voortgang: ""}; teken();
-    const j = await stil("oude-mail", {dagen: 30, claude: staat.oudClaude});
+    D.oud_ophalen = {bezig: true, laatste: "", voortgang: ""}; oudTelling = null; teken();
+    const j = await stil("oude-mail", {dagen: 30, claude: staat.oudClaude, alles: t.id === "oud-alles"});
     if (!j.ok) toast(j.melding, true);
     return laad();
   }
