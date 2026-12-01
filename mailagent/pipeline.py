@@ -1232,6 +1232,21 @@ def mail_begin(tekst: str, regels: int = 4, tekens: int = 420) -> tuple[str, boo
     return begin, meer
 
 
+def bewaarde_verstuurd(store: Store, bron_naam: str) -> list[dict]:
+    """De verstuurde mail die attaché eerder bewaarde, in de vorm van verzonden_sinds (voor zoek_antwoorden)."""
+    uit = []
+    for r in store.verstuurd_lijst():
+        if r["bron"] != bron_naam:
+            continue
+        try:
+            datum = datetime.fromisoformat(r["datum"])
+        except (TypeError, ValueError):
+            continue
+        uit.append({"message_id": r["message_id"], "aan": r["aan"] or "", "onderwerp": r["onderwerp"] or "",
+                    "datum": datum, "tekst": r["tekst"] or "", "in_reply_to": r["verwijzingen"] or "", "references": ""})
+    return uit
+
+
 def zoek_antwoorden(item, verstuurd: list[dict]) -> list[dict]:
     """Door jou verstuurde mail die een antwoord (of doorgestuurde versie) is op deze mail, oudste eerst.
 
@@ -1421,7 +1436,7 @@ def controleer_uitgaand(cfg: Config, store: Store, bronnen: dict, llm: LLM | Non
     for t in store.open_taken():
         if t["item_id"]:
             per_item[t["item_id"]].append(t)
-    taak_items, te_doen = defaultdict(list), defaultdict(list)
+    taak_items, te_doen, opruimen = defaultdict(list), defaultdict(list), defaultdict(list)
     for item_id in per_item:
         it = store.item(item_id)
         if it is not None:
@@ -1430,6 +1445,11 @@ def controleer_uitgaand(cfg: Config, store: Store, bronnen: dict, llm: LLM | Non
         for r in store.items(status=status):
             it = store.item(r["id"])
             te_doen[it["bron"]].append(it)
+    for status in ("ter_info", "genegeerd", "oud"):     # Tidy up: alleen een zeker antwoord, geen gok
+        for r in store.items(status=status)[:500]:
+            it = store.item(r["id"])
+            if not it["lijkt_beantwoord"]:
+                opruimen[it["bron"]].append(it)
 
     for bron_naam, bron in bronnen.items():
         if not hasattr(bron, "verzonden_sinds"):
@@ -1474,6 +1494,31 @@ def controleer_uitgaand(cfg: Config, store: Store, bronnen: dict, llm: LLM | Non
                 continue          # al gemeld met dit bericht, of door jou op 'nog niet' gezet
             store.zet_lijkt_beantwoord(it["id"], reden, v["message_id"])
             telling["beantwoord"] += 1
+        # 2b. Tidy up: ook ouder dan 30 dagen, uit de verstuurde mail die attaché al bewaarde
+        if opruimen[bron_naam]:
+            bekend = {v["message_id"] for v in verstuurd}
+            grens = nu_ - timedelta(days=120)
+            alle = list(verstuurd) + [v for v in bewaarde_verstuurd(store, bron_naam)
+                                      if v["message_id"] not in bekend and v["datum"] > grens]
+            # snel voorfilter: alleen mail waarnaar je verstuurde mail verwijst, of met een onderwerp dat je gebruikte
+            verwezen, onderwerpen = set(), set()
+            for v in alle:
+                verwezen.update(t.strip("<>").lower() for t in f"{v['in_reply_to']} {v['references']}".split() if t)
+                onderwerpen.add(_kaal_onderwerp(v["onderwerp"]))
+            for it in opruimen[bron_naam]:
+                mid = (it["thread_id"] or "").strip().strip("<>").lower()
+                if mid not in verwezen and _kaal_onderwerp(it["onderwerp"]) not in onderwerpen:
+                    continue
+                antwoorden = zoek_antwoorden(it, alle)
+                if not antwoorden:
+                    continue
+                v = antwoorden[-1]
+                soort = "forwarded" if DOORSTUREN.match(v["onderwerp"] or "") else "replied to"
+                ontvanger = v["aan"].split(",")[0].strip() or "the sender"
+                d = v["datum"].astimezone()
+                store.zet_lijkt_beantwoord(it["id"], f"You {soort} this email on {d.day} {d:%b %H:%M} (to {ontvanger}).",
+                                           v["message_id"])
+                telling["beantwoord"] += 1
         # 3. wacht op antwoord
         if cfg.opvolgen_aan:
             telling["wacht_nieuw"] += _nieuwe_wacht_op(cfg, store, llm, bron_naam,

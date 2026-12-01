@@ -121,7 +121,8 @@ def te_doen_dict(cfg: Config, store: Store, r) -> dict:
     if it["lijkt_beantwoord"] and it["bewijs"]:
         v = store.verstuurd_bericht(it["bewijs"])
         if v is not None:
-            d["jouw_antwoord"] = {"tekst": (v["tekst"] or "")[:1500], "onderwerp": v["onderwerp"], "datum": v["datum"]}
+            d["jouw_antwoord"] = {"tekst": (v["tekst"] or "")[:1500], "onderwerp": v["onderwerp"], "datum": v["datum"],
+                                  "aan": v["aan"], "message_id": v["message_id"]}
     return d
 
 
@@ -149,12 +150,26 @@ def wacht_dict(store: Store, w) -> dict:
     return d
 
 
+def met_antwoord(store: Store, d: dict, r) -> dict:
+    """Heb je deze mail al beantwoord (gezien in je verstuurde mail), dan wat je stuurde, om te lezen of in Mail te openen."""
+    try:
+        bewijs = r["bewijs"]
+    except (IndexError, KeyError):
+        bewijs = None
+    if d.get("lijkt_beantwoord") and bewijs:
+        v = store.verstuurd_bericht(bewijs)
+        if v is not None:
+            d["jouw_antwoord"] = {"tekst": (v["tekst"] or "")[:1500], "onderwerp": v["onderwerp"], "datum": v["datum"],
+                                  "aan": v["aan"], "message_id": v["message_id"]}
+    return d
+
+
 def oud_dict(store: Store, items: list) -> list[dict]:
     """Older email in Tidy up, met de plek waar 'Put in their folders' hem neerzet."""
     keuzes: dict = {}
     uit = []
     for r in items:
-        d = item_dict(r)
+        d = met_antwoord(store, item_dict(r), r)
         it = store.item(r["id"])
         if it is not None:
             k = keuzes.setdefault(it["bron"], store.map_keuzes(it["bron"]))
@@ -182,8 +197,8 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "projecten": [{"naam": p, "wacht": tellingen[p]} for p in cfg.projecten],
         "wacht": [te_doen_dict(cfg, store, r) for r in store.items(status="wacht")],
         "zelf": [te_doen_dict(cfg, store, r) for r in zelf],
-        "info": [item_dict(r) for r in store.items(status="ter_info")[:100]],
-        "overgeslagen": [item_dict(r) for r in store.items(status="genegeerd")[:100]],
+        "info": [met_antwoord(store, item_dict(r), r) for r in store.items(status="ter_info")[:100]],
+        "overgeslagen": [met_antwoord(store, item_dict(r), r) for r in store.items(status="genegeerd")[:100]],
         "taken": [taak_dict(store, t) for t in store.open_taken()],
         "afgerond": [taak_dict(store, t, mail=False) for t in store.afgeronde_taken()],
         "regels": [dict(r) for r in store.afzender_regels()],
@@ -547,6 +562,13 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                             with mail_slot:
                                 markeer_mail(Store(db_pad), bronnen, item_id, aan, cfg.vlag_kleur)
                         threading.Thread(target=vlag, daemon=True).start()   # niet wachten op Apple Mail
+                elif actie == "verstuurd-openen":
+                    v_ = store.verstuurd_bericht(str(v.get("message_id") or ""))
+                    mid = (v_["message_id"] or "").strip().strip("<>") if v_ else ""
+                    if not mid:
+                        return self._json({"ok": False, "melding": "That sent email is not known to attaché"})
+                    subprocess.run(["open", f"message://%3c{mid}%3e"], check=False, timeout=20)
+                    melding = ""
                 elif actie == "mail-openen":
                     it = store.item(int(v["id"]))
                     mid = (it["thread_id"] or "").strip().strip("<>") if it else ""

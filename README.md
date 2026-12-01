@@ -35,7 +35,7 @@ After each round there is an overview per project in `data/overzicht.md`.
 
 **Already done?** After every round, and with the "Already done? Check" button in Planning, the app looks in your Sent folder (from any device) to see whether you have already answered an email behind a task. The reply task then shows "Looks done"; for other tasks from that email, the app asks Claude, showing it only your own text. The app never ticks anything off itself, so you choose Tick off or Not yet. The Sent folder is `Sent Items` (Exchange) or `[Gmail]/Sent Mail`; set a different name on the source as `verzonden:`.
 
-**Already answered in To do.** The same check looks at email in To do. If you answered it from your phone or in Outlook, it shows "Looks answered", with Done and Not yet.
+**Already answered in To do.** The same check looks at email in To do. If you answered it from your phone or in Outlook, it shows "Looks answered", with Done and Not yet. In Tidy up the check only counts a reply that refers to the email or has the same subject and goes to the sender. The row then says "You replied 20 Nov", and the reading view shows your reply with Open your reply in Mail. For Tidy up attaché also looks at the sent email it stored earlier, up to four months back.
 
 **Important senders.** Click the star next to the sender of an email, or list addresses or domains under `belangrijk:` in `config.yaml`. Their email is never skipped, always goes to To do with high priority, and is processed first. While the app is open, it checks every quarter of an hour (07:00 to 22:00, without Claude) for email from them, shows a notification on your Mac and fetches the email straight away. The first notification comes from Script Editor; allow it in System Settings, Notifications.
 

@@ -2466,3 +2466,28 @@ def test_archiveren_van_mail_die_al_weg_is(omgeving):
     melding = verplaats_items(store, bronnen, [info["id"]], "archief")
     assert "no longer in your inbox" in melding and "failed" not in melding
     assert store.item(info["id"])["status"] == "verplaatst" and store.item(info["id"])["vorige_status"] == "ter_info"
+
+
+def test_tidy_up_toont_je_antwoord(omgeving):
+    """Een FYI-mail die je al beantwoordde: Tidy up laat zien wanneer, met je tekst en het Message-ID om hem te openen."""
+    from mailagent.pipeline import controleer_uitgaand
+    from mailagent.web import met_antwoord, item_dict
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    info = store.item(store.items(status="ter_info")[0]["id"])
+    mid = info["thread_id"].strip("<>")
+    _verstuur(cfg, "fyi-antwoord.eml",
+              f"From: docent@buas.nl\nTo: {info['van']}\nSubject: Re: {info['onderwerp']}\nDate: {_nu_rfc()}\n"
+              f"Message-ID: <fyi1@buas.nl>\nIn-Reply-To: <{mid}>\n\nThanks, noted.\n")
+    controleer_uitgaand(cfg, store, bronnen, NepLLM())
+    na = store.item(info["id"])
+    assert na["status"] == "ter_info" and na["lijkt_beantwoord"].startswith("You replied to this email on")
+    rij = next(r for r in store.items(status="ter_info") if r["id"] == info["id"])
+    d = met_antwoord(store, item_dict(rij), rij)
+    assert d["jouw_antwoord"]["message_id"] == "<fyi1@buas.nl>" and "noted" in d["jouw_antwoord"]["tekst"]
+
+
+def _nu_rfc():
+    from datetime import datetime
+    from email.utils import format_datetime
+    return format_datetime(datetime.now().astimezone())

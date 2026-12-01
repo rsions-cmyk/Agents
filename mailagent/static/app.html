@@ -1968,6 +1968,24 @@ function ververs(id){
   el.outerHTML = mailWeergave(id, tekst);
 }
 
+// "You replied on 20 Nov": wat je al stuurde, gezien in je verstuurde mail
+function antwoordKort(it){
+  const j = it.jouw_antwoord, d = j && j.datum ? new Date(j.datum) : null;
+  return d && !isNaN(d) ? `You replied ${d.toLocaleDateString("en-GB", {day: "numeric", month: "short"})}` : "You replied";
+}
+function jouwAntwoordHTML(it, kop){
+  const j = it.jouw_antwoord;
+  return `<div class="lijktgedaan">${ik("check")}<div><b>${esc(kop)}</b> ${esc(it.lijkt_beantwoord)}
+    ${j && j.tekst ? `<details class="al-beantwoord"><summary>Show your reply</summary>
+      <div class="jouw-antwoord">${j.onderwerp ? `<div class="meta">${esc(j.onderwerp)}${j.aan ? " · to " + esc(j.aan.split(",")[0]) : ""}</div>` : ""}${esc(j.tekst)}</div></details>` : ""}
+    ${j && j.message_id ? `<button class="knop klein" data-verstuurdopen="${esc(j.message_id)}">${ik("mail")}Open your reply in Mail</button>` : ""}</div></div>`;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-verstuurdopen]");
+  if (!b) return;
+  ev.preventDefault();
+  stil("verstuurd-openen", {message_id: b.dataset.verstuurdopen}).then(j => { if (!j.ok) toast(j.melding, true); });
+});
 async function openLees(id){
   staat.lees = id; staat.detail = null; staat.geenAuto = false; taak = null; antwoord = null; teken();
   document.querySelector(`.rij[data-kies="${id}"]`)?.scrollIntoView({block:"nearest"});
@@ -1990,7 +2008,7 @@ function tekenLees(id){
     stil("mail", {id}).then(j => { if (j.ok){ leesCache[id] = j.mail; if (staat.lees === id) tekenLees(id); } });
   }
   const zelfde = p.dataset.lees === String(id);
-  const sleutel = `${id}|${m ? 1 : 0}|${toonWeergave()}|${basis.status}`;
+  const sleutel = `${id}|${m ? 1 : 0}|${toonWeergave()}|${basis.status}|${basis.lijkt_beantwoord ? 1 : 0}`;
   if (zelfde && p.dataset.sleutel === sleutel && p.classList.contains("open")){             // niets veranderd: iframe niet herladen
     const voet = p.querySelector(".p-voet"), nieuw = leesVoetHTML(id);
     if (voet && voet.dataset.html !== nieuw){ voet.innerHTML = nieuw; voet.dataset.html = nieuw; }
@@ -2006,6 +2024,7 @@ function tekenLees(id){
     <div class="p-inhoud"${zelfde ? ' style="animation:none"' : ""}>
       ${basis.samenvatting && basis.samenvatting !== basis.onderwerp ? `<div class="melding info">${ik("sparkle")}<div>${esc(basis.samenvatting)}</div></div>` : ""}
       ${m && m.reden && basis.status === "genegeerd" ? `<div class="meta">${esc(m.reden)}</div>` : ""}
+      ${basis.lijkt_beantwoord ? jouwAntwoordHTML(basis, "Already replied.") : ""}
       ${mailWeergave(id, m ? m.tekst : null)}
     </div>
     <div class="p-voet lees-voet" data-html="${attr(leesVoetHTML(id))}">${leesVoetHTML(id)}</div>`;
@@ -2887,6 +2906,7 @@ function opruimGroep(titel, items, hoofd){
         <div class="midden">
           <div class="regel1"><span class="van">${esc(a.naam)}</span><span class="datum">${datum(it.datum)}</span></div>
           <div class="samenvatting">${esc(it.samenvatting || it.onderwerp)}</div>
+          ${it.lijkt_beantwoord ? `<div class="chips"><span class="chip ok">${ik("reply")}${esc(antwoordKort(it))}</span></div>` : ""}
           ${it.plek ? `<div class="plek-regel" title="File all and Put in folders send it here">${ik("folder")}${esc(it.plek === "your archive" ? "Archive" : it.plek)}</div>` : ""}
         </div>
         ${gw && !it.plek ? `<span class="gewoonte">${esc(gw.tekst)}</span>` : ""}
@@ -3021,7 +3041,8 @@ function tekenPaneel(it){
       <button class="ikoon sluit-mail" id="sluit" title="Close (Esc)">${ik("x")}</button></div>
     <div class="p-inhoud lees">
       ${beantwoord ? `<div class="lijktgedaan">${ik("check")}<div><b>Looks answered.</b> ${esc(it.lijkt_beantwoord)}
-          ${it.jouw_antwoord && it.jouw_antwoord.tekst ? `<div class="jouw-antwoord">${esc(it.jouw_antwoord.tekst)}</div>` : ""}</div>
+          ${it.jouw_antwoord && it.jouw_antwoord.tekst ? `<div class="jouw-antwoord">${esc(it.jouw_antwoord.tekst)}</div>` : ""}
+          ${it.jouw_antwoord && it.jouw_antwoord.message_id ? `<button class="link" data-verstuurdopen="${esc(it.jouw_antwoord.message_id)}">Open your reply in Mail</button>` : ""}</div>
         <button class="knop klein goed" data-gedaanmelding="1">Done</button>
         <button class="knop klein" data-nietbeantwoord="${it.id}">Not yet</button></div>` : ""}
       ${it.terug_in_inbox && !beantwoord ? `<div class="melding info">${ik("inbox")}<div><b>Back in your inbox.</b> You moved this email back to your inbox ${wanneerTerug(it.terug_in_inbox)}.
