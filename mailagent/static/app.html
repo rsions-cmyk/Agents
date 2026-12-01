@@ -1360,7 +1360,9 @@ async function laad(){
     if (!r.ok) throw new Error("status " + r.status);
     const nieuw = await r.json();
     if (afsSleep){ D = nieuw; peilTimer = setTimeout(laad, 1500); return; }   // niet hertekenen midden in het slepen
+    const oudKlaar = D && D.oud_ophalen && D.oud_ophalen.bezig && nieuw.oud_ophalen && !nieuw.oud_ophalen.bezig && nieuw.oud_ophalen.nieuw > 0;
     D = nieuw;
+    if (oudKlaar && staat.tab === "opruimen") setTimeout(() => document.getElementById("groep-oud")?.scrollIntoView({block: "start", behavior: "smooth"}), 50);
   } catch(e){
     document.getElementById("status").textContent = "No connection to the app; retrying in 10 seconds";
     peilTimer = setTimeout(laad, 10000);
@@ -2898,7 +2900,7 @@ function opruimGroep(titel, items, hoofd){
     ? `<button class="knop klein" data-groep="archief" data-ids="${ids}">${ik("archive")}Archive all</button>`
     : `<button class="knop klein" data-groep="prullenbak" data-ids="${ids}">${ik("trash")}Move all to Bin</button>`;
   const nGekozen = items.filter(i => staat.gekozen.has(i.id)).length;
-  return `<div class="groep"><div class="groep-kop"><input type="checkbox" class="vink groepvink" data-groepvink="${ids}" ${nGekozen === items.length ? "checked" : ""} data-deels="${nGekozen > 0 && nGekozen < items.length ? 1 : 0}" title="Select the whole group" aria-label="Select the whole ${titel} group"><h2>${titel} · ${items.length}</h2><div class="acties">${groot}</div></div>
+  return `<div class="groep"${hoofd === "slim" ? ' id="groep-oud"' : ""}><div class="groep-kop"><input type="checkbox" class="vink groepvink" data-groepvink="${ids}" ${nGekozen === items.length ? "checked" : ""} data-deels="${nGekozen > 0 && nGekozen < items.length ? 1 : 0}" title="Select the whole group" aria-label="Select the whole ${titel} group"><h2>${titel} · ${items.length}</h2><div class="acties">${groot}</div></div>
     <div class="lijst">${items.map(it => { const a = afzender(it.van), gw = gewoonte(it);
       return `<div class="rij${staat.gekozen.has(it.id)?" gekozen":""}${staat.lees===it.id?" leest":""}" data-kies="${it.id}" tabindex="0">
         <input type="checkbox" class="vink" data-vink="${it.id}" ${staat.gekozen.has(it.id)?"checked":""} aria-label="Select">

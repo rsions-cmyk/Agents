@@ -305,13 +305,23 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
             res = haal_oude_mail(cfg, Store(db_pad), bronnen, dagen=dagen, llm=llm_factory() if met_claude else None,
                                  voortgang=voortgang)
             delen = []
+            dag = lambda d: f"{d.day} {d:%b}"
             for naam, r in res.items():
                 if r["nieuw"] < 0:
                     delen.append(f"{naam}: failed")
+                    continue
+                periode = f"{dag(r['van'])} to {dag(r['tot_was'])}" if r.get("van") and r.get("tot_was") else "that period"
+                if r["nieuw"]:
+                    delen.append(f"{r['nieuw']} older " + ("email" if r["nieuw"] == 1 else "emails") + f" from {periode}, "
+                                 "under Older email below" + (f"; {r['rest']} more in this period" if r["rest"] else ""))
+                elif r.get("venster"):
+                    delen.append(f"Nothing new from {periode}: the {r['venster']} "
+                                 + ("email" if r["venster"] == 1 else "emails")
+                                 + " in your inbox from then are already in attaché (To do, Tidy up or Handled)")
                 else:
-                    delen.append(f"{r['nieuw']} older " + ("email" if r["nieuw"] == 1 else "emails")
-                                 + (f", {r['rest']} more in this period" if r["rest"] else ""))
+                    delen.append(f"No email in your inbox from {periode}")
             oud_ophalen["laatste"] = "; ".join(delen) or "No older email found"
+            oud_ophalen["nieuw"] = sum(max(0, r["nieuw"]) for r in res.values())
         except RondeBezig as ex:
             oud_ophalen["laatste"] = str(ex)
         except Exception as ex:
@@ -1072,7 +1082,7 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     if oud_ophalen["bezig"]:
                         melding = "Already bringing in older email"
                     else:
-                        oud_ophalen.update(bezig=True, laatste="", voortgang="")
+                        oud_ophalen.update(bezig=True, laatste="", voortgang="", nieuw=0)
                         threading.Thread(target=oude_mail_op_achtergrond, daemon=True,
                                          args=(max(7, min(90, int(v.get("dagen") or 30))), bool(v.get("claude")))).start()
                         melding = "Bringing in older email"

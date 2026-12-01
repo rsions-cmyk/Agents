@@ -666,8 +666,11 @@ def haal_oude_mail(cfg: Config, store: Store, bronnen: dict, dagen: int = 30, ma
             rest = max(0, totaal - len(mails))
             if rest == 0:
                 store.zet_laatst_opgehaald(f"oud:{naam}", van)   # dit venster is binnen: de volgende keer verder terug
-            store.log(None, f"oudere mail {naam}: {nieuw} nieuw van {van:%d-%m-%Y} tot {tot:%d-%m-%Y}, nog {rest}")
-            uit[naam] = {"nieuw": nieuw, "rest": rest, "tot": van if rest == 0 else tot}
+            venster = len(getattr(bron, "laatste_rijen_venster", None) or [])   # alles in je inbox uit die periode
+            store.log(None, f"oudere mail {naam}: {nieuw} nieuw van {van:%d-%m-%Y} tot {tot:%d-%m-%Y}, nog {rest}, "
+                            f"{venster} in de inbox uit die periode")
+            uit[naam] = {"nieuw": nieuw, "rest": rest, "tot": van if rest == 0 else tot, "van": van, "tot_was": tot,
+                         "venster": venster}
         return uit
 
 
