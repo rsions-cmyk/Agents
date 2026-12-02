@@ -1476,7 +1476,11 @@ def test_afspraakvoorstel_eerst_agenda_nakijken(omgeving):
     item_id = verwerk_mail(cfg, store, llm, mail, Agenda())
     blok = llm.agenda_check
     assert blok and "woensdag 9.30 uur" in blok and ": bezet" in blok and "Vrije momenten van 60 minuten" in blok
-    assert "12:00" in blok or "13:00" in blok or "14:00" in blok   # een vrij alternatief, na de bezette ochtend
+    # vrije alternatieven, en geen daarvan in de bezette woensdagochtend (de test mag op elke dag van de week draaien)
+    vrij = blok.split("Vrije momenten van 60 minuten:", 1)[1]
+    assert " om " in vrij
+    wo = f"{woensdag:%A} {woensdag.day} {woensdag:%B %Y} om"
+    assert not any(f"{wo} {u}" in vrij for u in ("09:", "10:", "11:"))
     it = store.item(item_id)
     assert json.loads(it["afspraak"])["met"] == "Jeroen Schepers"          # Afspraak plannen hoeft niet opnieuw te vragen
     agd = next(c for c in json.loads(it["context"]) if c["soort"] == "agenda")
