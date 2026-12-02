@@ -216,6 +216,7 @@ main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
 .concept-vak.flits{animation:chat-flits 1.2s ease-out}
 @keyframes chat-flits{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 45%,transparent)}to{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.concept-vak.flits{animation:none}}
+.kaart .titel mark,.stappen-klein mark,.rij.afgerond mark{background:color-mix(in srgb,var(--brass) 26%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .oud-telling{margin:8px 0;font-size:13.5px;line-height:1.45}
 .oud-maanden{display:flex;flex-direction:column;gap:2px;margin:8px 0;max-height:220px;overflow:auto}
 .oud-maand{display:grid;grid-template-columns:minmax(120px,1fr) minmax(70px,auto) minmax(0,1fr);gap:10px;font-size:13px;padding:2px 0;border-bottom:1px solid var(--lijn)}
@@ -1824,6 +1825,12 @@ async function zetTerug(id){
 function teken(){
   if(!D) return;
   const app = document.getElementById("app"), wordtDrie = drieKolommen();
+  const zv = zoekVeld();
+  if (zv){   // in Planning filtert en ordent het zoekveld de taken; elders zoekt het in mail, taken en antwoorden
+    const ph = staat.tab === "planning" ? "Search tasks in Planning" : "Search email, tasks and replies";
+    if (zv.placeholder !== ph) zv.placeholder = ph;
+    if (staat.tab !== "planning" && staat.planZoek){ staat.planZoek = ""; if (zv.value) zv.value = ""; }
+  }
   app.classList.toggle("tab-planning", staat.tab === "planning");
   app.classList.toggle("tab-todo", staat.tab === "te_doen");
   const metDag = wordtDrie && staat.tab === "te_doen" && breedDag() && !taak && vandaagKolom();   // het taakpaneel heeft zijn eigen dag
@@ -2282,10 +2289,25 @@ function openTreffer(r){
 }
 document.getElementById("zoekveld").addEventListener("input", ev => {
   clearTimeout(zoekTimer); const q = ev.target.value;
+  if (staat.tab === "planning"){ staat.planZoek = q; zoekTimer = setTimeout(teken, 60); return; }
   zoekTimer = setTimeout(() => zoek(q), q.trim().length < 3 ? 350 : 180);
 });
-document.getElementById("zoekveld").addEventListener("focus", () => { if (zoekVraag) tekenZoek(); });
+document.addEventListener("click", ev => {
+  if (!ev.target.closest || !ev.target.closest("[data-planzoekweg]")) return;
+  staat.planZoek = ""; zoekVeld().value = ""; teken(); zoekVeld().focus();
+});
+document.getElementById("zoekveld").addEventListener("focus", () => { if (zoekVraag && staat.tab !== "planning") tekenZoek(); });
 document.getElementById("zoekveld").addEventListener("keydown", ev => {
+  if (staat.tab === "planning"){
+    if (ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation();
+      if (zoekVeld().value){ zoekVeld().value = ""; staat.planZoek = ""; teken(); } else zoekVeld().blur(); return; }
+    if (ev.key === "Enter" || ev.key === "ArrowDown"){   // naar de eerste taak; Enter kiest daar een moment
+      const eerste = document.querySelector("main .kaarten [data-kaart], main .kaarten [data-gepland]");
+      if (eerste){ ev.preventDefault(); clearTimeout(zoekTimer); staat.planZoek = zoekVeld().value; teken();
+        (document.querySelector("main .kaarten [data-kaart]") || document.querySelector("main .kaarten [data-gepland]"))?.focus(); }
+    }
+    return;
+  }
   const alle = zoekResultaten();
   if (ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); if (zoekVeld().value) sluitZoek(true); else zoekVeld().blur(); return; }
   if (ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); if (!alle.length) return;
@@ -4087,18 +4109,47 @@ function vandaagWerkdag(){
   return isoDag(d);
 }
 
+// Zoeken in Planning: elk woord moet ergens voorkomen (titel, stappen, de mail, het project); de titel telt het zwaarst,
+// een woord aan het begin van een woord meer dan midden in een woord, en de hele zin in de titel het meest
+const normaalTekst = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const zoekWoordenVan = q => [...new Set(normaalTekst(q).split(/\s+/).filter(Boolean))];
+function taakScore(t, woorden){
+  const mail = t.mail ? `${t.mail.onderwerp || ""} ${afzender(t.mail.van || "").naam} ${t.mail.van || ""}` : "";
+  const velden = [[t.omschrijving, 10], [mail, 4], [(t.stappen || []).join(" "), 3], [naamProject(t.project || ""), 2],
+                  [t.deadline ? `deadline ${dagKort(t.deadline)}` : "", 1]].map(([x, g]) => [normaalTekst(x), g]);
+  let totaal = 0;
+  for (const w of woorden){
+    let best = 0;
+    for (const [n, g] of velden){
+      const i = n.indexOf(w);
+      if (i < 0) continue;
+      best = Math.max(best, g * (i === 0 || /[^a-z0-9]/.test(n[i - 1]) ? 2 : 1));
+    }
+    if (!best) return 0;
+    totaal += best;
+  }
+  if (woorden.length > 1 && normaalTekst(t.omschrijving).includes(woorden.join(" "))) totaal += 15;
+  return totaal;
+}
+function markeer(tekst, woorden){
+  if (!woorden.length) return esc(tekst);
+  const re = new RegExp("(" + woorden.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "ig");
+  return String(tekst || "").split(re).map((deel, i) => i % 2 ? `<mark>${esc(deel)}</mark>` : esc(deel)).join("");
+}
 function tekenPlanning(){
   if (!staat.planDag) staat.planDag = vandaagWerkdag();
   const taken = filter(D.taken, true);
+  const zw = zoekWoordenVan(staat.planZoek || "");
   const open = taken.filter(t => !t.gepland && !t.later), later = taken.filter(t => !t.gepland && t.later),
         ingepland = taken.filter(t => t.gepland).sort((a, b) => a.gepland.localeCompare(b.gepland));
   const totaal = open.reduce((a, t) => a + (t.minuten || 30), 0);
   const kaart = (t, plan) => `
     <div class="kaart${plan ? " ingepland" : ""}${gekozenKaart === t.id || (plaatsing && plaatsing.id === t.id) ? " gekozen" : ""}" ${plan ? `data-gepland="${t.id}"` : `data-kaart="${t.id}" tabindex="0" role="group" aria-roledescription="task" aria-label="${esc(t.omschrijving)}, ${duurTekst(t.minuten || 30)}. Press Enter to pick a time" title="Drag to a time, or press Enter to pick one"`}>
       <div class="r"><button class="rondje" data-klaar="${t.id}" title="Tick off">${ik("check")}</button>
-        <span class="stip" style="background:${kleur(t.project)}"></span><span class="titel">${esc(t.omschrijving)}</span></div>
-      ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <span class="stip" style="background:${kleur(t.project)}"></span><span class="titel">${markeer(t.omschrijving, zw)}</span></div>
+      ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${markeer(x, zw)}</li>`).join("")}</ul>` : ""}
       <div class="chips">
+        ${zw.length ? `<span class="chip">${t.gepland ? "Scheduled" : t.later ? "Later" : "To schedule"}</span>` : ""}
         <span class="chip">${ik("clock")}${duurTekst(t.minuten || 30)}</span>
         ${plan ? `<span class="chip let">${ik("calendar")}${momentTekst(t.gepland, t.minuten)}</span>` : ""}
         ${t.deadline ? `<span class="chip">deadline ${esc(dagKort(t.deadline))}</span>${t.deadline_in_agenda ? `<span class="chip">${ik("calendar")}in calendar</span>` : D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${t.id}" data-soort="taak" title="All-day event, marked private, with a reminder at 09:00 the day before">Deadline in calendar</button>` : ""}` : ""}</div>
@@ -4108,6 +4159,24 @@ function tekenPlanning(){
         <button class="knop klein" data-kaartweg="${t.id}" title="Remove the event from your calendar; the task goes back to To schedule">${ik("x")}Remove from calendar</button></div>` : ""}
     </div>`;
   const gedaan = taken.filter(t => t.lijkt_klaar);
+  if (zw.length){   // zoeken: één lijst, de beste treffer bovenaan; daarna wat je al afvinkte
+    const volgorde = new Map([...open, ...ingepland, ...later].map((t, i) => [t.id, i]));
+    const treffers = [...open, ...ingepland, ...later].map(t => [t, taakScore(t, zw)]).filter(([, sc]) => sc > 0)
+      .sort((a, b) => b[1] - a[1] || volgorde.get(a[0].id) - volgorde.get(b[0].id)).map(([t]) => t);
+    const klaar = filter(D.afgerond || [], true).map(t => [t, taakScore(t, zw)]).filter(([, sc]) => sc > 0)
+      .sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 10);
+    const links = `<div class="kaarten">
+      <div class="groep-kop"><h2>Matching \u201c${esc(staat.planZoek.trim())}\u201d · ${treffers.length}</h2>
+        <button class="link" data-planzoekweg="1" style="margin-left:auto">Clear search</button></div>
+      ${treffers.length ? treffers.map(t => kaart(t, !!t.gepland)).join("")
+        : `<div class="lijst"><div class="leeg" style="padding:30px"><b>No tasks match</b>Try fewer or other words. Planning searches the task, its steps, its email and the project.</div></div>`}
+      ${klaar.length ? `<div class="groep-kop" style="margin-top:14px"><h2>Ticked off · ${klaar.length}</h2></div><div class="lijst">${klaar.map(t => `
+        <div class="rij afgerond" style="cursor:default"><span class="ikoon" style="color:var(--ok)">${ik("check")}</span>
+          <div class="midden">${markeer(t.omschrijving, zw)}</div><span class="datum">${t.afgerond ? datum(t.afgerond) : ""}</span>
+          <button class="knop klein" data-terug="${t.id}">Restore</button></div>`).join("")}</div>` : ""}
+    </div>`;
+    return planningMet(links, open);
+  }
   const links = `<div class="kaarten">
       <div class="controle">${gedaan.length > 1 ? `<button class="knop klein goed" data-allesklaar="1">${ik("check")}Tick off ${gedaan.length} done tasks</button>` : ""}
         ${open.length && !afsluit && new Date().getHours() < 15 ? `<button class="knop klein" id="afsluit-start" title="Give every open task a time, or move it to Later">Wrap up the day</button>` : ""}
@@ -4120,6 +4189,9 @@ function tekenPlanning(){
           <button class="knop klein" data-later="${t.id}" data-waarde="0">Move back</button></div></div>`).join("")}</div></details>` : ""}
       ${afgerondHTML()}
     </div>`;
+  return planningMet(links, open);
+}
+function planningMet(links, open){
   let rechts;
   if (!D.agenda_aan) rechts = `<div class="melding">${ik("alert")}<div>Connect your calendar to schedule tasks: add <code>agenda:</code> to config.yaml (see README).</div></div>`;
   else {
