@@ -1771,7 +1771,7 @@ function toast(tekst, fout, knop){
   const bak = document.getElementById("toasts");
   bak.append(t);
   while (bak.children.length > 2) bak.firstElementChild.remove();   // hooguit twee tegelijk
-  setTimeout(() => t.remove(), fout || /⌘V/.test(tekst) ? 12000 : knoppen.length ? 8000 : 3500);   // instructie: langer in beeld
+  setTimeout(() => t.remove(), fout || /⌘V/.test(tekst) || knoppen.length > 2 ? 12000 : knoppen.length ? 8000 : 3500);   // instructie of vraag: langer in beeld
 }
 
 // rij laten wegschuiven voordat hij uit de lijst gaat
@@ -1801,6 +1801,9 @@ async function stil(naam, data){
 }
 
 async function vinkAf(id){
+  const taakNu = (D.taken || []).find(x => x.id === id);   // de kaart verdwijnt: onthoud wat er geschat was
+  const schatting = taakNu ? duurTekst(taakNu.minuten || 30) : null;
+  const titel = taakNu ? (taakNu.omschrijving.length > 60 ? taakNu.omschrijving.slice(0, 58).trimEnd() + "…" : taakNu.omschrijving) : "";
   await animeerWeg([id]);
   takenVerborgen.add(id); teken();
   const j = await stil("taak-klaar", {id});
@@ -1808,9 +1811,10 @@ async function vinkAf(id){
   if (!j.ok) toast(j.melding, true);
   else {
     const oordeel = o => stil("taak-oordeel", {id, oordeel: o}).then(r => toast(r.melding, !r.ok));
-    toast("Ticked off. How long did it take?", false, [
-      {label: "Shorter", doe: () => oordeel(-1)}, {label: "As expected", doe: () => oordeel(0)},
-      {label: "Longer", doe: () => oordeel(1)}, {label: "Undo", doe: () => zetTerug(id)}]);
+    toast(schatting ? `Ticked off \u201c${titel}\u201d. The estimate was ${schatting}. How long did it take?` : "Ticked off. How long did it take?", false, [
+      {label: schatting ? `Less than ${schatting}` : "Shorter", doe: () => oordeel(-1)},
+      {label: schatting ? `About ${schatting}` : "As expected", doe: () => oordeel(0)},
+      {label: schatting ? `More than ${schatting}` : "Longer", doe: () => oordeel(1)}, {label: "Undo", doe: () => zetTerug(id)}]);
   }
   laad();
 }
