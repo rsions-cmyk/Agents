@@ -60,6 +60,9 @@ attaché is a personal chief of staff for one person's mailbox, not a mail clien
 - **Name:** attaché. A diplomat's assistant, an attaché case, attachments.
 - **Tagline:** *Minding the details.*
 - **Logo:** the é from Young Serif (SIL OFL). Its eye is a tilted briefcase with a small handle, and the accent is brass. The vector files are in `ontwerp/` (`attache-merk.svg`, `attache-vierkant.svg`, `attache-dock.svg`, `attache-klein.svg`). The app icons are in `mailagent/static/`.
+- **Look and feel (chosen 2026-12-08):** the category standard played straight: a calm, Mac-native mail and task app, with Things 3 as the craft bar. Two additions are taken from the "red box" direction:
+  - Each mail is labelled with what it asks of you, each label in its own colour, in the list and on the open mail: For signature (reply ready), For decision, For action, For information.
+  - Direct insights: a one-line summary of what the sender wants at the top of the open mail, and a Today line with counts and what attaché already did.
 - **Voice:** a calm, competent assistant. It states plainly what it prepared and what it did not do ("Claude sends nothing; you still reply yourself").
 
 ## Evidence on Hand
