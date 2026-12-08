@@ -199,7 +199,7 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "wacht": [te_doen_dict(cfg, store, r) for r in store.items(status="wacht")],
         "zelf": [te_doen_dict(cfg, store, r) for r in zelf],
         "info": [met_antwoord(store, item_dict(r), r) for r in store.items(status="ter_info")[:100]],
-        "overgeslagen": [met_antwoord(store, item_dict(r), r) for r in store.items(status="genegeerd")[:100]],
+        "overgeslagen": [{**met_antwoord(store, item_dict(r), r), "reden": r["reden"]} for r in store.items(status="genegeerd")[:100]],
         "taken": [taak_dict(store, t) for t in store.open_taken()],
         "afgerond": [taak_dict(store, t, mail=False) for t in store.afgeronde_taken()],
         "regels": [dict(r) for r in store.afzender_regels()],

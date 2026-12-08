@@ -42,3 +42,15 @@ KEEP: the user confirms every placement; drag, keyboard placement, clash warning
 Card at a glance: length, deadline, project colour, link to its email. Steps, the email block, Reschedule/Remove and Move to Later sit behind Details / From email. Phone (≤760px): no week grid; the Day view with a five-day strip, list first.
 
 Defaults taken: Schedule all stays (one deliberate click, every suggestion visible first); the grid shows 08:00–18:00, suggestions use working hours only.
+
+## Stage 3: Just filing, Handled, Settings (confirmed 2026-12-08)
+
+Jobs: Just filing is two quick sweeps (archive the FYI pile; check Skipped, then bin it). Handled is an audit of what attaché did, with undo, not a search tool. Settings stays a popover.
+
+Just filing: FYI rows show sender, subject and summary, header "Archive all" (ticking narrows it); Skipped rows add a muted reason, header "Bin all". The learned-skip suggestion and Older email sit below the sweeps as quiet rows.
+
+Handled: grouped by day, then by action (Replied, Turned into tasks, Filed into folders, Archived, Binned, Still in your inbox), each with a count and foldable. "Replied" holds both Sent from attaché and Reply in Mail: to the user they are one action. "Still in your inbox" holds handled mail not yet filed, the same mail the backlog line counts. No status chip on rows; full width for sender and subject; Back to To do on hover and on the selected row. The inbox backlog is a slim line, not a box.
+
+Settings popover: segmented Theme, real switches with hints, Introduction as an action row, the app's own select. It does not cover the left rail.
+
+Stage 2 leftovers folded in: radii on scale, 13px fields, Week/Day shadow, project dots away from label hues, grey day-view events, accent search highlights.

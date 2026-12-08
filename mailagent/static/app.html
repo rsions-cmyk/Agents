@@ -216,7 +216,7 @@ details.origineel{scroll-margin-top:12px}
 .concept-vak.flits{animation:chat-flits 1.2s ease-out}
 @keyframes chat-flits{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 45%,transparent)}to{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.concept-vak.flits{animation:none}}
-.kaart .titel mark,.stappen-klein mark,.rij.afgerond mark{background:color-mix(in srgb,var(--brass) 26%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.kaart .titel mark,.stappen-klein mark,.rij.afgerond mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .oud-telling{margin:8px 0;font-size:13.5px;line-height:1.45}
 .oud-maanden{display:flex;flex-direction:column;gap:2px;margin:8px 0;max-height:220px;overflow:auto}
 .oud-maand{display:grid;grid-template-columns:minmax(120px,1fr) minmax(70px,auto) minmax(0,1fr);gap:10px;font-size:13px;padding:2px 0;border-bottom:1px solid var(--lijn)}
@@ -621,7 +621,8 @@ kbd{font:600 11px var(--romp,inherit);font-family:inherit;padding:1px 6px;border
   .knop-ophalen{flex:1}
   main{padding:16px 16px 120px}
   .tabs{margin-left:0;width:100%}.tab{flex:1;justify-content:center;padding:6px 4px;font-size:13px;gap:5px;min-width:0}
-  .balk{width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center}
+  .balk{width:calc(100vw - 32px);flex-wrap:nowrap;justify-content:space-between;padding-left:12px}
+  .balk .knop .lbl{display:none}
   .rij{padding:12px}
   .gewoonte{display:none}
   .planning-grid{grid-template-columns:1fr}
@@ -917,7 +918,7 @@ textarea.groei{resize:none;overflow:hidden;min-height:0;line-height:1.45;font:in
   --l-info:#5B5B63;--l-info-z:#EFEFF2;--l-klaar:#1D6970;--l-klaar-z:#E1F1F2;--l-check:#8A5200;--l-check-z:#FBF0DD;
   --hatch:rgba(28,28,30,.045);--papier:#FFFFFF;--knop:#FFFFFF;--knop-rand:rgba(0,0,0,.15);
   --pop:0 1px 2px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.12);color-scheme:light;
-  --onderwijs:#3B6FC9;--onderzoek:#8A55B8;--istte:#1E8A75;--overig:#7D7D85}
+  --onderwijs:#C2507E;--onderzoek:#7D7A2C;--istte:#4F6F8F;--overig:#7D7D85}
 :root[data-theme=dark]{--canvas:#1E1E21;--s1:#262629;--s2:#323236;--hover:#2D2D31;--input:#1E1E21;--line:#38383E;--line2:#55555D;
   --t1:#F2F2F5;--t2:#ABABB3;--t3:#9A9AA2;--accent:#4C9BFF;--sel:#203A5E;--sel-t:#CFE2FF;--fill:#2F7BE5;--fill-b:#2F7BE5;--on:#FFFFFF;
   --warn:#FF6B5E;--warn-z:#3A2220;--brass:#FF6B5E;--brass-t:#FF8A7F;--merk:#D4A853;
@@ -925,7 +926,7 @@ textarea.groei{resize:none;overflow:hidden;min-height:0;line-height:1.45;font:in
   --l-info:#B3B3BB;--l-info-z:#34343A;--l-klaar:#82CDD3;--l-klaar-z:#1C3537;--l-check:#F2BC6B;--l-check-z:#3D2F1A;
   --hatch:rgba(242,242,245,.06);--papier:#FFFFFF;--knop:#323236;--knop-rand:rgba(255,255,255,.12);
   --pop:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.45);color-scheme:dark;
-  --onderwijs:#7DA6F0;--onderzoek:#C09BE6;--istte:#5CC7B0;--overig:#9A9AA2}
+  --onderwijs:#F08BB4;--onderzoek:#C9C46A;--istte:#9AB6D4;--overig:#9A9AA2}
 :root[data-theme]{--bg:var(--s1);--vlak:var(--s1);--vlak2:var(--hover);--vlak3:var(--canvas);--tekst:var(--t1);--zacht:var(--t2);--lijn:var(--line);
   --accent-zacht:var(--sel);--accent-sterk:var(--accent);--ok:var(--l-do);--ok-zacht:var(--l-do-z);--hoog:var(--warn);
   --let:var(--warn);--let-zacht:var(--warn-z);--overleg:var(--l-decide);--afdeling:var(--istte);--schaduw:none;--schaduw-hoog:var(--pop)}
@@ -1032,8 +1033,7 @@ textarea.groei{resize:none;overflow:hidden;min-height:0;line-height:1.45;font:in
 /* agenda: soort via toon en pictogram; rood voor nu, zoals Agenda */
 :root[data-theme] .afs{background:var(--s1);border:1px solid var(--line);color:var(--t1)}
 :root[data-theme] .afs .afs-ik{color:var(--t2)}
-:root[data-theme] .afs.soort-les,:root[data-theme] .afs.soort-afdeling{background:var(--l-reply-z);border-color:transparent;color:var(--t1)}
-:root[data-theme] .afs.soort-overleg{background:var(--l-decide-z);border-color:transparent;color:var(--t1)}
+:root[data-theme] .afs.soort-les,:root[data-theme] .afs.soort-afdeling,:root[data-theme] .afs.soort-overleg{background:var(--s2);border-color:transparent;color:var(--t1)}
 :root[data-theme] .afs.soort-voorlopig{background:transparent;border:1px dashed var(--t3);color:var(--t2)}
 :root[data-theme] .afs.soort-taak{background:var(--s1);border:1px dashed var(--line2);color:var(--t1)}
 :root[data-theme] .afs.focus{background:var(--s2) repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px);border:1px solid var(--line);color:var(--t1);font-weight:500}
@@ -1169,7 +1169,7 @@ main{grid-row:2;grid-column:2 / -1;min-width:0}
 .planning-grid.week{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
 .pl-seg{display:inline-flex;background:var(--s2);border-radius:8px;padding:2px;gap:2px;flex:none}
 .pl-seg button{border:0;background:none;font:inherit;font-size:12px;line-height:18px;padding:3px 10px;border-radius:6px;color:var(--t2);cursor:pointer}
-.pl-seg button.on{background:var(--s1);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pl-seg button.on{background:var(--knop);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .pl-weekkop b{min-width:0;text-align:left;font-size:15px;padding:0 4px}
 .pl-wk-koppen,.pl-wk-kols{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));margin-left:44px}
 .pl-wk-koppen{border-bottom:1px solid var(--line)}
@@ -1354,6 +1354,91 @@ details.jouw .jouw-antwoord{margin-top:6px;white-space:pre-wrap;max-height:180px
 .leegpaneel .sneltoetsen{display:none}
 @media (max-width:760px){.vp{padding:20px 4px 96px}.vp-kop h1{font-size:22px}.vp-afs{grid-template-columns:92px minmax(0,1fr) auto}.lr-knoppen{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ================= stap 3: Just filing, Handled, Settings ================= */
+/* stap 2, restpunten: hoeken op de schaal, velden 13px */
+:root[data-theme] .kaart,:root[data-theme] .planning-grid .lijst,:root[data-theme] .pl-week{border-radius:var(--r2)}
+:root[data-theme] .plaatsbalk .pb-velden input,:root[data-theme] .plaatsbalk .pb-velden select{font-size:13px}
+/* Just filing: afzender, onderwerp, samenvatting; bij Skipped waarom */
+.rij.opr{align-items:flex-start}
+.rij.opr .vink{margin-top:9px}
+.rij.opr .avatar{margin-top:1px}
+.opr-onder,.afg-onder{font-size:13px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.rij.opr .samenvatting{font-size:12px;color:var(--t2);margin-top:1px}
+.opr-meta{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:12px;color:var(--t3);min-width:0}
+.opr-meta span{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opr-meta svg{width:12px;height:12px;flex:none}
+.opr-meta .ok{color:var(--l-do)}
+.opr-meta .opr-reden{flex:0 1 auto}
+.opr-meta .opr-reden span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* de stille rijen onder de twee rondes */
+.opr-extras{display:flex;flex-direction:column;margin:6px 0 24px;border-top:1px solid var(--line)}
+.opr-extra{border-bottom:1px solid var(--line)}
+.opr-extra summary{display:flex;align-items:center;gap:8px;padding:10px 6px;cursor:pointer;list-style:none;font-size:13px;color:var(--t1);border-radius:var(--r1)}
+.opr-extra summary::-webkit-details-marker{display:none}
+.opr-extra summary:hover{background:var(--hover)}
+.opr-extra summary svg{width:14px;height:14px;flex:none;color:var(--t2)}
+.opr-extra summary svg:first-child{width:12px;height:12px;color:var(--t3);transition:transform var(--snel,.15s) ease}
+.opr-extra[open] summary svg:first-child,.afg-soort[open] summary svg:first-child{transform:rotate(90deg)}
+.opr-extra summary>span:not(.meta){flex:none;white-space:nowrap}
+.opr-extra summary .meta{margin-left:auto;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.opr-extra-in{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:2px 6px 14px 26px;font-size:13px;color:var(--t2);line-height:1.45}
+.opr-extra-in p{margin:0;max-width:62ch}
+:root[data-theme] .opr-extra-in.oud-kaart{margin:0;border:0;border-radius:0}
+.opr-namen{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:100%}
+.opr-namen li{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:10px;align-items:baseline;min-width:0}
+.opr-namen .naam{color:var(--t1);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
+.opr-namen .adres{color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.opr-namen li:not(:has(.naam)){grid-template-columns:minmax(0,1fr) auto}
+.knop-tekst{appearance:none;border:0;background:none;padding:2px 4px;margin:-2px -4px;border-radius:5px;font:inherit;font-size:13px;color:var(--accent);cursor:pointer;white-space:nowrap}
+.knop-tekst:hover{background:var(--sel)}
+.knop-tekst:disabled{color:var(--t3);cursor:default;background:none}
+/* Handled: per dag, dan per wat attaché deed */
+.afg-achter{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 4px 16px;font-size:13px;color:var(--t2)}
+.afg-dag .groep-kop{align-items:baseline;margin-bottom:4px}
+.afg-telling{margin-left:auto;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.afg-soort{margin:0 0 6px}
+.afg-soort summary{display:flex;align-items:center;gap:7px;padding:5px 4px;margin:0 0 2px;cursor:pointer;list-style:none;font-size:12px;font-weight:600;color:var(--t2);border-radius:var(--r1)}
+.afg-soort summary::-webkit-details-marker{display:none}
+.afg-soort summary:hover{background:var(--hover)}
+.afg-soort summary svg{width:13px;height:13px;flex:none}
+.afg-soort summary svg:first-child{width:11px;height:11px;color:var(--t3);transition:transform var(--snel,.15s) ease}
+.afg-soort summary .tel{font-weight:500;color:var(--t3)}
+.rij.afg{align-items:flex-start}
+.rij.afg .avatar{margin-top:1px}
+.afg-waar{font-size:12px;color:var(--t3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rij.afg .snel{align-self:center}
+.rij.afg.leest .snel,.app.drie .rij.afg.leest .snel{opacity:1!important;pointer-events:auto}
+.app.drie .rij.afg.leest .snel{background:transparent;box-shadow:none;top:10px;transform:none}
+.app.drie .rij.afg.leest .regel1 .datum{visibility:hidden}
+.balk .knop,.balk>span{white-space:nowrap}
+.thema:has(.thema-menu) .thema-knop{background:color-mix(in srgb,var(--t1) 9%,transparent);color:var(--t1)}
+@media (max-width:760px){ #kopschakel:has(.td-schakel){order:6;width:100%}.td-schakel{width:100%;display:flex}.td-schakel button{flex:1;justify-content:center} }
+@media (min-width:1100px){ .app.drie .rij.afg.leest .snel{display:flex} }
+/* Settings: het menu naast de rail, met echte schakelaars */
+.thema-menu{width:320px;padding:6px}
+@media (max-width:760px){ .zij .thema-menu{width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 90px);overflow-y:auto} }
+.thema-menu .menu-kop{font-size:12px;padding:6px 8px 4px}
+.thema-menu .menu-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 8px;padding:2px;background:var(--s2);border-radius:8px}
+.thema-menu .menu-seg button{justify-content:center;padding:4px 6px;border-radius:6px;font-size:12px;color:var(--t2)}
+.thema-menu .menu-seg button:hover{background:color-mix(in srgb,var(--t1) 6%,transparent)}
+.thema-menu .menu-seg button.aan{background:var(--knop);color:var(--t1);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.thema-menu .menu-hint{font-size:12px;color:var(--t3);padding:5px 10px 2px}
+.thema-menu .menu-schakel,.thema-menu .menu-actie{align-items:center;gap:12px;padding:7px 8px}
+.thema-menu .ms-tekst{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.thema-menu .ms-tekst .meta{margin-left:0;font-size:12px;line-height:1.35;color:var(--t2);white-space:normal}
+.thema-menu .menu-actie svg{visibility:visible;width:12px;height:12px;color:var(--t3)}
+.schakel{flex:none;width:28px;height:16px;border-radius:8px;background:var(--line2);position:relative;transition:background-color var(--snel,.15s) ease}
+.schakel::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform var(--snel,.15s) cubic-bezier(.2,.8,.2,1)}
+.menu-schakel.aan .schakel{background:var(--fill)}
+.menu-schakel.aan .schakel::after{transform:translateX(12px)}
+.thema-menu .menu-noot{padding:2px 8px 8px;color:var(--t3)}
+.thema-menu .menu-model{display:flex;align-items:center;gap:8px;color:var(--t2);font-size:12px}
+.thema-menu select.kies{appearance:none;-webkit-appearance:none;margin:0;font:inherit;font-size:13px;color:var(--t1);background:var(--knop) no-repeat right 8px center/8px 5px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border:1px solid var(--knop-rand);border-radius:6px;padding:3px 24px 3px 8px;box-shadow:0 1px 1px rgba(0,0,0,.04);cursor:pointer;min-width:0;max-width:200px}
+.thema-menu select.kies:hover{background-color:var(--hover)}
+:root[data-theme=dark] .segment button.aan,:root[data-theme=dark] .pl-seg button.on,:root[data-theme=dark] .thema-menu .menu-seg button.aan{background:#4A4A51;color:var(--t1)}
+@media (prefers-reduced-motion:reduce){ .schakel,.schakel::after,.opr-extra summary svg,.afg-soort summary svg{transition:none} }
 </style>
 </head>
 <body>
@@ -2373,24 +2458,49 @@ function dagKop(iso){
   return tekst[0].toUpperCase() + tekst.slice(1);
 }
 
+// wat attaché met een mail deed, als kopje in Handled: [sleutel, kop, pictogram, detail op de rij]
+const AFG_SOORTEN = [["antwoord", "Replied", "reply", "replied"], ["taak", "Turned into tasks", "task", "tasks"],
+                     ["map", "Filed into folders", "folder", "filed"], ["archief", "Archived", "archive", "archived"],
+                     ["bak", "Binned", "trash", "binned"], ["inbox", "Still in your inbox", "inbox", "in inbox"], ["anders", "Other", "mail", "other"]];
+function afgSoort(it){
+  const map = it.status === "opgeborgen" && it.opmerking ? String(it.opmerking).split("/").pop()
+            : it.opgeruimd && it.opgeborgen_in && it.opgeborgen_in !== "your archive" ? it.opgeborgen_in : null;
+  if (it.status === "verzonden") return ["antwoord", "Sent from attaché"];
+  if (it.status === "goedgekeurd") return ["antwoord", it.opgeruimd ? (map ? `Reply in Mail · in ${map}` : "Reply in Mail · archived") : "Reply in Mail"];
+  if (it.status === "taak") return ["taak", map ? `in ${map}` : it.opgeruimd ? "archived" : "still in your inbox"];
+  if (it.status === "verwijderd") return ["bak", ""];
+  if (map || it.status === "opgeborgen" || it.status === "verplaatst") return ["map", map || (it.status === "verplaatst" ? "moved in Mail" : "")];
+  if (it.opgeruimd || it.status === "gearchiveerd") return ["archief", it.status === "afgewezen" ? "Wrong suggestion" : ""];
+  if (["gedaan", "afgewezen"].includes(it.status)) return ["inbox", it.status === "afgewezen" ? "Wrong suggestion" : ""];
+  return ["anders", (AFG[it.status] || [, it.status])[1]];
+}
+
 function tekenAfgehandeld(){
   const lijst = filter(D.afgehandeld || []);
   if (!lijst.length) return leeg("Nothing handled yet", "What you clear from To do stays here for three weeks.");
-  const achter = D.achterstand ? `<div class="achterstand"><span>${D.achterstand === 1 ? "1 handled email is" : `${D.achterstand} handled emails are`} still in your inbox.</span>
-      <button class="knop klein" id="achterstand"${achterstandBezig ? " disabled" : ""}>${achterstandBezig ? "Tidying up…" : D.achterstand === 1 ? "Put it in its folder" : "Put them in their folders"}</button></div>` : "";
-  const groepen = new Map();
-  lijst.forEach(it => { const k = dagKop(it.afgehandeld); if (!groepen.has(k)) groepen.set(k, []); groepen.get(k).push(it); });
-  return achter + [...groepen].map(([kop, items]) => `<div class="groep"><div class="groep-kop"><h2>${esc(kop)} · ${items.length}</h2></div>
-    <div class="lijst">${items.map(it => { const a = afzender(it.van), [i, l] = afgLabel(it);
-      return `<div class="rij afg${staat.detail === it.id ? " leest" : ""}" data-detail="${it.id}" tabindex="0">
+  const achter = D.achterstand ? `<div class="afg-achter"><span>${D.achterstand === 1 ? "1 handled email is" : `${D.achterstand} handled emails are`} still in your inbox.</span>
+      <button class="knop-tekst" id="achterstand"${achterstandBezig ? " disabled" : ""}>${achterstandBezig ? "Tidying up…" : D.achterstand === 1 ? "Put it in its folder" : "Put them in their folders"}</button></div>` : "";
+  const dagen = new Map();
+  lijst.forEach(it => { const k = dagKop(it.afgehandeld); if (!dagen.has(k)) dagen.set(k, []); dagen.get(k).push(it); });
+  const rij = (it, detail) => { const a = afzender(it.van);
+    return `<div class="rij afg${staat.detail === it.id ? " leest" : ""}" data-detail="${it.id}" tabindex="0">
         ${avatar(it, true)}
         <div class="midden">
           <div class="regel1"><span class="van">${esc(a.naam)}</span><span class="datum">${datum(it.datum)}</span></div>
-          <div class="samenvatting">${esc(it.samenvatting || it.onderwerp)}</div>
+          <div class="afg-onder">${esc(it.onderwerp || it.samenvatting || "")}</div>
+          ${detail ? `<div class="afg-waar">${esc(detail)}</div>` : ""}
         </div>
-        <span class="chip afg-chip">${ik(i)}${esc(l)}</span>
-        <div class="snel"><button class="ikoon" data-terugtd="${it.id}" title="Back to To do">${ik("terug")}</button></div>
-      </div>`; }).join("")}</div></div>`).join("");
+        <div class="snel"><button class="ikoon" data-terugtd="${it.id}" title="Back to To do" aria-label="Back to To do">${ik("terug")}</button></div>
+      </div>`; };
+  return achter + [...dagen].map(([kop, items]) => {
+    const per = new Map(AFG_SOORTEN.map(s => [s[0], []]));
+    items.forEach(it => { const [k, d] = afgSoort(it); per.get(k).push([it, d]); });
+    const telling = AFG_SOORTEN.filter(s => per.get(s[0]).length).map(s => `${per.get(s[0]).length} ${s[0] === "taak" && per.get(s[0]).length === 1 ? "task" : s[3]}`).join(" · ");
+    return `<div class="groep afg-dag"><div class="groep-kop"><h2>${esc(kop)}</h2><span class="afg-telling">${esc(telling)}</span></div>
+      ${AFG_SOORTEN.filter(s => per.get(s[0]).length).map(([k, titel, i]) => { const sleutel = `afg-${kop}-${k}`, rijen = per.get(k);
+        return `<details class="afg-soort" data-bewaar="${esc(sleutel)}"${plOpen[sleutel] === false ? "" : " open"}>
+          <summary>${ik("chevron")}${ik(i)}<span>${titel}</span><span class="tel">${rijen.length}</span></summary>
+          <div class="lijst">${rijen.map(([it, d]) => rij(it, d)).join("")}</div></details>`; }).join("")}</div>`; }).join("");
 }
 
 function laadDetail(id){
@@ -3227,27 +3337,37 @@ function gewoonte(it){
   return opties.length ? {actie: opties[0][0], tekst: `usually ${opties[0][2]} (${opties[0][1]}×)`} : null;
 }
 
+// waarom een mail bij Skipped staat, kort
+function overslaanReden(it){
+  const r = String(it.reden || "");
+  if (/list of senders to skip/i.test(r)) return "Skip rule";
+  if (/newsletter or advertising/i.test(r)) return "Newsletter";
+  return r ? r[0].toUpperCase() + r.slice(1) : "";
+}
 function opruimGroep(titel, items, hoofd){
   if (!items.length) return "";
-  const ids = items.map(i => i.id).join(",");
+  const ids = items.map(i => i.id).join(","), gekozen = items.filter(i => staat.gekozen.has(i.id)).map(i => i.id);
+  const n = gekozen.length, doel = n ? gekozen.join(",") : ids;
   const groot = hoofd === "slim"
-    ? `<button class="knop klein" data-groep="slim" data-ids="${ids}" title="Each email goes where you filed earlier email from that sender, otherwise to your usual folder for the project, otherwise to your archive">${ik("folder")}File all</button>`
+    ? `<button class="knop klein" data-groep="slim" data-ids="${doel}" title="Each email goes where you filed earlier email from that sender, otherwise to your usual folder for the project, otherwise to your archive">${ik("folder")}${n ? `File ${n}` : "File all"}</button>`
     : hoofd === "archief"
-    ? `<button class="knop klein" data-groep="archief" data-ids="${ids}">${ik("archive")}Archive all</button>`
-    : `<button class="knop klein" data-groep="prullenbak" data-ids="${ids}">${ik("trash")}Move all to Bin</button>`;
-  const nGekozen = items.filter(i => staat.gekozen.has(i.id)).length;
-  return `<div class="groep"${hoofd === "slim" ? ' id="groep-oud"' : ""}><div class="groep-kop"><input type="checkbox" class="vink groepvink" data-groepvink="${ids}" ${nGekozen === items.length ? "checked" : ""} data-deels="${nGekozen > 0 && nGekozen < items.length ? 1 : 0}" title="Select the whole group" aria-label="Select the whole ${titel} group"><h2>${titel} · ${items.length}</h2><div class="acties">${groot}</div></div>
-    <div class="lijst">${items.map(it => { const a = afzender(it.van), gw = gewoonte(it);
-      return `<div class="rij${staat.gekozen.has(it.id)?" gekozen":""}${staat.lees===it.id?" leest":""}" data-kies="${it.id}" tabindex="0">
+    ? `<button class="knop klein" data-groep="archief" data-ids="${doel}">${ik("archive")}${n ? `Archive ${n}` : "Archive all"}</button>`
+    : `<button class="knop klein" data-groep="prullenbak" data-ids="${doel}">${ik("trash")}${n ? `Bin ${n}` : "Bin all"}</button>`;
+  return `<div class="groep opr-groep"${hoofd === "slim" ? ' id="groep-oud"' : ""}><div class="groep-kop"><input type="checkbox" class="vink groepvink" data-groepvink="${ids}" ${n === items.length ? "checked" : ""} data-deels="${n > 0 && n < items.length ? 1 : 0}" title="Select the whole group" aria-label="Select the whole ${titel} group"><h2>${titel} · ${items.length}</h2><div class="acties">${groot}</div></div>
+    <div class="lijst">${items.map(it => { const a = afzender(it.van), gw = gewoonte(it), reden = hoofd === "prullenbak" ? overslaanReden(it) : "";
+      return `<div class="rij opr${staat.gekozen.has(it.id)?" gekozen":""}${staat.lees===it.id?" leest":""}" data-kies="${it.id}" tabindex="0">
         <input type="checkbox" class="vink" data-vink="${it.id}" ${staat.gekozen.has(it.id)?"checked":""} aria-label="Select">
         ${avatar(it, true)}
         <div class="midden">
           <div class="regel1"><span class="van">${esc(a.naam)}</span><span class="datum">${datum(it.datum)}</span></div>
-          <div class="samenvatting">${esc(it.samenvatting || it.onderwerp)}</div>
-          ${it.lijkt_beantwoord ? `<div class="chips"><span class="chip ok">${ik("reply")}${esc(antwoordKort(it))}</span></div>` : ""}
-          ${it.plek ? `<div class="plek-regel" title="File all and Put in folders send it here">${ik("folder")}${esc(it.plek === "your archive" ? "Archive" : it.plek)}</div>` : ""}
+          <div class="opr-onder">${esc(it.onderwerp || "")}</div>
+          ${it.samenvatting && it.samenvatting !== it.onderwerp ? `<div class="samenvatting">${esc(it.samenvatting)}</div>` : ""}
+          ${reden || gw || it.lijkt_beantwoord || it.plek ? `<div class="opr-meta">
+            ${reden ? `<span class="opr-reden" title="${esc(it.reden || "")}">${ik("ban")}<span>${esc(reden)}</span></span>` : ""}
+            ${it.lijkt_beantwoord ? `<span class="ok">${ik("reply")}${esc(antwoordKort(it))}</span>` : ""}
+            ${it.plek ? `<span title="File all and Put in folders send it here">${ik("folder")}${esc(it.plek === "your archive" ? "Archive" : it.plek)}</span>` : gw ? `<span>${esc(gw.tekst)}</span>` : ""}
+          </div>` : ""}
         </div>
-        ${gw && !it.plek ? `<span class="gewoonte">${esc(gw.tekst)}</span>` : ""}
       </div>`; }).join("")}</div></div>`;
 }
 
@@ -3269,31 +3389,36 @@ function oudTellingHTML(){
 function oudKaart(){
   const o = D.oud_ophalen || {}, tot = D.oud_tot ? new Date(D.oud_tot) : new Date(Date.now() - 14 * 864e5);
   const totTekst = tot.toLocaleDateString("en-GB", {day: "numeric", month: "short", year: tot.getFullYear() === new Date().getFullYear() ? undefined : "numeric"});
-  return `<div class="oud-kaart"><div class="oud-tekst"><b>Older email</b>
-      <span>${D.oud_tot ? `attaché has your email from ${esc(totTekst)} onwards.` : `attaché has the email of the last two weeks.`}
-        Bring in the 30 days before that to tidy it up: it lands here, without drafts.</span>
-      ${o.bezig ? `<span class="meta">Bringing in older email${o.voortgang ? `: ${esc(o.voortgang)}` : "…"}</span>` : o.laatste ? `<span class="meta">${esc(o.laatste)}</span>` : ""}</div>
-    ${oudTellingHTML()}
-    <label class="vinkregel"><input type="checkbox" id="oud-claude"${staat.oudClaude ? " checked" : ""}> Let Claude choose the project (no drafts; takes longer)</label>
-    <div class="oud-knoppen">${oudTelling && oudTelling.nieuw ? `<button class="knop klein goed" id="oud-alles"${o.bezig ? " disabled" : ""}>${ik("inbox")}Bring in all ${oudTelling.nieuw}${oudTelling.nieuw > 400 ? " (400 at a time)" : ""}</button>` : ""}
-    <button class="knop klein" id="oud-tellen"${o.bezig || (oudTelling && oudTelling.laden) ? " disabled" : ""}>${ik("eye")}${oudTelling && !oudTelling.laden ? "Count again" : "Count first"}</button>
-    <button class="knop klein" id="oud-ophalen"${o.bezig ? " disabled" : ""}>${ik("inbox")}${o.bezig ? "Bringing in…" : `Bring in the 30 days before ${esc(totTekst)}`}</button></div></div>`;
+  const status = o.bezig ? `Bringing in${o.voortgang ? `: ${o.voortgang}` : "…"}` : D.oud_tot ? `you have mail from ${totTekst} on` : "you have the last two weeks";
+  return `<details class="opr-extra" data-bewaar="opr-oud"${plOpen["opr-oud"] || o.bezig ? " open" : ""}>
+    <summary>${ik("chevron")}${ik("inbox")}<span>Older email</span><span class="meta">${esc(status)}</span></summary>
+    <div class="opr-extra-in oud-kaart">
+      <p>Bring in the 30 days before ${esc(totTekst)} to tidy them up. They land here, without drafts.</p>
+      ${!o.bezig && o.laatste ? `<span class="meta">${esc(o.laatste)}</span>` : ""}
+      ${oudTellingHTML()}
+      <label class="vinkregel"><input type="checkbox" id="oud-claude"${staat.oudClaude ? " checked" : ""}> Let Claude choose the project (no drafts; takes longer)</label>
+      <div class="oud-knoppen">${oudTelling && oudTelling.nieuw ? `<button class="knop klein goed" id="oud-alles"${o.bezig ? " disabled" : ""}>${ik("inbox")}Bring in all ${oudTelling.nieuw}${oudTelling.nieuw > 400 ? " (400 at a time)" : ""}</button>` : ""}
+      <button class="knop klein" id="oud-tellen"${o.bezig || (oudTelling && oudTelling.laden) ? " disabled" : ""}>${ik("eye")}${oudTelling && !oudTelling.laden ? "Count again" : "Count first"}</button>
+      <button class="knop klein" id="oud-ophalen"${o.bezig ? " disabled" : ""}>${ik("inbox")}${o.bezig ? "Bringing in…" : `Bring in the 30 days before ${esc(totTekst)}`}</button></div>
+    </div></details>`;
 }
 function tekenOpruimen(){
-  const info = filter(D.info), over = filter(D.overgeslagen);
-  const vs = D.voorstellen || [];
-  let html = vs.length ? `<div class="voorstel">${ik("sparkle")}<div class="namen"><b>You keep binning email from these senders.</b> Skip them from now on, without Claude?<br>
-      <span class="meta">${vs.map(v => `${esc(afzender(v.van).naam)} (${v.weg}×)`).join(" · ")}</span></div>
-      <button class="knop klein" data-overslaanalle="${esc(vs.map(v => v.adres).join(","))}">${ik("ban")}Skip all</button></div>` : "";
-  const oud = filter(D.oud || []);
-  html += opruimGroep("FYI", info, "archief") + opruimGroep("Skipped", over, "prullenbak")
+  const info = filter(D.info), over = filter(D.overgeslagen), vs = D.voorstellen || [], oud = filter(D.oud || []);
+  let html = opruimGroep("FYI", info, "archief") + opruimGroep("Skipped", over, "prullenbak")
         + opruimGroep(D.oud_aantal > oud.length ? `Older email (first ${oud.length} of ${D.oud_aantal})` : "Older email", oud, "slim");
-  if (!info.length && !over.length && !oud.length) html = (vs.length ? html : "") + leeg("Nothing to tidy up", "FYI email and newsletters appear here.");
+  if (!info.length && !over.length && !oud.length) html = leeg("Nothing to tidy up", "FYI email and newsletters appear here.");
+  html += `<div class="opr-extras">`;
+  if (vs.length) html += `<details class="opr-extra" data-bewaar="opr-voorstel"${plOpen["opr-voorstel"] ? " open" : ""}>
+    <summary>${ik("chevron")}${ik("sparkle")}<span>${vs.length === 1 ? "1 sender you always bin" : `${vs.length} senders you always bin`}</span><span class="meta">Review</span></summary>
+    <div class="opr-extra-in"><p>Skip them from now on: their email goes straight to Skipped, without Claude.</p>
+      <ul class="opr-namen">${vs.map(v => `<li><span class="naam">${esc(afzender(v.van).naam)}</span><span class="adres">${esc(v.adres)}</span><span class="meta">binned ${v.weg}×</span></li>`).join("")}</ul>
+      <div><button class="knop klein" data-overslaanalle="${esc(vs.map(v => v.adres).join(","))}">${ik("ban")}${vs.length === 1 ? "Skip this sender" : `Skip these ${vs.length} senders`}</button></div></div></details>`;
   html += oudKaart();
-  if (D.regels.length) html += `<details class="regels"><summary>${D.regels.length === 1 ? "1 sender is" : D.regels.length + " senders are"} skipped from now on</summary>
-    <div class="lijst">${D.regels.map(r => `<div class="rij" style="cursor:default"><span class="ikoon">${ik("ban")}</span>
-      <div class="midden">${esc(r.adres)}</div><button class="knop klein" data-regelweg="${esc(r.adres)}">Stop skipping</button></div>`).join("")}</div></details>`;
-  return html;
+  if (D.regels.length) html += `<details class="opr-extra" data-bewaar="opr-regels"${plOpen["opr-regels"] ? " open" : ""}>
+    <summary>${ik("chevron")}${ik("ban")}<span>${D.regels.length === 1 ? "1 sender is skipped" : D.regels.length + " senders are skipped"}</span><span class="meta">from now on</span></summary>
+    <div class="opr-extra-in"><ul class="opr-namen">${D.regels.map(r => `<li><span class="adres">${esc(r.adres)}</span>
+      <button class="knop-tekst" data-regelweg="${esc(r.adres)}">Stop skipping</button></li>`).join("")}</ul></div></details>`;
+  return html + `</div>`;
 }
 
 function tekenBalk(){
@@ -3302,12 +3427,12 @@ function tekenBalk(){
   const leest = staat.lees !== null && document.getElementById("paneel").classList.contains("open");
   b.classList.toggle("open", n > 0 && staat.tab === "opruimen" && !leest);
   b.innerHTML = `<span>${n} selected</span>
-    <button class="knop klein" data-bulkmap="1">${ik("folder")}File</button>
-    <button class="knop klein" data-bulk="slim" title="Each email goes where it belongs: the sender's folder, the project's usual folder, or your archive">${ik("folder")}Put in folders</button>
-    <button class="knop klein" data-bulk="archief">${ik("archive")}Archive</button>
-    <button class="knop klein" data-bulk="prullenbak">${ik("trash")}Bin</button>
-    <button class="knop klein" data-bulk="overslaan" title="Skip these senders from now on: their email goes to Skipped, without Claude">${ik("ban")}Skip sender</button>
-    <button class="knop klein" data-bulk="leeg" title="Clear selection">${ik("x")}</button>`;
+    <button class="knop klein" data-bulkmap="1" aria-label="File">${ik("folder")}<span class="lbl">File</span></button>
+    <button class="knop klein" data-bulk="slim" title="Each email goes where it belongs: the sender's folder, the project's usual folder, or your archive" aria-label="Put in folders">${ik("sparkle")}<span class="lbl">Put in folders</span></button>
+    <button class="knop klein" data-bulk="archief" aria-label="Archive">${ik("archive")}<span class="lbl">Archive</span></button>
+    <button class="knop klein" data-bulk="prullenbak" aria-label="Bin">${ik("trash")}<span class="lbl">Bin</span></button>
+    <button class="knop klein" data-bulk="overslaan" title="Skip these senders from now on: their email goes to Skipped, without Claude" aria-label="Skip sender">${ik("ban")}<span class="lbl">Skip sender</span></button>
+    <button class="knop klein" data-bulk="leeg" title="Clear selection" aria-label="Clear selection">${ik("x")}</button>`;
 }
 
 // de vraag van deze mail, in dezelfde woorden als de groep in de lijst
@@ -5381,16 +5506,20 @@ function tekenMenu(focusOp){
   const doos = document.getElementById("thema");
   doos.querySelector(".thema-menu")?.remove();
   const k = themaKeuze(), ins = (D && D.instellingen) || {anonimiseren: true, lokaal: false};
-  const vink = (sleutel, aan, naam, uitleg) => `<button role="menuitemcheckbox" aria-checked="${aan}" class="${aan ? "aan" : ""}" data-instelling="${sleutel}" data-waarde="${aan ? 0 : 1}">${ik("check")}${naam}<span class="meta">${uitleg}</span></button>`;
-  const kol = vandaagKolom();
-  doos.insertAdjacentHTML("beforeend", `<div class="thema-menu" role="menu" aria-label="Settings"><div class="menu-kop">Theme</div>${THEMAS.map(([w, naam, uitleg]) =>
-    `<button role="menuitemradio" aria-checked="${w === k}" class="${w === k ? "aan" : ""}" data-thema="${w}">${ik("check")}${naam}${uitleg ? `<span class="meta">${uitleg}</span>` : ""}</button>`).join("")}
+  const schakel = (attr, aan, naam, uitleg) => `<button role="menuitemcheckbox" aria-checked="${aan}" class="menu-schakel${aan ? " aan" : ""}" ${attr}>
+      <span class="ms-tekst"><span>${naam}</span><span class="meta">${uitleg}</span></span><span class="schakel" aria-hidden="true"></span></button>`;
+  const kol = vandaagKolom(), uitleg = (THEMAS.find(t => t[0] === k) || THEMAS[0])[2];
+  doos.insertAdjacentHTML("beforeend", `<div class="thema-menu" role="menu" aria-label="Settings">
+    <div class="menu-kop">Theme</div>
+    <div class="menu-seg" role="group" aria-label="Theme">${THEMAS.map(([w, naam]) =>
+      `<button role="menuitemradio" aria-checked="${w === k}" class="${w === k ? "aan" : ""}" data-thema="${w}">${naam}</button>`).join("")}</div>
+    ${uitleg ? `<div class="menu-hint">${uitleg[0].toUpperCase() + uitleg.slice(1)}.</div>` : ""}
     <div class="menu-streep"></div><div class="menu-kop">Layout</div>
-    <button role="menuitemcheckbox" aria-checked="${kol}" class="${kol ? "aan" : ""}" data-ui="vandaagkolom">${ik("check")}Today column<span class="meta">instead of Next up</span></button>
-    <button role="menuitem" class="intro-item" data-ui="intro">${ik("eye")}Introduction<span class="meta">3 min</span></button>
+    ${schakel('data-ui="vandaagkolom"', kol, "Today column", "Beside To do, instead of the Next up line")}
+    <button role="menuitem" class="menu-actie" data-ui="intro"><span class="ms-tekst"><span>Play the introduction</span><span class="meta">Three minutes, with example mail</span></span>${ik("chevron")}</button>
     <div class="menu-streep"></div><div class="menu-kop">Privacy and models</div>
-    ${vink("anonimiseren", ins.anonimiseren, "Anonymise numbers", "student numbers, IBANs")}
-    ${vink("lokaal", ins.lokaal, "Local model", "simple tasks on this Mac")}
+    ${schakel('data-instelling="anonimiseren" data-waarde="' + (ins.anonimiseren ? 0 : 1) + '"', ins.anonimiseren, "Anonymise numbers", "Student numbers and IBANs become codes before Claude sees them")}
+    ${schakel('data-instelling="lokaal" data-waarde="' + (ins.lokaal ? 0 : 1) + '"', ins.lokaal, "Local model", "Simple tasks run on this Mac")}
     <div class="menu-noot" id="lokaal-noot">${ins.lokaal ? "Checking the local model…" : "Off: everything goes to Claude. On: classifying events, checking whether you expect a reply, and summarising email that never goes to Claude run on this Mac."}</div></div>`);
   const menu = doos.querySelector(".thema-menu");
   (menu.querySelector(focusOp || "[data-thema].aan") || menu.querySelector("button")).focus();
@@ -5423,7 +5552,7 @@ async function toonLokaalStatus(){
   const gekozen = (D.instellingen || {}).lokaal_model || "";
   if (!j.bereikbaar) noot.innerHTML = `Ollama isn't running on this Mac. Install it with <code>brew install ollama</code>, start it, and fetch a model, for example <code>ollama pull qwen3:8b</code>. Until then these tasks go to Claude.`;
   else if (!j.modellen.length) noot.innerHTML = `Ollama runs, but has no model yet. Fetch one, for example <code>ollama pull qwen3:8b</code>.`;
-  else noot.innerHTML = `<label>Model <select id="lokaal-model">${j.modellen.map(m => `<option${m === gekozen ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
+  else noot.innerHTML = `<label class="menu-model">Model <select id="lokaal-model" class="kies">${j.modellen.map(m => `<option${m === gekozen ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
 }
 document.addEventListener("change", async ev => {
   if (ev.target.id !== "lokaal-model") return;
@@ -5448,10 +5577,9 @@ document.addEventListener("click", async ev => {
     return;
   }
   const b = ev.target.closest("[data-thema]");
-  document.querySelector(".thema-menu")?.remove();
-  if (!b) return;
+  if (!b){ document.querySelector(".thema-menu")?.remove(); return; }
   try { localStorage.setItem("attache-thema", b.dataset.thema); } catch(e){}
-  pasThemaToe();
+  pasThemaToe(); tekenMenu(`[data-thema="${b.dataset.thema}"]`);       // het menu blijft open: je ziet het thema meteen
 });
 // ---------------- Introductie: een clip die zelf doorloopt, over voorbeeldmail in de echte schermen ----------------
 // De voorbeeldmail heeft negatieve nummers en gaat nooit naar de server: niets wordt gelezen, verplaatst of verstuurd.
