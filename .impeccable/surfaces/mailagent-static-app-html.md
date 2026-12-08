@@ -26,3 +26,19 @@ FIRST VIEWPORT: Left sidebar: logo, Today · Mail · Planning with counts, Setti
 FORM: The category standard (canon), chosen by the user over the dealt hand, plus the red box's labels and direct insights; seed:7c26cc55690dcff1. Signature interaction: the coloured "what it asks of you" label, consistent from list to open mail to Today counts.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Stage 2: Planning (chosen 2026-12-08)
+
+Chosen composition: option A, task list + week grid (sketch: .impeccable/mocks/decision/planning/a-list-week-grid.html), picked by the user on the decision page.
+
+THESIS: Planning is one place to give every open task a time this working week, with attaché proposing a slot per task and the user confirming each.
+
+STORY: You open Planning, see To schedule on the left (most urgent first, the first card marked), each card with one suggested time and why. You click Schedule, or Other time to drag the block yourself. The week on the right shows Mon–Fri columns with free time and deadlines per day, events in grey, your scheduled tasks, and the suggestions as dashed blocks. After 15:00 the list says the day is ending.
+
+FIRST VIEWPORT: Left: To schedule header with count, total time and "Schedule all n"; task cards (tick-off circle, title, project · length · due · From email ›, suggestion row with Other time and Schedule). Right: week header (‹ dates › · Week/Day), five day headers (weekday, date, free time, deadlines, all-day item), and the grid 08:00–18:00.
+
+KEEP: the user confirms every placement; drag, keyboard placement, clash warnings, Reschedule and Remove from calendar, search; DESIGN.md (no side stripes, red only for warnings and overdue).
+
+Card at a glance: length, deadline, project colour, link to its email. Steps, the email block, Reschedule/Remove and Move to Later sit behind Details / From email. Phone (≤760px): no week grid; the Day view with a five-day strip, list first.
+
+Defaults taken: Schedule all stays (one deliberate click, every suggestion visible first); the grid shows 08:00–18:00, suggestions use working hours only.

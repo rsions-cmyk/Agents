@@ -1164,6 +1164,96 @@ main{grid-row:2;grid-column:2 / -1;min-width:0}
   .p-voet{padding-bottom:max(12px, env(safe-area-inset-bottom))}
 }
 
+
+/* ================= stap 2: Planning, de werkweek ================= */
+.planning-grid.week{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+.pl-seg{display:inline-flex;background:var(--s2);border-radius:8px;padding:2px;gap:2px;flex:none}
+.pl-seg button{border:0;background:none;font:inherit;font-size:12px;line-height:18px;padding:3px 10px;border-radius:6px;color:var(--t2);cursor:pointer}
+.pl-seg button.on{background:var(--s1);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pl-weekkop b{min-width:0;text-align:left;font-size:15px;padding:0 4px}
+.pl-wk-koppen,.pl-wk-kols{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));margin-left:44px}
+.pl-wk-koppen{border-bottom:1px solid var(--line)}
+.pl-dk{appearance:none;border:0;border-left:1px solid var(--line);background:none;font:inherit;color:var(--t1);text-align:left;display:flex;flex-direction:column;gap:1px;padding:6px 8px 8px;cursor:pointer;min-width:0}
+.pl-dk:hover{background:color-mix(in srgb,var(--t1) 4%,transparent)}
+.pl-dk-d{font-size:12px;color:var(--t3)}
+.pl-dk-n{font-size:17px;font-weight:650;line-height:24px;min-width:24px;align-self:flex-start;text-align:center;font-variant-numeric:tabular-nums}
+.pl-dk.is-vandaag .pl-dk-n{background:var(--fill);color:#fff;border-radius:6px;padding:0 5px}
+.pl-dk.voorbij{color:var(--t3)}
+.pl-dk-vrij{font-size:12px;color:var(--t2)}
+.pl-dk-dl{font-size:12px;font-weight:600;color:var(--warn)}
+.pl-dk-hd{margin-top:3px;font-size:12px;color:var(--t2);background:var(--s2);border-radius:5px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-dk-hd.leeg{background:none}
+.pl-wk-kols .tijdlijn{border:0;border-left:1px solid var(--line);border-radius:0;max-height:none;overflow:visible;background:transparent}
+.pl-wk-kols .tl-binnen{margin:8px 3px}
+.pl-wk-kols .uur{left:-3px;right:-3px}
+.pl-wk-kols .uur span{display:none}
+.pl-wk-kols .pl-kol:first-child .uur span{display:block;left:-44px;width:38px;text-align:right;padding:0;background:none}
+.pl-wk-kols .afs{font-size:12px}
+.pl-wk-kols .tl-laden{padding:12px 6px;font-size:12px;color:var(--t3)}
+:root[data-theme] .pl-wk-kols .tb{left:2px;right:2px}
+:root[data-theme] .tb.pl-voorstel{font:inherit;font-size:12px;line-height:1.3;text-align:left;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;padding:3px 6px;z-index:1;
+  background:color-mix(in srgb,var(--fill) 6%,var(--s1));color:var(--accent);border:1.5px dashed var(--accent);box-shadow:none}
+:root[data-theme] .tb.pl-voorstel:hover{background:var(--sel)}
+.pl-wk-kols .afs .rek{opacity:0}
+.pl-wk-kols .afs:hover .rek,.pl-wk-kols .afs:focus-visible .rek{opacity:1}
+:root[data-theme] .tb.pl-voorstel.kort{padding:0 6px;justify-content:center}
+.tb.pl-voorstel.kort b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.tb.pl-voorstel b{font-weight:600}
+.tb.pl-voorstel span{font-weight:400;opacity:.85}
+.pl-strook{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.pl-strook button{appearance:none;border:1px solid var(--line);background:var(--s1);border-radius:8px;padding:5px 8px;font:inherit;color:var(--t1);display:flex;align-items:baseline;gap:6px;cursor:pointer;position:relative}
+.pl-strook button span{font-size:12px;color:var(--t3)}
+.pl-strook button b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.pl-strook button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+.pl-strook button.is-vandaag b{color:var(--accent)}
+.pl-strook button i{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--warn)}
+/* de kaart: titel, één regel feiten, het voorstel; de rest achter Details */
+.kaart-feiten{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:12px;color:var(--t2);padding-left:28px}
+.kaart-feiten .stip{width:8px;height:8px;border-radius:50%;display:inline-block;margin:0 5px 0 0;vertical-align:0}
+.kaart-feiten .laat{color:var(--warn);font-weight:600}
+.kaart-feiten .kf-moment{display:inline-flex;gap:4px;align-items:center;color:var(--t1)}
+.kaart-feiten .kf-moment svg{width:12px;height:12px}
+.kaart-feiten .kaart-open{font-size:12px}
+.kaart-voorstel{margin-left:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:color-mix(in srgb,var(--fill) 5%,var(--s1));border-radius:7px;padding:6px 8px;font-size:12px}
+.kaart-voorstel .kv-wat{grid-column:1 / -1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kaart-voorstel .kv-wat b{font-weight:600}
+.kaart-voorstel .kv-knoppen{display:flex;gap:2px;justify-content:flex-end}
+.kaart-voorstel .kv-waarom{grid-column:1;grid-row:2;color:var(--t3);min-width:0}
+.kaart-voorstel .kv-knoppen{grid-column:2;grid-row:2}
+.kaart-voorstel .kv-waarom:first-child{grid-row:1}
+.kaart-voorstel .kv-waarom:first-child + .kv-knoppen{grid-row:1}
+.kaart-voorstel.laat .kv-waarom{color:var(--warn)}
+:root[data-theme] .knop.klein.stil{background:none;border-color:transparent;color:var(--accent);box-shadow:none}
+:root[data-theme] .knop.klein.stil:hover{background:var(--sel)}
+:root[data-theme] .kaart.eerst{border-color:color-mix(in srgb,var(--accent) 40%,var(--line));box-shadow:0 0 0 3px var(--sel)}
+.kaart-meer{margin-left:28px;display:flex;flex-direction:column;gap:8px}
+.kaart-meer .stappen-klein{margin:0;padding-left:16px}
+.kaart-meer .acties{display:flex;gap:6px;flex-wrap:wrap}
+.kaart-meer .acties:empty{display:none}
+.pl-afsluit{display:flex;gap:8px;align-items:flex-start;margin:0 0 4px;padding:8px 10px;border-radius:8px;background:var(--s2);font-size:13px;line-height:1.4}
+.pl-afsluit svg{width:14px;height:14px;flex:none;margin-top:2px;color:var(--t2)}
+.pl-zoekt{margin:0 4px}
+.pl-sectie summary{font-size:13px;font-weight:600;color:var(--t2)}
+.pl-controleer{margin:12px 4px 0;font-size:12px;align-self:flex-start}
+.groep-kop .pl-alle{margin-left:auto}
+.planning-grid .groep-kop h2,.planning-grid .groep-kop .meta{white-space:nowrap}
+.plaatsbalk .pb-toetsen{display:none}
+.pl-zoekt.fout{display:flex;gap:6px;align-items:center;color:var(--warn)}
+.pl-zoekt.fout svg{width:13px;height:13px;flex:none}
+:root[data-theme] .pl-wk-kols .afs:not(.soort-taak):not(.soort-voorlopig):not(.focus){background:var(--s2);border-color:transparent;color:var(--t1)}
+:root[data-theme] .pl-wk-kols .afs{padding:1px 5px;line-height:15px}
+.pl-wk-kols .afs-t{display:block;overflow:hidden;overflow-wrap:break-word;word-break:normal}
+.afs-meer{position:absolute;right:0;z-index:3;transform:translateY(2px);font-size:11px;font-weight:600;color:var(--t2);background:var(--s1);border:1px solid var(--line);border-radius:5px;padding:0 4px;line-height:15px}
+:root[data-theme] .tb.concept.kort{padding:0 6px;display:flex;align-items:center}
+.tb.concept.kort b{line-height:1.1}
+.tb.concept.kort span{display:none}
+.tb.concept.kort .rek{display:none}
+.pl-verstreken{position:absolute;left:-3px;right:-3px;background:color-mix(in srgb,var(--t1) 5%,transparent);pointer-events:none}
+.pl-dk.is-vandaag{background:var(--sel)}
+.pl-dk.is-vandaag .pl-dk-vrij{color:var(--t3)}
+.pl-wk-kols .pl-kol.is-vandaag .tijdlijn{background:color-mix(in srgb,var(--fill) 6%,transparent)}
+:root[data-theme] .kaart.gekozen{border-color:var(--accent);background:var(--sel);box-shadow:0 0 0 1px var(--accent)}
+@media (max-width:760px){.pl-seg{display:none}}
 /* ================= stap 1: Today, Mail en de open mail ================= */
 /* het open paneel ligt boven de topbalk (een grid-item met z-index 20); in drie kolommen geldt z-index:auto */
 .paneel.open{z-index:25}
@@ -3578,9 +3668,15 @@ function afsprakenHTML(lijst, d0, van, tot, schaal, kalenderInTitel, klikbaar){
     const kolEind = [];
     g.forEach(a => { let k = kolEind.findIndex(e => e <= a.b); if (k < 0){ k = kolEind.length; kolEind.push(0); } kolEind[k] = a.e; a.kol = k; });
     g.forEach(a => { a.n = Math.max(1, kolEind.length); });
+    if (afsprakenHTML.smal && kolEind.length > 2){   // in de week: twee naast elkaar, de rest als "+n"
+      const weg = g.filter(a => a.kol >= 2);
+      g.forEach(a => { a.n = 2; if (a.kol >= 2) a.verborgen = true; });
+      g.meer = `<div class="afs-meer" style="top:${(g[0].b - van) * schaal}px" title="${esc(weg.map(a => a.titel).join(" · "))}">+${weg.length}</div>`;
+    }
   });
   const nuM = (Date.now() - d0) / 60000;
-  bezet.forEach(a => {
+  groepen.forEach(g => { if (g.meer) h += g.meer; });
+  bezet.filter(a => !a.verborgen).forEach(a => {
     const hoog = Math.max(14, (a.e-a.b)*schaal - 2), n = a.n, sleep = klikbaar && sleepbaar(a);
     const regels = hoog < 30 ? 0 : Math.max(1, Math.floor((hoog - 4) / 15.6));   // hoeveel regels titel er passen
     const taak = klikbaar ? appTaakBij(a) : null, soort = a.voorlopig ? "voorlopig" : taak ? "taak" : isFocus(a) ? "" : (a.soort || "");
@@ -3591,7 +3687,7 @@ function afsprakenHTML(lijst, d0, van, tot, schaal, kalenderInTitel, klikbaar){
       : soort === "afdeling" ? `<span class="afs-ik" title="Department or team meeting">${ik("afdeling")}${anderen || ""}</span>`
       : soort === "taak" ? `<span class="afs-ik" title="Task from the app">${ik("check")}<span class="stip" style="background:${kleur(taak.project)}"></span></span>` : "";
     h += `<div class="afs${isFocus(a) ? " focus" : ""}${soort ? " soort-" + soort : ""}${a.b <= nuM && nuM < a.e ? " nu" : ""}${hoog < 30 ? " smal" : " klem"}${klikbaar ? " klik" : ""}${sleep ? " sleepbaar" : ""}"${klikbaar ? ` data-afs="${a.i}" tabindex="0"` : ""} style="top:${y(a.b)}px;height:${hoog}px;left:${a.kol*100/n}%;width:calc(${100/n}% - 3px)${hoog < 30 ? `;line-height:${hoog - 2}px` : `;-webkit-line-clamp:${regels}`}"
-      title="${esc(a.titel)}${kalenderInTitel && a.kalender ? " · " + esc(a.kalender) : ""}${sleep ? " · drag to reschedule" : ""}">${voor}${esc(kortTitel(a.titel))}${isFocus(a) ? " · protected" : ""}${sleep ? `<div class="rek" title="Drag to make longer or shorter"></div>` : ""}</div>`;
+      title="${esc(a.titel)}${kalenderInTitel && a.kalender ? " · " + esc(a.kalender) : ""}${sleep ? " · drag to reschedule" : ""}">${afsprakenHTML.smal && hoog >= 30 ? `<span class="afs-t" style="max-height:${regels * 15}px">` : ""}${voor}${esc(kortTitel(a.titel))}${isFocus(a) ? " · protected" : ""}${afsprakenHTML.smal && hoog >= 30 ? "</span>" : ""}${sleep ? `<div class="rek" title="Drag to make longer or shorter"></div>` : ""}</div>`;
   });
   return h;
 }
@@ -3616,7 +3712,7 @@ async function laadDag(dag){
     }
   } catch(e){ dagen[dag] = {fout: "Calendar not reachable"}; }
   if (taak && taak.dag === dag) tekenTaak();
-  else if (staat.tab === "planning" && staat.planDag === dag) teken();
+  else if (staat.tab === "planning" && (staat.planDag === dag || weekDagen().includes(dag) || plZoekDagen().includes(dag))) teken();
   else if ((staat.tab === "te_doen" || staat.tab === "vandaag") && dag === isoDag(new Date())) teken();   // afspraken in Today en boven de lijst
 }
 
@@ -4401,21 +4497,33 @@ function tekenPlanning(){
   const open = taken.filter(t => !t.gepland && !t.later), later = taken.filter(t => !t.gepland && t.later),
         ingepland = taken.filter(t => t.gepland).sort((a, b) => a.gepland.localeCompare(b.gepland));
   const totaal = open.reduce((a, t) => a + (t.minuten || 30), 0);
-  const kaart = (t, plan) => `
-    <div class="kaart${plan ? " ingepland" : ""}${gekozenKaart === t.id || (plaatsing && plaatsing.id === t.id) ? " gekozen" : ""}" ${plan ? `data-gepland="${t.id}"` : `data-kaart="${t.id}" tabindex="0" role="group" aria-roledescription="task" aria-label="${esc(t.omschrijving)}, ${duurTekst(t.minuten || 30)}. Press Enter to pick a time" title="Drag to a time, or press Enter to pick one"`}>
-      <div class="r"><button class="rondje" data-klaar="${t.id}" title="Tick off">${ik("check")}</button>
-        <span class="stip" style="background:${kleur(t.project)}"></span><span class="titel">${markeer(t.omschrijving, zw)}</span></div>
-      ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${markeer(x, zw)}</li>`).join("")}</ul>` : ""}
-      <div class="chips">
-        ${zw.length ? `<span class="chip">${t.gepland ? "Scheduled" : t.later ? "Later" : "To schedule"}</span>` : ""}
-        <span class="chip">${ik("clock")}${duurTekst(t.minuten || 30)}</span>
-        ${plan ? `<span class="chip let">${ik("calendar")}${momentTekst(t.gepland, t.minuten)}</span>` : ""}
-        ${t.deadline ? `<span class="chip">deadline ${esc(dagKort(t.deadline))}</span>${t.deadline_in_agenda ? `<span class="chip">${ik("calendar")}in calendar</span>` : D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${t.id}" data-soort="taak" title="All-day event, marked private, with a reminder at 09:00 the day before">Deadline in calendar</button>` : ""}` : ""}</div>
+  const vandaagIso = isoDag(new Date());
+  const vs = plVoorstellen(taken.filter(t => !t.gepland && !t.later));
+  const kaart = (t, plan, eerst = false) => { const v = !plan && vs[t.id], open_ = kaartOpen.has(t.id), duur = t.minuten || 30;
+    const meer = !!(t.mail || (t.stappen && t.stappen.length) || plan || !t.gepland);
+    return `
+    <div class="kaart${plan ? " ingepland" : ""}${eerst ? " eerst" : ""}${gekozenKaart === t.id || (plaatsing && plaatsing.id === t.id) ? " gekozen" : ""}" ${plan ? `data-gepland="${t.id}"` : `data-kaart="${t.id}" tabindex="0" role="group" aria-roledescription="task" aria-label="${esc(t.omschrijving)}, ${duurTekst(t.minuten || 30)}. Press Enter to pick a time" title="Drag to a time, or press Enter to pick one"`}>
+      <div class="r"><button class="rondje" data-klaar="${t.id}" title="Tick off">${ik("check")}</button><span class="titel">${markeer(t.omschrijving, zw)}</span></div>
+      <div class="kaart-feiten"><span><span class="stip" style="background:${kleur(t.project)}"></span>${esc(naamProject(t.project))}</span><span>${duurTekst(duur)}</span>
+        ${t.deadline ? `<span class="${t.deadline.slice(0, 10) < vandaagIso ? "laat" : ""}">due ${esc(dagKort(t.deadline))}</span>` : ""}
+        ${plan ? `<span class="kf-moment">${ik("calendar")}${momentTekst(t.gepland, t.minuten)}</span>` : ""}
+        ${zw.length ? `<span>${t.gepland ? "Scheduled" : t.later ? "Later" : "To schedule"}</span>` : ""}
+        ${meer ? `<button class="link kaart-open" data-kaartopen="${t.id}" aria-expanded="${open_}">${t.mail ? "From email" : "Details"} ${open_ ? "▾" : "›"}</button>` : ""}</div>
       ${lijktGedaan(t)}
-      ${taakMail(t)}
-      ${plan && D.agenda_aan ? `<div class="kaart-acties"><button class="knop klein" data-herplan="${t.id}" title="Pick another time; the event stays where it is until you click Schedule">${ik("clock")}Reschedule</button>
-        <button class="knop klein" data-kaartweg="${t.id}" title="Remove the event from your calendar; the task goes back to To schedule">${ik("x")}Remove from calendar</button></div>` : ""}
-    </div>`;
+      ${v && v.start ? `<div class="kaart-voorstel${v.laat ? " laat" : ""}"><span class="kv-wat">Suggested <b>${plMoment(v.start, v.minuten)}</b></span>
+          <span class="kv-knoppen"><button class="knop klein stil" data-voorandere="${t.id}" title="Place the block yourself; drag it, then Schedule">Other time</button><button class="knop klein${eerst ? " goed" : ""}" data-voorplan="${t.id}"${plAllesBezig ? " disabled" : ""} title="Put this task in your calendar at the suggested time, with Undo">Schedule</button></span>
+          <span class="kv-waarom">${esc(v.reden)}</span></div>`
+        : v && v.geen ? `<div class="kaart-voorstel"><span class="kv-waarom">No free time in your working hours this week or next fits ${duurTekst(duur)}.</span><span class="kv-knoppen"><button class="knop klein" data-voorandere="${t.id}">Pick a time</button></span></div>` : ""}
+      ${open_ ? `<div class="kaart-meer">
+        ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${markeer(x, zw)}</li>`).join("")}</ul>` : ""}
+        ${taakMail(t)}
+        <div class="acties">
+          ${t.deadline && !t.deadline_in_agenda && D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${t.id}" data-soort="taak" title="All-day event, marked private, with a reminder at 09:00 the day before">Deadline in calendar</button>` : ""}
+          ${plan && D.agenda_aan ? `<button class="knop klein" data-herplan="${t.id}" title="Pick another time; the event stays where it is until you click Schedule">${ik("clock")}Reschedule</button>
+            <button class="knop klein" data-kaartweg="${t.id}" title="Remove the event from your calendar; the task goes back to To schedule">${ik("x")}Remove from calendar</button>`
+            : !t.gepland && !t.later ? `<button class="knop klein" data-later="${t.id}" data-waarde="1" title="Keep it, without a time for now">Move to Later</button>` : ""}
+        </div></div>` : ""}
+    </div>`; };
   const gedaan = taken.filter(t => t.lijkt_klaar);
   if (zw.length){   // zoeken: één lijst, de beste treffer bovenaan; daarna wat je al afvinkte
     const volgorde = new Map([...open, ...ingepland, ...later].map((t, i) => [t.id, i]));
@@ -4435,43 +4543,199 @@ function tekenPlanning(){
     </div>`;
     return planningMet(links, open);
   }
+  const volgorde = [...open].sort(plUrgentie), per = plVoorstellen.per || {};
+  const inBeeld = new Set(weekDagen()), alleOk = v => v && v.start && !v.laat && inBeeld.has(isoDag(new Date(v.start)));
+  const nAlle = plWeek() ? volgorde.filter(t => alleOk(per[t.id])).length : 0;   // alleen wat je in de week ziet
+  const dezeWeek = weekDagen().includes(vandaagIso) || weekDagen().includes(vandaagWerkdag());
   const links = `<div class="kaarten">
-      <div class="controle">${gedaan.length > 1 ? `<button class="knop klein goed" data-allesklaar="1">${ik("check")}Tick off ${gedaan.length} done tasks</button>` : ""}
-        ${open.length && !afsluit && new Date().getHours() < 15 ? `<button class="knop klein" id="afsluit-start" title="Give every open task a time, or move it to Later">Wrap up the day</button>` : ""}
-        <button class="knop klein" id="controleer"${controleert ? " disabled" : ""} title="Checks your sent email to see whether tasks and email in To do are already done, and whether replies you were waiting for have arrived">${ik("sparkle")}${controleert ? "Checking…" : "Already done? Check"}</button></div>
-      <div class="groep-kop"><h2>To schedule · ${open.length}</h2><span class="meta" style="margin-left:auto">${open.length ? duurTekst(totaal) : ""}</span></div>
-      ${open.length ? open.map(t => kaart(t, false)).join("") : `<div class="lijst"><div class="leeg" style="padding:30px"><b>Everything scheduled</b>New tasks appear here.</div></div>`}
-      ${ingepland.length ? `<div class="groep-kop" style="margin-top:14px"><h2>Scheduled · ${ingepland.length}</h2></div>${ingepland.map(t => kaart(t, true)).join("")}` : ""}
-      ${later.length ? `<details class="regels"><summary>Later (${later.length})</summary><div class="kaarten" style="margin-top:6px">${later.map(t => `
+      ${gedaan.length > 1 ? `<div class="controle"><button class="knop klein" data-allesklaar="1">${ik("check")}Tick off ${gedaan.length} done tasks</button></div>` : ""}
+      ${open.length && dezeWeek && new Date().getHours() >= 15 ? `<p class="pl-afsluit">${ik("clock")}<span><b>End of the day.</b> ${meervoud(open.length, "task")} still without a time. Schedule ${open.length === 1 ? "it" : "them"} as suggested, or move ${open.length === 1 ? "it" : "them"} to Later under Details.</span></p>` : ""}
+      <div class="groep-kop"><h2>To schedule</h2><span class="meta">${open.length ? `${open.length} · ${duurTekst(totaal)}` : ""}</span>
+        ${nAlle > 1 ? `<button class="knop klein stil pl-alle" data-alleplan="1"${plAllesBezig ? " disabled" : ""} title="Put every suggested task in your calendar, with one Undo">${plAllesBezig ? "Scheduling…" : `Schedule all ${nAlle}`}</button>` : ""}</div>
+      ${vs.laden && open.length ? `<p class="meta pl-zoekt">Looking for free time in your calendar…</p>` : ""}
+      ${vs.fout && open.length ? `<p class="meta pl-zoekt fout">${ik("alert")}Couldn't read your calendar for ${vs.fout.map(d => new Date(d + "T12:00").toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "short"})).join(", ")}; suggestions skip ${vs.fout.length === 1 ? "that day" : "those days"}.</p>` : ""}
+      ${open.length ? volgorde.map((t, i) => kaart(t, false, i === 0)).join("") : `<div class="lijst"><div class="leeg" style="padding:30px"><b>Everything scheduled</b>New tasks appear here.</div></div>`}
+      ${ingepland.length ? `<details class="regels pl-sectie" data-bewaar="ingepland"${plOpen.ingepland ? " open" : ""}><summary>Scheduled · ${ingepland.length}</summary><div class="kaarten" style="margin-top:6px">${ingepland.map(t => kaart(t, true)).join("")}</div></details>` : ""}
+      ${later.length ? `<details class="regels pl-sectie" data-bewaar="later"${plOpen.later ? " open" : ""}><summary>Later · ${later.length}</summary><div class="kaarten" style="margin-top:6px">${later.map(t => `
         <div class="kaart ingepland"><div class="r"><span class="stip" style="background:${kleur(t.project)}"></span><span class="titel">${esc(t.omschrijving)}</span>
           <button class="knop klein" data-later="${t.id}" data-waarde="0">Move back</button></div></div>`).join("")}</div></details>` : ""}
       ${afgerondHTML()}
+      <button class="link pl-controleer" id="controleer"${controleert ? " disabled" : ""} title="Checks your sent email to see whether tasks and email in To do are already done, and whether replies you were waiting for have arrived">${controleert ? "Checking your sent email…" : "Check sent email for tasks already done"}</button>
     </div>`;
   return planningMet(links, open);
+}
+function plaatsbalkHTML(){
+  const t = plaatsing && D.taken.find(x => x.id === plaatsing.id);
+  return t ? `<div class="plaatsbalk">${ik("calendar")}<span class="pb-tekst"><b>${esc(t.omschrijving)}</b>${plaatsing.verzet ? " · reschedule" : ""} · ${blokTijdVan(plaatsing.start, plaatsing.minuten)}${plBotsingen().length ? ` · <span style="color:var(--hoog)">overlaps with ${esc(botsTekst(plBotsingen()))}</span>` : ""}</span>
+          <span class="pb-velden"><input type="date" id="pl-datum-in" value="${isoDag(new Date(plaatsing.start))}" aria-label="Date">
+            <input type="time" id="pl-tijd-in" step="900" value="${tijdVan(plaatsing.start)}" aria-label="Start time">
+            <select id="pl-duur-in" aria-label="Length">${[15,30,45,60,90,120,180,240].concat([plaatsing.minuten]).filter((m, i, a) => a.indexOf(m) === i).sort((a, b) => a - b).map(m => `<option value="${m}"${m === plaatsing.minuten ? " selected" : ""}>${duurTekst(m)}</option>`).join("")}</select></span>
+          <button class="knop klein" id="pl-annuleer">Cancel</button><button class="knop klein goed" id="pl-bevestig">${ik("check")}Schedule</button>
+          <span class="pb-toetsen meta"><kbd>↑</kbd><kbd>↓</kbd> 15 minutes · <kbd>⇧</kbd> with arrows: length · <kbd>←</kbd><kbd>→</kbd> day · <kbd>↵</kbd> schedule · <kbd>Esc</kbd> cancel</span></div>` : "";
 }
 function planningMet(links, open){
   let rechts;
   if (!D.agenda_aan) rechts = `<div class="melding">${ik("alert")}<div>Connect your calendar to schedule tasks: add <code>agenda:</code> to config.yaml (see README).</div></div>`;
+  else if (plWeek()){ const dgn = weekDagen(); rechts = plWeekKop(dgn) + plaatsbalkHTML() + plWeekHTML(dgn); }
   else {
     const dagLabel = new Date(staat.planDag + "T12:00").toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long"});
-    laadDag(staat.planDag);
-    const t = plaatsing && D.taken.find(x => x.id === plaatsing.id);
+    laadDag(staat.planDag); weekDagen().forEach(d => laadDag(d));   // de hele week: voor de voorstellen en de strook
     rechts = `<div class="dagkop">
         <button class="ikoon" data-pldag="-1" title="Previous day">${ik("chevron").replace("<path", '<path transform="rotate(180 12 12)"')}</button>
         <b>${esc(dagLabel)}</b>
         <button class="ikoon" data-pldag="1" title="Next day">${ik("chevron")}</button>
         <button class="knop klein" data-pldag="0">Today</button>
-        <span class="meta" style="margin-left:auto">${plaatsing ? "Move the block, then Schedule" : gekozenKaart ? "Tap a time to place the task" : matchMedia("(pointer: coarse)").matches ? "Tap a task, then tap a time" : "Drag a task to a time, or select it and press Enter"}</span></div>
-      ${t ? `<div class="plaatsbalk">${ik("calendar")}<span class="pb-tekst"><b>${esc(t.omschrijving)}</b>${plaatsing.verzet ? " · reschedule" : ""} · ${blokTijdVan(plaatsing.start, plaatsing.minuten)}${plBotsingen().length ? ` · <span style="color:var(--hoog)">overlaps with ${esc(botsTekst(plBotsingen()))}</span>` : ""}</span>
-          <span class="pb-velden"><input type="date" id="pl-datum-in" value="${isoDag(new Date(plaatsing.start))}" aria-label="Date">
-            <input type="time" id="pl-tijd-in" step="900" value="${tijdVan(plaatsing.start)}" aria-label="Start time">
-            <select id="pl-duur-in" aria-label="Length">${[15,30,45,60,90,120,180,240].concat([plaatsing.minuten]).filter((m, i, a) => a.indexOf(m) === i).sort((a, b) => a - b).map(m => `<option value="${m}"${m === plaatsing.minuten ? " selected" : ""}>${duurTekst(m)}</option>`).join("")}</select></span>
-          <button class="knop klein" id="pl-annuleer">Cancel</button><button class="knop klein goed" id="pl-bevestig">${ik("check")}Schedule</button>
-          <span class="pb-toetsen meta"><kbd>↑</kbd><kbd>↓</kbd> 15 minutes · <kbd>⇧</kbd> with arrows: length · <kbd>←</kbd><kbd>→</kbd> day · <kbd>↵</kbd> schedule · <kbd>Esc</kbd> cancel</span></div>` : ""}
-      ${plTijdlijnHTML()}`;
+        <span class="meta" style="margin-left:auto">${plaatsing ? "Move the block, then Schedule" : gekozenKaart ? "Tap a time to place the task" : matchMedia("(pointer: coarse)").matches ? "Tap a task, then tap a time" : "Drag a task to a time"}</span>${plSegHTML()}</div>${plStrookHTML()}`;
+    rechts += plaatsbalkHTML() + plTijdlijnHTML();
   }
-  return `${afsluitHTML(open)}<div class="planning-grid">${links}<div class="pl-rechts">${rechts}</div></div>`;
+  return `<div class="planning-grid${plWeek() ? " week" : ""}">${links}<div class="pl-rechts">${rechts}</div></div>`;
 }
+
+// ---------------- Planning: de werkweek ----------------
+const plWeek = () => (staat.planWeergave || "week") === "week" && innerWidth > 760;
+const kaartOpen = new Set(), plOpen = {};
+let plAllesBezig = false;
+document.addEventListener("toggle", ev => { const d = ev.target; if (d.matches && d.matches("details[data-bewaar]")) plOpen[d.dataset.bewaar] = d.open; }, true);
+function weekDagen(){
+  const wd = (D.werktijd && D.werktijd.dagen) || [1,2,3,4,5];
+  const d = new Date((staat.planDag || vandaagWerkdag()) + "T12:00");
+  d.setDate(d.getDate() - ((d.getDay() || 7) - 1));
+  const uit = [];
+  for (let i = 0; i < 7; i++){ const x = new Date(d); x.setDate(d.getDate() + i); if (wd.includes(x.getDay() || 7)) uit.push(isoDag(x)); }
+  return uit;
+}
+const duurKort = m => m < 60 ? `${m} min` : `${Math.floor(m/60)} h${m % 60 ? " " + (m % 60) : ""}`;
+function plBezet(dag){ const l = dagen[dag]; return Array.isArray(l) ? l.filter(a => !a.heledag && !a.vrij).map(a => [Date.parse(a.start), Date.parse(a.eind)]) : null; }
+// vrije tijd binnen je werktijd (vandaag: vanaf nu)
+function plVrijeMinuten(dag){
+  const bz = plBezet(dag); if (!bz) return null;
+  const w = D.werktijd || {begin:"09:00", eind:"17:00"}, d0 = dagBegin(dag);
+  let b = d0 + uurMin(w.begin) * 60000; const e = d0 + uurMin(w.eind) * 60000;
+  if (dag === isoDag(new Date())) b = Math.max(b, Date.now());
+  if (b >= e) return 0;
+  const iv = bz.map(([x, y]) => [Math.max(x, b), Math.min(y, e)]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
+  let bezet = 0, tot = b;
+  iv.forEach(([x, y]) => { if (y > tot){ bezet += y - Math.max(x, tot); tot = y; } });
+  return Math.max(0, Math.round((e - b - bezet) / 60000 / 15) * 15);
+}
+const plDeadlines = dag => [...D.taken.filter(t => t.deadline && t.deadline.slice(0, 10) === dag).map(t => t.omschrijving),
+  ...[...D.zelf, ...D.wacht].filter(i => i.deadline && i.deadline.slice(0, 10) === dag).map(i => i.onderwerp)];
+const plUrgentie = (a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999") || (b.prioriteit === "hoog") - (a.prioriteit === "hoog") || a.id - b.id;
+const plMoment = (start, minuten) => { const d = isoDag(new Date(start)), m = isoDag(new Date(Date.now() + 86400000));
+  const zo = new Date(); zo.setDate(zo.getDate() + (7 - (zo.getDay() || 7)));   // zondag van deze week
+  const dn = d === isoDag(new Date()) ? "Today" : d === m ? "Tomorrow"
+    : new Date(start).toLocaleDateString("en-GB", d <= isoDag(zo) ? {weekday: "short"} : {weekday: "short", day: "numeric", month: "short"});
+  return `${dn} ${tijdVan(start)}–${tijdVan(start + minuten * 60000)}`; };
+// per open taak één voorstel: het eerste vrije gat in je werktijd deze week, de dringendste taak eerst, lange taken liefst 's ochtends.
+// Een voorstel plant niets: jij klikt Schedule.
+// de dagen waarin attaché zoekt: vanaf vandaag deze en volgende werkweek, welke week je ook bekijkt
+function plZoekDagen(){
+  const wd = (D.werktijd && D.werktijd.dagen) || [1,2,3,4,5], uit = [], d = new Date(isoDag(new Date()) + "T12:00");
+  const zo = new Date(d); zo.setDate(d.getDate() + (7 - (d.getDay() || 7)) + 7);   // tot en met zondag volgende week
+  for (; d <= zo; d.setDate(d.getDate() + 1)) if (wd.includes(d.getDay() || 7)) uit.push(isoDag(d));
+  return uit;
+}
+function plVoorstellen(open){
+  const uit = {}; plVoorstellen.laatste = []; plVoorstellen.per = uit;
+  if (!D.agenda_aan) return uit;
+  const vandaag = isoDag(new Date()), bezet = {}, dgn = [];
+  for (const d of plZoekDagen()){
+    laadDag(d);
+    const l = dagen[d];
+    if (l && l.fout){ (uit.fout = uit.fout || []).push(d); continue; }   // die dag slaan we over, en dat zeggen we
+    const bz = plBezet(d); if (!bz){ uit.laden = true; return uit; }
+    bezet[d] = bz; dgn.push(d);
+  }
+  const w = D.werktijd || {begin:"09:00", eind:"17:00"}, begin = uurMin(w.begin), eind = uurMin(w.eind), nu = new Date();
+  const dagNaam = iso => { const dd = Math.round((dagBegin(iso) - dagBegin(vandaag)) / 86400000);
+    return dd >= 0 && dd < 7 ? new Date(iso + "T12:00").toLocaleDateString("en-GB", {weekday: "long"}) + "'s" : `the ${dagKort(iso)}`; };
+  const zoek = (d, duur, ochtend) => {
+    const d0 = dagBegin(d);
+    let m = begin;
+    if (d === vandaag) m = Math.max(m, Math.ceil((nu.getHours() * 60 + nu.getMinutes() + 5) / 15) * 15);
+    for (; m + duur <= eind; m += 15){
+      if (ochtend && m >= 12 * 60) return null;
+      const b = d0 + m * 60000, e = b + duur * 60000;
+      if (!bezet[d].some(([x, y]) => x < e && y > b)) return b;
+    }
+    return null;
+  };
+  for (const t of [...open].sort(plUrgentie)){
+    const duur = t.minuten || 30, dl = t.deadline ? t.deadline.slice(0, 10) : null;
+    let gevonden = null, ochtendGevonden = false;
+    if (duur >= 90)   // lange taken liefst 's ochtends, maar nooit na de deadline als er eerder nog een middag vrij is
+      for (const d of dgn){ if (dl && d > dl) break; const b = zoek(d, duur, true); if (b !== null){ gevonden = b; ochtendGevonden = true; break; } }
+    if (gevonden === null) for (const d of dgn){ const b = zoek(d, duur, false); if (b !== null){ gevonden = b; break; } }
+    if (gevonden === null){ uit[t.id] = {geen: true}; continue; }
+    const e = gevonden + duur * 60000;
+    bezet[isoDag(new Date(gevonden))].push([gevonden, e]);
+    const grens = dl ? dagBegin(dl) + eind * 60000 : Infinity, laat = !!(dl && dl >= vandaag && e > grens);
+    const reden = dl && dl < vandaag ? "overdue; the first free time that fits"
+      : laat ? `no free time before ${dagNaam(dl)} deadline; this is the first after it`
+      : dl ? `before ${dagNaam(dl)} deadline`
+      : ochtendGevonden ? "a long block in a free morning" : duur <= 30 ? "short; fits between meetings" : "the first free time that fits";
+    uit[t.id] = {start: gevonden, minuten: duur, reden, laat};
+    plVoorstellen.laatste.push({id: t.id, titel: t.omschrijving, start: gevonden, minuten: duur});
+  }
+  return uit;
+}
+const plSegHTML = () => `<span class="pl-seg" role="group" aria-label="View"><button class="${plWeek() ? "on" : ""}" data-plweergave="week" aria-pressed="${plWeek()}">Week</button><button class="${plWeek() ? "" : "on"}" data-plweergave="dag" aria-pressed="${!plWeek()}">Day</button></span>`;
+// in de dagweergave: de vijf werkdagen als strook, om snel van dag te wisselen
+function plStrookHTML(){
+  const vandaag = isoDag(new Date());
+  return `<div class="pl-strook">${weekDagen().map(d => { const dt = new Date(d + "T12:00"), n = plDeadlines(d).length;
+    return `<button class="${d === staat.planDag ? "on" : ""}${d === vandaag ? " is-vandaag" : ""}" data-pldagkies="${d}"><span>${dt.toLocaleDateString("en-GB", {weekday: "short"})}</span><b>${dt.getDate()}</b>${n ? `<i title="${n === 1 ? "1 deadline" : n + " deadlines"}"></i>` : ""}</button>`; }).join("")}</div>`;
+}
+function plWeekKop(dgn){
+  const a = new Date(dgn[0] + "T12:00"), b = new Date(dgn[dgn.length - 1] + "T12:00");
+  const titel = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${b.toLocaleDateString("en-GB", {month: "long"})}`
+    : `${a.getDate()} ${a.toLocaleDateString("en-GB", {month: "short"})} – ${b.getDate()} ${b.toLocaleDateString("en-GB", {month: "short"})}`;
+  const dezeWeek = dgn.includes(vandaagWerkdag());
+  return `<div class="dagkop pl-weekkop">
+      <button class="ikoon" data-plweek="-1" title="Previous week">${ik("chevron").replace("<path", '<path transform="rotate(180 12 12)"')}</button>
+      <b>${esc(titel)}</b>
+      <button class="ikoon" data-plweek="1" title="Next week">${ik("chevron")}</button>
+      ${dezeWeek ? "" : `<button class="knop klein" data-pldag="0">This week</button>`}
+      <span class="meta" style="margin-left:auto">${plaatsing ? "Move the block, then Schedule" : gekozenKaart ? "Click a time to place the task" : "Drag a task onto a day, or use a suggestion"}</span>
+      ${plSegHTML()}</div>`;
+}
+function plWeekHTML(dgn){
+  dgn.forEach(d => laadDag(d));
+  const w = D.werktijd || {begin:"09:00", eind:"17:00"};
+  let van = Math.max(0, uurMin(w.begin) - 60), tot = Math.min(24 * 60, uurMin(w.eind) + 60);
+  if (plaatsing && dgn.includes(isoDag(new Date(plaatsing.start)))){
+    const sm = (plaatsing.start - dagBegin(isoDag(new Date(plaatsing.start)))) / 60000;
+    van = Math.min(van, Math.floor(sm / 60) * 60); tot = Math.max(tot, Math.ceil((sm + plaatsing.minuten) / 60) * 60);
+  }
+  const sleutel = [innerHeight, "week", dgn[0], van, tot].join("|");
+  PLPX = plMaat.sleutel === sleutel ? plMaat.px : Math.max(0.8, Math.min(2.6, (innerHeight - 250) / (tot - van)));
+  plTijdlijnHTML.laatste = {sleutel, van, tot};
+  const vandaag = isoDag(new Date());
+  const koppen = dgn.map(d => {
+    const dt = new Date(d + "T12:00"), vrij = plVrijeMinuten(d), dls = plDeadlines(d), hd = Array.isArray(dagen[d]) ? dagen[d].filter(a => a.heledag) : [];
+    return `<button class="pl-dk${d === vandaag ? " is-vandaag" : ""}${d < vandaag ? " voorbij" : ""}" data-pldagopen="${d}" title="Open ${esc(dt.toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"}))} as a day">
+      <span class="pl-dk-d">${dt.toLocaleDateString("en-GB", {weekday: "short"})}</span><span class="pl-dk-n">${dt.getDate()}</span>
+      <span class="pl-dk-vrij">${vrij === null || d < vandaag ? "&nbsp;" : d === vandaag && !vrij ? "no time left today" : vrij ? `${duurKort(vrij)} free` : "fully booked"}</span>
+      <span class="pl-dk-dl"${dls.length ? ` title="${esc(dls.join(" · "))}"` : ""}>${dls.length ? (dls.length === 1 ? "1 deadline" : dls.length + " deadlines") : "&nbsp;"}</span>
+      <span class="pl-dk-hd${hd.length ? "" : " leeg"}"${hd.length ? ` title="${esc(hd.map(x => x.titel).join(" · "))}"` : ""}>${hd.length ? esc(kortTitel(hd[0].titel)) + (hd.length > 1 ? ` +${hd.length - 1}` : "") : "&nbsp;"}</span>
+    </button>`;
+  }).join("");
+  return `<div class="pl-week" style="--n:${dgn.length}"><div class="pl-wk-koppen">${koppen}</div>
+    <div class="pl-wk-kols">${(() => { afsprakenHTML.smal = true;
+      try { return dgn.map(d => `<div class="pl-kol${d === vandaag ? " is-vandaag" : ""}${d < vandaag ? " voorbij" : ""}" data-dag="${d}">${plTijdlijnHTML(d, {van, tot})}</div>`).join(""); }
+      finally { afsprakenHTML.smal = false; } })()}</div></div>`;
+}
+// in de week is de kolom waarin je werkt de 'actieve dag': die draagt de ids waar slepen, plaatsen en botsingen op werken
+function activeerKolom(dag){
+  if (!dag || dag === staat.planDag) return;
+  if (plaatsing && !kaartSleep) return;   // tijdens plaatsen blijft de dag van het blok de actieve dag
+  const kol = document.querySelector(`.pl-kol[data-dag="${dag}"]`), tl = kol && kol.querySelector(".tijdlijn"), bn = kol && kol.querySelector(".tl-binnen");
+  if (!tl || !bn) return;
+  document.getElementById("pl-tijdlijn")?.removeAttribute("id"); document.getElementById("pl-binnen")?.removeAttribute("id");
+  tl.id = "pl-tijdlijn"; bn.id = "pl-binnen"; staat.planDag = dag;
+}
+for (const soort of ["pointerdown", "focusin"])
+  document.addEventListener(soort, ev => { const k = ev.target.closest && ev.target.closest(".pl-kol"); if (k) activeerKolom(k.dataset.dag); }, true);
 
 const isFocus = a => /\b(focus|schrijven|deep work|writing)\b/i.test(a.titel || "");
 // dag afsluiten: elke open taak krijgt een moment of gaat bewust naar Later
@@ -4497,40 +4761,52 @@ const botsTekst = lijst => lijst.slice(0, 2).map(a => { const t = String(a.titel
 const eigenBlok = a => plaatsing && plaatsing.verzet && appTaakBij(a)?.id === plaatsing.id;
 function plBotsingen(){
   if (!plaatsing) return [];
-  const lijst = Array.isArray(dagen[staat.planDag]) ? dagen[staat.planDag] : [];
+  const dagBlok = isoDag(new Date(plaatsing.start)), lijst = Array.isArray(dagen[dagBlok]) ? dagen[dagBlok] : [];
   const b = plaatsing.start, e = b + plaatsing.minuten*60000;
   return lijst.filter(a => !a.heledag && !a.vrij && !eigenBlok(a) && Date.parse(a.start) < e && Date.parse(a.eind) > b);
 }
 
-function plTijdlijnHTML(){
-  const lijst = dagen[staat.planDag];
+function plTijdlijnHTML(dag = staat.planDag, wk = null){   // wk: {van, tot} in de weekweergave: kale kolom, ids alleen op de actieve dag
+  const lijst = dagen[dag];
+  const ids = !wk || dag === staat.planDag;
+  if (wk && (lijst === undefined || lijst === "laden" || lijst.fout)) return `<div class="tijdlijn"${ids ? ' id="pl-tijdlijn"' : ""}><div class="tl-binnen"${ids ? ' id="pl-binnen"' : ""} data-van="${wk.van}" style="height:${(wk.tot-wk.van)*PLPX}px"><div class="tl-laden">${lijst && lijst.fout ? esc(lijst.fout) : "Loading…"}</div></div></div>`;
   if (lijst === undefined || lijst === "laden") return `<div class="tijdlijn"><div class="tl-laden">Loading calendar…</div></div>`;
   if (lijst.fout) return `<div class="melding">${ik("alert")}<div>${esc(lijst.fout)}</div></div>`;
-  const w = D.werktijd || {begin:"09:00", eind:"17:00"}, d0 = dagBegin(staat.planDag);
-  let van = Math.max(0, uurMin(w.begin) - 60), tot = Math.min(24*60, uurMin(w.eind) + 60);
-  if (plaatsing && isoDag(new Date(plaatsing.start)) === staat.planDag){
+  const w = D.werktijd || {begin:"09:00", eind:"17:00"}, d0 = dagBegin(dag);
+  let van = wk ? wk.van : Math.max(0, uurMin(w.begin) - 60), tot = wk ? wk.tot : Math.min(24*60, uurMin(w.eind) + 60);
+  if (!wk && plaatsing && isoDag(new Date(plaatsing.start)) === dag){
     const sm = (plaatsing.start - d0)/60000;
     van = Math.min(van, Math.floor(sm/60)*60); tot = Math.max(tot, Math.ceil((sm + plaatsing.minuten)/60)*60);
   }
-  // de werkdag vult de hoogte van het paneel precies: eerst geschat, na het tekenen gemeten (pasPlHoogteAan)
-  const heledagN = lijst.filter(a => a.heledag).length;
-  const sleutel = [innerHeight, staat.planDag, heledagN, lijst.length, !!plaatsing, van, tot].join("|");
-  PLPX = plMaat.sleutel === sleutel ? plMaat.px
-    : Math.max(0.8, Math.min(2.6, (window.innerHeight - 210 - (heledagN ? 34 : 0) - (lijst.length ? 22 : 0)) / (tot - van)));
-  plTijdlijnHTML.laatste = {sleutel, van, tot};
+  if (!wk){
+    // de werkdag vult de hoogte van het paneel precies: eerst geschat, na het tekenen gemeten (pasPlHoogteAan)
+    const heledagN = lijst.filter(a => a.heledag).length;
+    const sleutel = [innerHeight, dag, heledagN, lijst.length, !!plaatsing, van, tot].join("|");
+    PLPX = plMaat.sleutel === sleutel ? plMaat.px
+      : Math.max(0.8, Math.min(2.6, (window.innerHeight - 210 - (heledagN ? 34 : 0) - (lijst.length ? 22 : 0)) / (tot - van)));
+    plTijdlijnHTML.laatste = {sleutel, van, tot};
+  }
   const y = m => (m - van) * PLPX;
   let h = "";
   if (uurMin(w.begin) > van) h += `<div class="buiten" style="top:0;height:${y(uurMin(w.begin))}px"></div>`;
   if (uurMin(w.eind) < tot) h += `<div class="buiten" style="top:${y(uurMin(w.eind))}px;height:${y(tot)-y(uurMin(w.eind))}px"></div>`;
   for (let m = van; m < tot; m += 30) h += `<div class="uur${m % 60 ? " half" : ""}" style="top:${y(m)}px">${m % 60 ? "" : `<span>${tweeCijfers(m/60)}:00</span>`}</div>`;
-  h += afsprakenHTML(lijst.map(a => eigenBlok(a) ? {...a, eind: a.start} : a), d0, van, tot, PLPX, false, true) + nuLijn(staat.planDag, van, tot, PLPX);
-  if (plaatsing && isoDag(new Date(plaatsing.start)) === staat.planDag){
+  h += afsprakenHTML(lijst.map(a => eigenBlok(a) ? {...a, eind: a.start} : a), d0, van, tot, PLPX, false, true) + nuLijn(dag, van, tot, PLPX);
+  if (plaatsing && isoDag(new Date(plaatsing.start)) === dag){
     const t = D.taken.find(x => x.id === plaatsing.id);
-    h += `<div class="tb concept${plBotsingen().length ? " botst" : ""}" id="pl-blok" tabindex="0" role="group" aria-roledescription="draggable block"
+    h += `<div class="tb concept${plBotsingen().length ? " botst" : ""}${plaatsing.minuten * PLPX < 30 ? " kort" : ""}" id="pl-blok" tabindex="0" role="group" aria-roledescription="draggable block"
             aria-label="${esc(t ? t.omschrijving : "Task")}, ${blokTijdVan(plaatsing.start, plaatsing.minuten)}. Arrow keys move it by 15 minutes, Shift with arrows changes the length, Left and Right change the day, Enter schedules, Escape cancels"
             style="top:${y((plaatsing.start-d0)/60000)}px;height:${plaatsing.minuten*PLPX - 2}px">
             <b>${esc(t ? t.omschrijving : "Task")}</b><span id="pl-tijd">${blokTijdVan(plaatsing.start, plaatsing.minuten)}</span><div class="rek"></div></div>`;
   }
+  if (wk) (plVoorstellen.laatste || []).filter(v => v.start && isoDag(new Date(v.start)) === dag && !(plaatsing && plaatsing.id === v.id)).forEach(v => {
+    h += `<button class="tb pl-voorstel${v.minuten * PLPX < 30 ? " kort" : ""}" data-voorandere="${v.id}" title="Suggested: ${esc(v.titel)}, ${blokTijdVan(v.start, v.minuten)}. Click to adjust, then Schedule" style="top:${y((v.start-d0)/60000)}px;height:${Math.max(16, v.minuten*PLPX - 2)}px"><b>${esc(v.titel)}</b>${v.minuten >= 45 ? `<span>suggested</span>` : ""}</button>`;
+  });
+  if (wk && dag <= isoDag(new Date())){   // verstreken tijd licht gearceerd
+    const nuM = dag < isoDag(new Date()) ? tot : Math.min(tot, Math.max(van, (Date.now() - d0) / 60000));
+    if (nuM > van) h = `<div class="pl-verstreken" style="top:0;height:${(nuM - van) * PLPX}px"></div>` + h;
+  }
+  if (wk) return `<div class="tijdlijn"${ids ? ' id="pl-tijdlijn"' : ""}><div class="tl-binnen"${ids ? ' id="pl-binnen"' : ""} data-van="${van}" style="height:${(tot-van)*PLPX}px">${h}</div></div>`;
   const heledag = lijst.map((a, i) => ({...a, i})).filter(a => a.heledag);
   const soorten = new Set(lijst.filter(a => !a.heledag).map(a => a.voorlopig ? "voorlopig" : appTaakBij(a) ? "taak" : isFocus(a) ? "focus" : a.vrij ? "" : (a.soort || "eigen")));
   const legenda = [["voorlopig", "clock", "Tentative"], ["les", "les", "Class"], ["afdeling", "afdeling", "Department or team"], ["overleg", "mensen", "Meeting with others"], ["taak", "check", "Task from the app"], ["focus", "clock", "Protected"], ["eigen", "calendar", "Personal event"]]
@@ -4564,6 +4840,11 @@ const botsingenVoor = (start, minuten) => {
 };
 // voorbeeld tijdens het slepen van een taak: het blok op het kwartier waar hij landt, met tijd en botsing
 function toonVoorbeeld(k){
+  const kolOnder = document.elementFromPoint(k.x, k.y)?.closest?.(".pl-kol");   // in de week: over een andere dag gesleept
+  if (kolOnder && kolOnder.dataset.dag !== staat.planDag){
+    document.getElementById("pl-voorbeeld")?.remove(); document.getElementById("pl-tijdlijn")?.classList.remove("doel");
+    activeerKolom(kolOnder.dataset.dag);
+  }
   const binnen = document.getElementById("pl-binnen"), tl = document.getElementById("pl-tijdlijn");
   const onder = document.elementFromPoint(k.x, k.y);
   let m = binnen && onder && onder.closest && onder.closest("#pl-tijdlijn") ? minuutOp(k.y) : null;
@@ -4797,6 +5078,53 @@ document.addEventListener("pointerup", ev => {
 document.addEventListener("click", async ev => {
   const t = ev.target.closest("button");
   if (!t || staat.tab !== "planning") return;
+  if (t.dataset.plweergave){ staat.planWeergave = t.dataset.plweergave; plMaat.sleutel = null; return teken(); }
+  if (t.dataset.plweek !== undefined){
+    sluitPop(); staat.planDag = isoDag(new Date(dagBegin(staat.planDag) + Number(t.dataset.plweek) * 7 * 86400000 + 3600000));
+    return teken();
+  }
+  if (t.dataset.pldagopen){ staat.planDag = t.dataset.pldagopen; staat.planWeergave = "dag"; plMaat.sleutel = null; return teken(); }
+  if (t.dataset.pldagkies){ staat.planDag = t.dataset.pldagkies; return teken(); }
+  if (t.dataset.kaartopen){ const id = Number(t.dataset.kaartopen); kaartOpen.has(id) ? kaartOpen.delete(id) : kaartOpen.add(id); return teken(); }
+  if (t.dataset.voorplan){
+    const id = Number(t.dataset.voorplan), v = (plVoorstellen.per || {})[id], tk = D.taken.find(x => x.id === id);
+    if (v && v.start && tk) return planMetSlepen(tk, v.start, v.minuten);
+    return;
+  }
+  if (t.dataset.voorandere){ const id = Number(t.dataset.voorandere), v = (plVoorstellen.per || {})[id]; return startPlaatsing(id, v && v.start ? {start: v.start} : {}); }
+  if (t.dataset.alleplan){
+    if (plAllesBezig) return;
+    const inBeeld = new Set(weekDagen()), gezien = new Map((plVoorstellen.laatste || [])
+      .filter(v => { const x = (plVoorstellen.per || {})[v.id]; return x && !x.laat && inBeeld.has(isoDag(new Date(v.start))); }).map(v => [v.id, v.start]));
+    if (!gezien.size) return;
+    plAllesBezig = true; teken();
+    const ververs = async () => { await laad(); await Promise.all([...new Set([...weekDagen(), ...plZoekDagen()])].map(d => verversDag(d))); };
+    await Promise.all(plZoekDagen().map(d => verversDag(d)));   // eerst de agenda opnieuw lezen: niets dubbel boeken
+    plVoorstellen(filter(D.taken, true).filter(x => !x.gepland && !x.later));
+    const nu_ = new Map((plVoorstellen.laatste || []).map(v => [v.id, v.start]));
+    if ([...gezien].some(([id, start]) => nu_.get(id) !== start)){
+      plAllesBezig = false; teken();
+      return toast("Your calendar changed, so some suggestions moved. Check them, then click Schedule all again.", "info");
+    }
+    const lijst = (plVoorstellen.laatste || []).filter(v => gezien.has(v.id));
+    const gelukt = []; let fout = null;
+    for (const v of lijst){
+      const j = await stil("taak-plannen", {id: v.id, start: lokaalIso(v.start), minuten: v.minuten});
+      if (j.ok) gelukt.push(v.id); else { fout = j.melding; break; }
+    }
+    plAllesBezig = false;
+    await ververs();
+    const zet = `Scheduled ${meervoud(gelukt.length, "task")} in your calendar`;
+    const undo = {label: "Undo", doe: async () => {
+      let mis = 0; for (const id of gelukt){ const j = await stil("afspraak-weg", {id}); if (!j.ok) mis++; }
+      toast(mis ? `${mis} of ${gelukt.length} could not be taken out of your calendar; check Planning` : `Took ${gelukt.length === 1 ? "it" : "them"} out of your calendar again`, !!mis);
+      await ververs();
+    }};
+    if (fout) toast(gelukt.length ? `${zet}, then stopped: ${fout}` : fout, true, gelukt.length ? undo : undefined);
+    else if (gelukt.length) toast(zet, false, undo);
+    else toast("Nothing to schedule: your calendar changed. Look at the new suggestions.", "info");
+    return;
+  }
   if (t.dataset.pldag !== undefined){
     sluitPop();
     const stap = Number(t.dataset.pldag);

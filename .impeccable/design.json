@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T19:14:01+00:00",
+  "generatedAt": "2026-12-08T20:56:17+00:00",
   "title": "Design System: attaché",
   "extensions": {
     "colorMeta": {
@@ -525,7 +525,7 @@
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Word under each rail icon."
+        "purpose": "Word under each rail icon; at 600 the \"+n\" overflow chip in the week grid."
       }
     },
     "themes": {
@@ -559,6 +559,11 @@
         "name": "search-focus",
         "value": "0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)",
         "purpose": "Search field on focus."
+      },
+      {
+        "name": "selection-ring",
+        "value": "0 0 0 3px var(--sel)",
+        "purpose": "A ring, not a shadow: the first task card and the selected day in the day strip."
       }
     ],
     "motion": [
@@ -587,7 +592,7 @@
       {
         "name": "phone",
         "value": "max-width: 760px",
-        "purpose": "Bottom tab bar; open mail as full-screen sheet."
+        "purpose": "Bottom tab bar; open mail as full-screen sheet; Planning drops the week grid and the Week/Day control for the Day view."
       },
       {
         "name": "tablet",
@@ -607,9 +612,12 @@
       "dayColumn": "320px",
       "panelNarrow": "min(620px, 100vw)",
       "tabBar": "58px",
-      "todayColumn": "max-width 780px, padding 36px 48px 96px"
+      "todayColumn": "max-width 780px, padding 36px 48px 96px",
+      "planningColumns": "list 300-380px (week) or up to 430px (Day view), 18px gap, sticky week panel",
+      "weekGrid": "44px hour gutter, one equal column per working day, working hours plus one hour either side",
+      "planningPhone": "max-width 760px: no week grid, list first, then the Day view with the five-day strip"
     },
-    "scope": "Stage 1: Today, Mail and the open mail. Planning, Filing (Just filing, Handled, Older email) and Settings still carry the older look until Stages 2 and 3."
+    "scope": "Stage 1: Today, Mail and the open mail. Stage 2: Planning (week, Day view, task cards, placement). Filing (Just filing, Handled, Older email) and Settings still carry the older look until Stage 3."
   },
   "components": [
     {
@@ -691,22 +699,76 @@
       "description": "Dark pill stating what is about to happen, with Undo.",
       "html": "<div class=\"ds-toast\"><span>Sending in 6 seconds. To the sender only, no Cc.</span><button>Undo</button></div>",
       "css": ".ds-toast{display:flex;align-items:center;gap:10px;max-width:420px;padding:10px 12px 10px 14px;border-radius:10px;background:var(--t1,#1C1C1E);color:var(--s1,#FFFFFF);font:400 13px/1.45 -apple-system,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.12);animation:ds-up 200ms ease}.ds-toast button{margin-left:auto;padding:3px 10px;border-radius:7px;font:600 13px -apple-system,sans-serif;background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 35%,transparent);cursor:pointer}.ds-toast button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}@keyframes ds-up{from{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){.ds-toast{animation:none}}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Small, no ground or border, blue text: Other time and Schedule all.",
+      "html": "<button class=\"ds-btn-quiet\">Other time</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;padding:5px 10px;border-radius:7px;border:1px solid transparent;background:none;color:var(--accent,#0A63D1);font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;cursor:pointer;transition:background 140ms}.ds-btn-quiet:hover{background:var(--sel,#E3EDFC)}.ds-btn-quiet:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Task card",
+      "kind": "card",
+      "refersTo": "task-card",
+      "description": "Title, one line of facts, one suggestion row; Details holds the rest. The first card carries the selection ring.",
+      "html": "<div class=\"ds-kaart ds-eerst\"><div class=\"ds-r\"><button class=\"ds-rondje\" aria-label=\"Tick off\"></button><span class=\"ds-titel\">Prepare the agenda for Thursday's review</span></div><div class=\"ds-feiten\"><span><i class=\"ds-stip\"></i>Project</span><span>30 min</span><span>due Fri 11 Dec</span><a href=\"#\">From email ›</a></div><div class=\"ds-voorstel\"><span class=\"ds-wat\">Suggested <b>Tomorrow 09:00–09:30</b></span><span class=\"ds-waarom\">before Friday's deadline</span><span class=\"ds-knoppen\"><button class=\"ds-q\">Other time</button><button class=\"ds-s\">Schedule</button></span></div></div>",
+      "css": ".ds-kaart{max-width:380px;background:var(--s1,#FFF);border:1px solid var(--line,#E5E5EA);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E)}.ds-eerst{border-color:color-mix(in srgb,var(--accent,#0A63D1) 40%,var(--line,#E5E5EA));box-shadow:0 0 0 3px var(--sel,#E3EDFC)}.ds-r{display:flex;gap:8px;align-items:flex-start}.ds-rondje{width:20px;height:20px;border-radius:50%;border:2px solid var(--line,#E5E5EA);background:none;flex:none;margin-top:1px;cursor:pointer}.ds-rondje:hover{border-color:var(--l-do,#1D7542)}.ds-titel{font-weight:600}.ds-feiten{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:12px;color:var(--t2,#5B5B63);padding-left:28px}.ds-feiten a{color:var(--accent,#0A63D1);text-decoration:none}.ds-stip{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;background:#3B6FC9}.ds-voorstel{margin-left:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:color-mix(in srgb,var(--fill,#0A6CDB) 5%,var(--s1,#FFF));border-radius:7px;padding:6px 8px;font-size:12px}.ds-wat{grid-column:1/-1}.ds-wat b{font-weight:600}.ds-waarom{color:var(--t3,#6E6E76)}.ds-knoppen{display:flex;gap:2px}.ds-q,.ds-s{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--accent,#0A63D1)}.ds-q{background:none;border:1px solid transparent}.ds-q:hover{background:var(--sel,#E3EDFC)}.ds-s{background:var(--s1,#FFF);border:1px solid rgba(0,0,0,.15);box-shadow:0 1px 1px rgba(0,0,0,.04)}.ds-s:hover{background:var(--hover,#F6F6F8)}.ds-q:focus-visible,.ds-s:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Week grid with suggestion",
+      "kind": "custom",
+      "refersTo": "suggestion-block",
+      "description": "Day headers with free time and deadlines, today washed blue, grey events, a dashed suggestion and a +n chip for a third overlap.",
+      "html": "<div class=\"ds-wk\"><div class=\"ds-dk\"><span class=\"ds-d\">Tue</span><span class=\"ds-n\">8</span><span class=\"ds-v\">2 h free</span><span class=\"ds-dl\">&nbsp;</span></div><div class=\"ds-dk ds-vd\"><span class=\"ds-d\">Wed</span><span class=\"ds-n\"><em>9</em></span><span class=\"ds-v\">30 min free</span><span class=\"ds-dl\">1 deadline</span></div><div class=\"ds-kol\"><div class=\"ds-ev\" style=\"top:8px;height:40px;right:50%\">Meeting</div><div class=\"ds-ev\" style=\"top:8px;height:52px;left:50%\">Call</div><div class=\"ds-meer\" style=\"top:8px\">+1</div><button class=\"ds-vs\" style=\"top:70px;height:44px\"><b>Write the report</b><span>suggested</span></button></div><div class=\"ds-kol ds-vk\"><div class=\"ds-ev\" style=\"top:30px;height:36px\">Lecture</div></div></div>",
+      "css": ".ds-wk{display:grid;grid-template-columns:repeat(2,160px);font:400 12px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E)}.ds-dk{display:flex;flex-direction:column;gap:1px;padding:6px 8px 8px;border-left:1px solid var(--line,#E5E5EA);border-bottom:1px solid var(--line,#E5E5EA)}.ds-vd{background:var(--sel,#E3EDFC)}.ds-d{color:var(--t3,#6E6E76)}.ds-n{font-size:17px;font-weight:650;line-height:24px;font-variant-numeric:tabular-nums}.ds-n em{font-style:normal;background:var(--fill,#0A6CDB);color:#fff;border-radius:6px;padding:0 5px}.ds-v{color:var(--t2,#5B5B63)}.ds-dl{font-weight:600;color:var(--warn,#C4372B)}.ds-kol{position:relative;height:130px;border-left:1px solid var(--line,#E5E5EA)}.ds-vk{background:color-mix(in srgb,var(--fill,#0A6CDB) 6%,transparent)}.ds-ev{position:absolute;left:3px;right:3px;background:var(--s2,#EEEFF2);border-radius:6px;padding:1px 5px;line-height:15px;overflow:hidden}.ds-meer{position:absolute;right:0;transform:translateY(2px);font-size:11px;font-weight:600;color:var(--t2,#5B5B63);background:var(--s1,#FFF);border:1px solid var(--line,#E5E5EA);border-radius:5px;padding:0 4px;line-height:15px}.ds-vs{position:absolute;left:3px;right:3px;display:flex;flex-direction:column;text-align:left;padding:3px 6px;border-radius:6px;font:inherit;background:color-mix(in srgb,var(--fill,#0A6CDB) 6%,var(--s1,#FFF));color:var(--accent,#0A63D1);border:1.5px dashed var(--accent,#0A63D1);cursor:pointer;transition:background 140ms}.ds-vs b{font-weight:600}.ds-vs span{opacity:.85}.ds-vs:hover{background:var(--sel,#E3EDFC)}.ds-vs:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Week / Day control",
+      "kind": "nav",
+      "refersTo": "segmented-control",
+      "description": "Segmented control at the right of the Planning header; hidden on the phone.",
+      "html": "<span class=\"ds-seg\" role=\"group\" aria-label=\"View\"><button class=\"ds-on\" aria-pressed=\"true\">Week</button><button aria-pressed=\"false\">Day</button></span>",
+      "css": ".ds-seg{display:inline-flex;background:var(--s2,#EEEFF2);border-radius:8px;padding:2px;gap:2px}.ds-seg button{border:0;background:none;font:400 12px/18px -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:3px 10px;border-radius:6px;color:var(--t2,#5B5B63);cursor:pointer}.ds-seg button:hover{color:var(--t1,#1C1C1E)}.ds-seg button.ds-on{background:var(--s1,#FFF);color:var(--t1,#1C1C1E);box-shadow:0 1px 2px rgba(0,0,0,.12)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Five-day strip",
+      "kind": "nav",
+      "refersTo": "day-strip-day",
+      "description": "Working days above the Day view; selected day ringed, today in blue, a red dot for deadlines.",
+      "html": "<div class=\"ds-strook\"><button><span>Mon</span><b>7</b><i></i></button><button class=\"ds-on ds-vd\"><span>Tue</span><b>8</b></button><button><span>Wed</span><b>9</b></button><button><span>Thu</span><b>10</b><i></i></button><button><span>Fri</span><b>11</b></button></div>",
+      "css": ".ds-strook{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:520px}.ds-strook button{position:relative;display:flex;align-items:baseline;gap:6px;padding:5px 8px;border:1px solid var(--line,#E5E5EA);border-radius:8px;background:var(--s1,#FFF);color:var(--t1,#1C1C1E);font:inherit;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;cursor:pointer;transition:background 140ms}.ds-strook button:hover{background:var(--hover,#F6F6F8)}.ds-strook span{font-size:12px;color:var(--t3,#6E6E76)}.ds-strook b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}.ds-strook .ds-on{border-color:var(--accent,#0A63D1);box-shadow:0 0 0 3px var(--sel,#E3EDFC)}.ds-strook .ds-vd b{color:var(--accent,#0A63D1)}.ds-strook i{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--warn,#C4372B)}.ds-strook button:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Placement bar",
+      "kind": "custom",
+      "refersTo": "placement-bar",
+      "description": "While placing a block: task, time, overlap warning, date/time/length fields, Cancel and the one filled Schedule.",
+      "html": "<div class=\"ds-pb\"><span class=\"ds-pt\"><b>Write the report</b> · 13:00–14:00 · 1 hr · <em>overlaps with Call</em></span><span class=\"ds-pv\"><input type=\"date\" value=\"2026-12-09\" aria-label=\"Date\"><input type=\"time\" step=\"900\" value=\"13:00\" aria-label=\"Start time\"></span><button class=\"ds-c\">Cancel</button><button class=\"ds-p\">Schedule</button></div>",
+      "css": ".ds-pb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:10px;background:var(--sel,#E3EDFC);font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E);max-width:620px}.ds-pt{flex:1 1 100%}.ds-pt em{font-style:normal;color:var(--warn,#C4372B)}.ds-pv{display:flex;gap:6px;margin-right:auto}.ds-pv input{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line2,#C7C7CE);border-radius:7px;background:var(--s1,#FFF);color:inherit}.ds-c,.ds-p{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer}.ds-c{background:var(--s1,#FFF);color:var(--t1,#1C1C1E);border:1px solid rgba(0,0,0,.15)}.ds-c:hover{background:var(--hover,#F6F6F8)}.ds-p{background:var(--fill,#0A6CDB);color:var(--on,#FFF);border:1px solid var(--fill-b,#0A63D1)}.ds-p:hover{background:color-mix(in srgb,var(--fill,#0A6CDB) 88%,#000)}.ds-c:focus-visible,.ds-p:focus-visible,.ds-pv input:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "The Quiet Attaché",
-    "overview": "attaché looks like a well-made Mac app and nothing more. White working surfaces, a light grey rail and top bar, near-black text, one system blue for selection and for the single primary button. The craft bar is Things 3: exact alignment, hairline dividers, generous but not airy spacing, and no decoration that does not carry meaning. The app holds real mail, so the interface stays out of the way and lets the content and the next step be read at a glance.\n\nColour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or \"now\". Brass appears in one place: the accent of the é in the logo.\n\nThe system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covers Today, Mail and the open mail. **Planning, Filing (Just filing, Handled, Older email) and Settings still carry the older look** and will be restyled in Stages 2 and 3; they pick up the theme's colours and buttons through shared tokens but their layouts and type are not yet part of this system.",
+    "overview": "attaché looks like a well-made Mac app and nothing more. White working surfaces, a light grey rail and top bar, near-black text, one system blue for selection and for the single primary button. The craft bar is Things 3: exact alignment, hairline dividers, generous but not airy spacing, and no decoration that does not carry meaning. The app holds real mail, so the interface stays out of the way and lets the content and the next step be read at a glance.\n\nColour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or \"now\". Brass appears in one place: the accent of the é in the logo.\n\nPlanning carries the same restraint into time. attaché suggests one slot per task and draws it as a dashed blue block in the working week; it stays a suggestion until you click Schedule. Events from your calendar sit in the week as plain grey blocks, so the only colour in the grid is your own work.\n\nThe system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covered Today, Mail and the open mail; Stage 2 covered Planning (week, Day view, task cards and placement). **Filing (Just filing, Handled, Older email) and Settings still carry the older look** and will be restyled in Stage 3; they pick up the theme's colours and buttons through shared tokens but their layouts and type are not yet part of this system.",
     "keyCharacteristics": [
       "System font stack and a real five-step scale (12, 13, 15, 17, 22).",
       "Flat, white working surfaces separated by hairlines; shadows only on things that float.",
       "One blue primary per screen; every other button is white with a fine border.",
       "A tinted, colour-coded tag for what each mail asks of you, identical everywhere it appears.",
-      "Red for problems and \"now\" only, never a label hue."
+      "Red for problems and \"now\" only, never a label hue.",
+      "Suggested times are dashed System Blue outlines; nothing enters the calendar without a click."
     ],
     "rules": [
       {
         "name": "The One Question Colour Rule",
-        "body": "Hue on a mail means one thing: what the mail asks of you. Project, priority and status never borrow a label hue; projects are shown as plain secondary text.",
+        "body": "Hue on a mail means one thing: what the mail asks of you. Project, priority and status never borrow a label hue; projects are shown as plain secondary text. The one exception is the Planning task card, where an 8px project dot in the project's own colour sits before the project name (which stays secondary text). The dot never grows into a tag, a block fill or a stripe.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grey Calendar Rule",
+        "body": "In the week grid, events from your calendar are Sunk Grey with ink text and no border, whatever their kind. Colour in the week belongs to your own work: blue dashed suggestions, dashed task blocks, red for now and deadlines.",
         "section": "colors"
       },
       {
@@ -726,7 +788,7 @@
       },
       {
         "name": "The Five Steps Rule",
-        "body": "New Stage-1 type uses only 12, 13, 15, 17 and 22px. Weight carries hierarchy within a step (400, 600, 650, 700); never introduce an in-between size to fix emphasis.",
+        "body": "New type uses only 12, 13, 15, 17 and 22px, with 11px kept for rail captions and the \"+n\" chip. Weight carries hierarchy within a step (400, 600, 650, 700); never introduce an in-between size to fix emphasis.",
         "section": "typography"
       },
       {
@@ -736,32 +798,68 @@
       },
       {
         "name": "The Only Floaters Cast Shadows Rule",
-        "body": "A shadow means the element floats above the page and will go away. Lists, rows, the open mail, Today blocks and notes never carry one.",
+        "body": "A shadow means the element floats above the page and will go away. Lists, rows, the open mail, Today blocks, task cards, the week panel and notes never carry one.",
         "section": "elevation"
       },
       {
         "name": "The No Side Stripe Rule",
         "body": "Notes, toasts, rows and blocks are marked by a tint, never by a coloured stripe down one side.",
         "section": "shapes"
+      },
+      {
+        "name": "The Working Hours Rule",
+        "body": "Suggestions only use your working days and hours (09:00 to 17:00 by default), from today to the end of next week, in 15-minute steps; today starts from a few minutes after now. All-day events and events marked free do not block time. A day whose calendar cannot be read is skipped, and the list says which.",
+        "section": "components"
+      },
+      {
+        "name": "The Most Urgent First Rule",
+        "body": "Tasks are suggested in order of deadline, then High priority. Each suggestion claims its slot before the next task is placed, so suggestions never overlap each other. The first card is the most urgent.",
+        "section": "components"
+      },
+      {
+        "name": "The Morning Before The Deadline Rule",
+        "body": "A task of 90 minutes or more is first offered a free morning (before 12:00), but only on days up to its deadline; if no morning fits in time, it takes the first free time that does. Every suggestion states its reason in a few words; a slot after the deadline says so in red.",
+        "section": "components"
+      },
+      {
+        "name": "The One Click Rule",
+        "body": "Nothing goes into the calendar without a click on Schedule. Other time and a click on a suggestion block only open the placement bar.",
+        "section": "components"
+      },
+      {
+        "name": "The Schedule What You See Rule",
+        "body": "Schedule all appears when more than one suggestion qualifies, and books only the suggestions in the visible week that land before their deadline. It reads the calendar again first; if any of those suggestions moved, it books nothing and asks you to look again. It books one at a time, stops at the first failure and says how far it got, and one Undo takes them all out again.",
+        "section": "components"
       }
     ],
     "dos": [
-      "**Do** give every mail exactly one label tag, and show the same word and colour on Today, in the list group header and on the open mail.",
-      "**Do** keep one filled blue button per screen; make every other button white with a 1px border at 15% black.",
-      "**Do** use only the 12, 13, 15, 17 and 22px steps in new Stage-1 work, with tabular figures for every count and time.",
-      "**Do** separate content with 1px hairlines and canvas-grey tone; reserve the popover shadow for things that float.",
-      "**Do** mark notes and states with a pale tint of the relevant label hue (violet for a decision, green for looks answered), not a border.",
-      "**Do** design every new surface in both Light and Dark, using the role tokens rather than literal values.",
-      "**Do** switch off all animation under reduced motion."
+      "Do give every mail exactly one label tag, and show the same word and colour on Today, in the list group header and on the open mail.",
+      "Do keep one filled blue button per screen; make every other button white with a 1px border at 15% black.",
+      "Do use only the 12, 13, 15, 17 and 22px steps in new work, with tabular figures for every count and time.",
+      "Do separate content with 1px hairlines and canvas-grey tone; reserve the popover shadow for things that float.",
+      "Do mark notes and states with a pale tint of the relevant label hue (violet for a decision, green for looks answered), not a border.",
+      "Do design every new surface in both Light and Dark, using the role tokens rather than literal values.",
+      "Do switch off all animation under reduced motion.",
+      "Do keep a task card to its title, one line of facts and one suggestion row; put steps, the email and the actions behind Details or From email.",
+      "Do draw a suggested time as a dashed System Blue block with a reason in words, and book it only when the user clicks Schedule.",
+      "Do show calendar events in the week grid as plain Sunk Grey blocks, at most two side by side, with the rest gathered in a \"+n\" chip.",
+      "Do mark today in the week with Selection Wash in the header, the date on a blue square and a faint blue column, and shade time already past with 5% ink.",
+      "Do make Schedule on a card the small accent variant, so that the placement bar's Schedule stays the only filled button while you place a block.",
+      "Do let Schedule all book only what is visible in the week, check the calendar again first, and stop if anything moved."
     ],
     "donts": [
-      "**Don't** use red, or anything close to it, as a label hue; red is for problems, priority and \"now\" only.",
-      "**Don't** colour projects; show them as plain secondary text.",
-      "**Don't** put brass anywhere except the é of the logo.",
-      "**Don't** add coloured side stripes to rows, notes or toasts.",
-      "**Don't** cast shadows on lists, rows, the open mail or Today blocks.",
-      "**Don't** add a second filled button next to the primary; demote the old one when Send takes over.",
-      "**Don't** treat Planning, Filing or Settings as references for this system until Stages 2 and 3 restyle them."
+      "Don't use red, or anything close to it, as a label hue; red is for problems, priority and \"now\" only.",
+      "Don't colour projects; show them as plain secondary text. The only exception is the 8px project dot on a Planning task card.",
+      "Don't put brass anywhere except the é of the logo.",
+      "Don't add coloured side stripes to rows, notes or toasts.",
+      "Don't cast shadows on lists, rows, the open mail, Today blocks, task cards or the week panel.",
+      "Don't add a second filled button next to the primary; demote the old one when Send takes over.",
+      "Don't tint calendar events in the week grid by kind or calendar; the grid's colour belongs to your own work.",
+      "Don't suggest times outside working hours, or offer a long task a morning after its deadline.",
+      "Don't book anything from a suggestion, an Other time click or a dragged block without a Schedule click.",
+      "Don't show the week grid on the phone; Planning there is the list followed by the Day view and its five-day strip.",
+      "Don't copy the 12px task-card or 14px week-panel corners into new components; they are leftovers outside the scale.",
+      "Don't treat Filing or Settings as references for this system until Stage 3 restyles them."
     ]
   }
 }

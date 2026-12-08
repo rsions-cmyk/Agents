@@ -163,6 +163,44 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.row}"
     padding: "9px 12px"
+  button-quiet:
+    textColor: "{colors.accent}"
+    rounded: "{rounded.control}"
+  button-quiet-hover:
+    backgroundColor: "{colors.selection}"
+  task-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "10px 12px"
+  suggestion-block:
+    textColor: "{colors.accent}"
+    typography: "{typography.label}"
+    padding: "3px 6px"
+  week-event:
+    backgroundColor: "{colors.surface-sunk}"
+    textColor: "{colors.ink}"
+    padding: "1px 5px"
+  overflow-chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.tag}"
+    typography: "{typography.caption}"
+    padding: "0 4px"
+  segmented-control:
+    backgroundColor: "{colors.surface-sunk}"
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.row}"
+    padding: "2px"
+  day-strip-day:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.row}"
+    padding: "5px 8px"
+  placement-bar:
+    backgroundColor: "{colors.selection}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.popover}"
+    padding: "8px 12px"
 ---
 
 # Design System: attaché
@@ -175,7 +213,9 @@ attaché looks like a well-made Mac app and nothing more. White working surfaces
 
 Colour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or "now". Brass appears in one place: the accent of the é in the logo.
 
-The system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covers Today, Mail and the open mail. **Planning, Filing (Just filing, Handled, Older email) and Settings still carry the older look** and will be restyled in Stages 2 and 3; they pick up the theme's colours and buttons through shared tokens but their layouts and type are not yet part of this system.
+Planning carries the same restraint into time. attaché suggests one slot per task and draws it as a dashed blue block in the working week; it stays a suggestion until you click Schedule. Events from your calendar sit in the week as plain grey blocks, so the only colour in the grid is your own work.
+
+The system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covered Today, Mail and the open mail; Stage 2 covered Planning (week, Day view, task cards and placement). **Filing (Just filing, Handled, Older email) and Settings still carry the older look** and will be restyled in Stage 3; they pick up the theme's colours and buttons through shared tokens but their layouts and type are not yet part of this system.
 
 **Key Characteristics:**
 - System font stack and a real five-step scale (12, 13, 15, 17, 22).
@@ -183,15 +223,16 @@ The system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the 
 - One blue primary per screen; every other button is white with a fine border.
 - A tinted, colour-coded tag for what each mail asks of you, identical everywhere it appears.
 - Red for problems and "now" only, never a label hue.
+- Suggested times are dashed System Blue outlines; nothing enters the calendar without a click.
 
 ## Colors
 
 A neutral Mac palette of whites and cool greys, one system blue, a reserved red, and six muted label hues each paired with its own pale tint.
 
 ### Primary
-- **System Blue** (accent): selection markers, the active rail icon, links, checkbox fill, focus rings, the search field's focus border, the progress bar.
-- **Primary Fill Blue** (fill, with on-fill text): the background of the one primary button per screen (Start with mail, Draft with Claude, Send when confirming). Hover darkens it by mixing 12% black.
-- **Selection Wash** (selection, with selection-ink): the background of the selected list row and of highlighted search results.
+- **System Blue** (accent): selection markers, the active rail icon, links, checkbox fill, focus rings, the search field's focus border, the progress bar. In Planning: the dashed outline and text of suggestion blocks, the quiet buttons (Other time, Schedule all), the border of the first and the chosen task card, and the selected day in the day strip.
+- **Primary Fill Blue** (fill, with on-fill text): the background of the one primary button per screen (Start with mail, Draft with Claude, Send when confirming, Schedule in the placement bar). Hover darkens it by mixing 12% black. In Planning it also fills the rounded square behind today's date, and at 5 to 6% over the surface it tints the suggestion row on a card, the suggestion blocks and today's column in the week.
+- **Selection Wash** (selection, with selection-ink): the background of the selected list row and of highlighted search results. In Planning: today's day header, the placement bar, the chosen task card, the 3px ring around the first card and the selected strip day, and the hover on suggestion blocks and quiet buttons.
 
 ### Secondary: the label hues
 Each label is a darker hue on its own pale tint of the same hue. The pairs are fixed; never mix a hue with another label's tint.
@@ -203,13 +244,13 @@ Each label is a darker hue on its own pale tint of the same hue. The pairs are f
 - **Handled Teal** (label-handled on label-handled-tint): Probably handled.
 
 ### Tertiary
-- **Warning Red** (warn, warn-tint): errors, High priority and overdue chips, the unread dot on a rail item, the "now" line and outline in the calendar, the error toast.
+- **Warning Red** (warn, warn-tint): errors, High priority and overdue chips, the unread dot on a rail item, the "now" line and outline in the calendar, the error toast. In Planning: the deadline count in a day header (600), the 6px deadline dot on a strip day, an overdue due date on a card, the reason line of a suggestion that lands after its deadline, an overlap warning in the placement bar, and the notice that a day's calendar could not be read.
 - **Brass** (brass): only the accent of the é in the logo mark. Dark mode lifts it to #D4A853.
 
 ### Neutral
 - **Canvas Grey** (canvas): the rail and the top bar.
 - **White Surface** (surface): the list, the open mail, Today, popovers, input fields.
-- **Sunk Grey** (surface-sunk): the search field at rest, segmented controls, neutral chips, avatar circles.
+- **Sunk Grey** (surface-sunk): the search field at rest, segmented controls, neutral chips, avatar circles. In Planning: every calendar event in the week grid, the all-day item in a day header, and the end-of-day note.
 - **Hover Grey** (hover): row and button hover.
 - **Hairline** (hairline) and **Strong Hairline** (hairline-strong): dividers and borders; the strong one for input borders, popover borders and scrollbars.
 - **Ink** (ink), **Secondary Ink** (ink-secondary), **Tertiary Ink** (ink-tertiary): text in three steps. Secondary for metadata and counts; tertiary for dates, addresses and explanatory text in group headers.
@@ -217,7 +258,9 @@ Each label is a darker hue on its own pale tint of the same hue. The pairs are f
 Dark mode inverts every role rather than every value: canvas #1E1E21, surface #262629, sunk #323236, ink #F2F2F5, accent #4C9BFF, fill #2F7BE5, warn #FF6B5E, and each label hue becomes a light tone on a deep tint of the same hue. The full dark set is in the sidecar.
 
 ### Named Rules
-**The One Question Colour Rule.** Hue on a mail means one thing: what the mail asks of you. Project, priority and status never borrow a label hue; projects are shown as plain secondary text.
+**The One Question Colour Rule.** Hue on a mail means one thing: what the mail asks of you. Project, priority and status never borrow a label hue; projects are shown as plain secondary text. The one exception is the Planning task card, where an 8px project dot in the project's own colour sits before the project name (which stays secondary text). The dot never grows into a tag, a block fill or a stripe.
+
+**The Grey Calendar Rule.** In the week grid, events from your calendar are Sunk Grey with ink text and no border, whatever their kind. Colour in the week belongs to your own work: blue dashed suggestions, dashed task blocks, red for now and deadlines.
 
 **The Red Is Not A Label Rule.** Warning red is never a label hue, and no label hue is a red. Red appears only for a problem, a priority or "now".
 
@@ -240,10 +283,12 @@ Dark mode inverts every role rather than every value: canvas #1E1E21, surface #2
 - **Body lead** (400, 15px, 1.5, max 70ch): the one-line summary of what the sender wants, at the top of the open mail.
 - **Body** (400, 13px, 1.45): list rows, Today rows, buttons, metadata lines, notes, the folded sections of the open mail.
 - **Label** (600, 12px): label tags, group counts, recipient line, explanatory text in group headers (400, tertiary ink).
-- **Caption** (500, 11px): the word under each rail icon; 600 and ink when the place is active.
+- **Caption** (500, 11px): the word under each rail icon; 600 and ink when the place is active. At 600 it also sets the "+n" overflow chip in the week grid.
+
+In Planning the same steps do the work: the week range and the Day view date at 15px; the date number in a day header at 17px 650 with tabular figures; weekday names, free time, deadline counts, the facts line on a card, the suggestion row, events and suggestion blocks at 12px; task titles at 13px 600.
 
 ### Named Rules
-**The Five Steps Rule.** New Stage-1 type uses only 12, 13, 15, 17 and 22px. Weight carries hierarchy within a step (400, 600, 650, 700); never introduce an in-between size to fix emphasis.
+**The Five Steps Rule.** New type uses only 12, 13, 15, 17 and 22px, with 11px kept for rail captions and the "+n" chip. Weight carries hierarchy within a step (400, 600, 650, 700); never introduce an in-between size to fix emphasis.
 
 **The Tabular Count Rule.** Every count and time (rail counts, group counts, Today times) uses tabular figures so columns of numbers do not wobble.
 
@@ -265,6 +310,10 @@ Dark mode inverts every role rather than every value: canvas #1E1E21, surface #2
 
 **The open mail** reads top to bottom: subject; sender line with the label tag, name, address and date; project and priority chips; the one-line summary; the decision note if one is needed; the draft header and draft area; folded sections (thread, background, Ask Claude) separated by hairlines; and a fixed footer with More on the left and Done, Reply in Mail and Send on the right. The recipients line appears above the footer when Send is confirming.
 
+**Planning (desktop, wider than 760px)** is two columns 18px apart. On the left, To schedule: a header with the count, the total time and Schedule all, then the task cards 8px apart, then folded Scheduled and Later sections. On the right, a sticky panel with the week. In the week the list column is 300 to 380px; in the Day view up to 430px. The week panel has a header row (previous, the date range, next, This week when you are elsewhere, a hint on the right, the Week/Day control), then five day headers, then the grid. The grid has a 44px hour gutter on the left and one equal column per working day, divided by hairlines; hour labels show only in the gutter. It spans your working hours plus an hour either side (08:00 to 18:00 for a 09:00 to 17:00 day) and widens to include a block you are placing. The vertical scale fits the window height. The Day view swaps the grid for a single day's timeline under the five-day strip.
+
+**Planning on the phone (760px and narrower)** has no week grid and no Week/Day control: one column, the list first, then the Day view with the five-day strip.
+
 **Spacing rhythm:** 4, 8, 12, 16 and 20px, with 6px and 14px used inside compact components.
 
 ## Elevation & Depth
@@ -275,13 +324,18 @@ Flat by default. Depth comes from tone (canvas grey around white surfaces) and h
 - **Popover** (`0 1px 2px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.12)`; dark: `0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45)`): menus, the search results, pickers, sheets in an overlay, the floating day panel, a dragged calendar block, toasts.
 - **Control** (`0 1px 1px rgba(0,0,0,.04)`): white buttons and the Get mail button.
 - **Segment thumb** (`0 1px 2px rgba(0,0,0,.12)`): the selected half of a segmented control.
+- **Selection ring** (`0 0 0 3px` in Selection Wash): not a shadow but a ring; marks the first task card in To schedule and the selected day in the day strip. The chosen card while placing uses a 1px System Blue ring instead.
+
+Planning is flat like the rest: the week panel, task cards, events and suggestion blocks cast no shadow. Only a dragged block floats, with the popover shadow.
 
 ### Named Rules
-**The Only Floaters Cast Shadows Rule.** A shadow means the element floats above the page and will go away. Lists, rows, the open mail, Today blocks and notes never carry one.
+**The Only Floaters Cast Shadows Rule.** A shadow means the element floats above the page and will go away. Lists, rows, the open mail, Today blocks, task cards, the week panel and notes never carry one.
 
 ## Shapes
 
-Gently rounded and small. Tags and chips use 5px corners, buttons 7px, list rows, notes, the search field and the start buttons 8px, Today's group buttons 9px, popovers, menus and rail cells 10px. Avatars and the unread dot are circles. Borders are 1px hairlines; the dashed border is reserved for two states: Send while it waits for a draft, and tentative or task blocks in the calendar. Checkboxes are 16px squares with 4px corners and a 1.5px border.
+Gently rounded and small. Tags and chips use 5px corners, buttons 7px, list rows, notes, the search field and the start buttons 8px, Today's group buttons 9px, popovers, menus and rail cells 10px. Avatars and the unread dot are circles. Borders are 1px hairlines; the dashed border is reserved for two states: Send while it waits for a draft, and tentative or task blocks in the calendar. In Planning that means a 1.5px System Blue dash for a suggestion, a 1px strong-hairline dash for a scheduled task and a 1px tertiary dash for a tentative event. Checkboxes are 16px squares with 4px corners and a 1.5px border.
+
+In Planning: the suggestion row inside a card has 7px corners; day-strip buttons, the segmented track and the end-of-day note 8px; the selected segment 6px, as does the square behind today's date; the placement bar 10px; the "+n" chip 5px. The tick-off control is a 20px circle with a 2px border. Task cards (12px) and the week panel (14px) still use radii from the older stylesheet. They are outside the scale, and new work should not copy them.
 
 ### Named Rules
 **The No Side Stripe Rule.** Notes, toasts, rows and blocks are marked by a tint, never by a coloured stripe down one side.
@@ -293,7 +347,8 @@ Native and restrained: white with a fine border, one blue.
 - **Shape:** gently rounded (7px); the Today start buttons 8px and 32 to 36px high.
 - **Primary:** Primary Fill Blue with white text, 600 weight. Hover mixes in 12% black. Used for one action per screen.
 - **Default:** white, 1px border at 15% black, ink text, the faint control shadow. Hover turns the ground to Hover Grey.
-- **Small accent variant:** a small white button with blue text, used where a small confirming action would otherwise be a second filled button.
+- **Small accent variant:** a small white button with blue text, used where a small confirming action would otherwise be a second filled button. Schedule on a task card is this variant; only the placement bar's Schedule is filled.
+- **Quiet:** small, no ground and no border, System Blue text; hover lays Selection Wash. Used for the lesser of two actions in a tight row (Other time) and for Schedule all in the To schedule header.
 - **Send:** a default button with a dashed border and secondary ink while there is no draft. First click turns it blue, names the recipient ("Send to … · sender only"), shows the recipients line above the footer, and demotes the other primary. The second click starts a send with a six-second undo.
 - **Disabled:** 50% opacity.
 - **Focus:** a 2px System Blue outline, 2px offset, on every focusable element.
@@ -329,7 +384,52 @@ Small and quiet.
 ### Navigation
 - **Rail item:** icon over an 11px caption, count beside the icon in secondary ink. Hover lays 6% ink over the cell; active lays 9% ink, turns the icon System Blue and the caption ink at 600. A red dot marks a place with something new.
 - **Phone:** the same items as a bottom tab bar.
-- **Segmented control** (Open · Handled): Sunk Grey track, 2px inset, the selected half white with the segment-thumb shadow.
+- **Segmented control** (Open · Handled; Week · Day in Planning): Sunk Grey track, 2px inset, the selected half white with the segment-thumb shadow. Week · Day sits at the right end of the Planning header, 12px text in secondary ink, ink when selected; it is hidden on the phone, where Planning is always the Day view.
+
+### Task card (Planning)
+One task, readable at a glance, with one suggested time.
+- **Shape:** White Surface, 1px hairline border, 10px 12px padding, 5px between lines.
+- **Title line:** the 20px tick-off circle, then the title in 13px 600, wrapping freely.
+- **Facts line:** one line of 12px secondary ink, indented 28px to the title: the project dot (8px) and project name, the length, "due" and the date (Warning Red at 600 when overdue), then "From email ›" or "Details ›" as a link. Nothing else goes on this line.
+- **Suggestion row:** indented 28px, a 7px-rounded tint of Primary Fill Blue at 5%, 6px 8px padding, 12px text. "Suggested" then the day and time in 600; below it the reason in tertiary ink (Warning Red when the slot falls after the deadline); Other time (quiet) and Schedule (small accent) on the right. When nothing fits, the row says so and offers Pick a time.
+- **Details:** opens below the suggestion row: steps, the email the task came from, and the actions (Deadline in calendar, Reschedule and Remove from calendar for scheduled tasks, Move to Later for open ones).
+- **First card:** the most urgent task carries a border at 40% System Blue and the 3px Selection ring.
+- **Chosen card:** while you place it, a System Blue border, Selection Wash ground and a 1px blue ring.
+
+### Suggestion block (Planning)
+The suggested time, drawn in the week where it would go.
+- **Style:** a 1.5px dashed System Blue border, a ground of Primary Fill Blue at 6% over the surface, System Blue text at 12px: the title in 600, then "suggested" at 85% opacity when the block is 45 minutes or longer. A block shorter than about 30px tall shows the title alone on one truncated line.
+- **Behaviour:** clicking it opens the placement bar on that slot. It never books anything itself. Hover lays Selection Wash.
+
+### Week grid (Planning)
+- **Day headers:** a column of weekday (12px tertiary), date (17px 650, tabular), free time in working hours (12px secondary: "4 h free", "fully booked", "no time left today"), deadline count (12px 600 Warning Red) and the first all-day item as a Sunk Grey 5px-rounded pill with "+n" if there are more. Empty lines keep their height so the headers align. Each header is a button that opens that day in the Day view; hover lays 4% ink.
+- **Today:** the header takes Selection Wash, the date sits white in a 6px-rounded square of Primary Fill Blue, and the column below takes Primary Fill Blue at 6%.
+- **Elapsed time:** days and hours already past are shaded with 5% ink, and past day headers drop to tertiary ink.
+- **Events:** Sunk Grey, no border, ink text at 12px on 15px lines with a small kind icon; resize handles appear only on hover or focus. Scheduled tasks are White Surface with a 1px dashed strong hairline.
+- **Overlaps:** at most two overlapping events sit side by side in a column; the rest are hidden behind a "+n" chip at the top right of the group (11px 600 secondary ink, White Surface, hairline border, 5px corners) whose tooltip names them.
+- **Now:** the red now line, as in the rest of the calendar.
+
+### Five-day strip (Planning, Day view)
+The working days as equal buttons, 6px apart, above the day's timeline: White Surface, 1px hairline, 8px corners, the weekday in 12px tertiary and the date in 15px 650 tabular figures. The selected day takes a System Blue border and the 3px Selection ring; today's date is System Blue; a day with a deadline carries a 6px red dot in its top right corner.
+
+### Placement bar (Planning)
+Appears above the grid while a block is being placed. Selection Wash ground, 10px corners, 8px 12px padding. A calendar icon, the task title in bold, the time and length, and in Warning Red the names of any events it overlaps. Then a date field, a start time in 15-minute steps and a length picker (7px corners, strong hairline borders), Cancel, and Schedule as the screen's one filled button. Arrow keys move the block by 15 minutes or a day, Shift with arrows changes its length, Return schedules and Esc cancels.
+
+### End-of-day note (Planning)
+From 15:00, while you are looking at the current week, a Sunk Grey note with 8px corners and a clock icon heads the list: a bold "End of the day." and how many tasks still have no time.
+
+### Planning behaviour
+These rules shape what the components show; any new scheduling surface follows them.
+
+**The Working Hours Rule.** Suggestions only use your working days and hours (09:00 to 17:00 by default), from today to the end of next week, in 15-minute steps; today starts from a few minutes after now. All-day events and events marked free do not block time. A day whose calendar cannot be read is skipped, and the list says which.
+
+**The Most Urgent First Rule.** Tasks are suggested in order of deadline, then High priority. Each suggestion claims its slot before the next task is placed, so suggestions never overlap each other. The first card is the most urgent.
+
+**The Morning Before The Deadline Rule.** A task of 90 minutes or more is first offered a free morning (before 12:00), but only on days up to its deadline; if no morning fits in time, it takes the first free time that does. Every suggestion states its reason in a few words; a slot after the deadline says so in red.
+
+**The One Click Rule.** Nothing goes into the calendar without a click on Schedule. Other time and a click on a suggestion block only open the placement bar.
+
+**The Schedule What You See Rule.** Schedule all appears when more than one suggestion qualifies, and books only the suggestions in the visible week that land before their deadline. It reads the calendar again first; if any of those suggestions moved, it books nothing and asks you to look again. It books one at a time, stops at the first failure and says how far it got, and one Undo takes them all out again.
 
 ### Toast
 A dark pill in ink with light text, 10px corners and the popover shadow, rising 8px into place over 200ms. It carries an Undo button with a translucent border. The sending toast states the delay and recipients. Errors use a red ground with white text.
@@ -342,17 +442,28 @@ State changes only. Hover and background transitions run at 140ms; toasts and ov
 ### Do:
 - **Do** give every mail exactly one label tag, and show the same word and colour on Today, in the list group header and on the open mail.
 - **Do** keep one filled blue button per screen; make every other button white with a 1px border at 15% black.
-- **Do** use only the 12, 13, 15, 17 and 22px steps in new Stage-1 work, with tabular figures for every count and time.
+- **Do** use only the 12, 13, 15, 17 and 22px steps in new work, with tabular figures for every count and time.
 - **Do** separate content with 1px hairlines and canvas-grey tone; reserve the popover shadow for things that float.
 - **Do** mark notes and states with a pale tint of the relevant label hue (violet for a decision, green for looks answered), not a border.
 - **Do** design every new surface in both Light and Dark, using the role tokens rather than literal values.
 - **Do** switch off all animation under reduced motion.
+- **Do** keep a task card to its title, one line of facts and one suggestion row; put steps, the email and the actions behind Details or From email.
+- **Do** draw a suggested time as a dashed System Blue block with a reason in words, and book it only when the user clicks Schedule.
+- **Do** show calendar events in the week grid as plain Sunk Grey blocks, at most two side by side, with the rest gathered in a "+n" chip.
+- **Do** mark today in the week with Selection Wash in the header, the date on a blue square and a faint blue column, and shade time already past with 5% ink.
+- **Do** make Schedule on a card the small accent variant, so that the placement bar's Schedule stays the only filled button while you place a block.
+- **Do** let Schedule all book only what is visible in the week, check the calendar again first, and stop if anything moved.
 
 ### Don't:
 - **Don't** use red, or anything close to it, as a label hue; red is for problems, priority and "now" only.
-- **Don't** colour projects; show them as plain secondary text.
+- **Don't** colour projects; show them as plain secondary text. The only exception is the 8px project dot on a Planning task card.
 - **Don't** put brass anywhere except the é of the logo.
 - **Don't** add coloured side stripes to rows, notes or toasts.
-- **Don't** cast shadows on lists, rows, the open mail or Today blocks.
+- **Don't** cast shadows on lists, rows, the open mail, Today blocks, task cards or the week panel.
 - **Don't** add a second filled button next to the primary; demote the old one when Send takes over.
-- **Don't** treat Planning, Filing or Settings as references for this system until Stages 2 and 3 restyle them.
+- **Don't** tint calendar events in the week grid by kind or calendar; the grid's colour belongs to your own work.
+- **Don't** suggest times outside working hours, or offer a long task a morning after its deadline.
+- **Don't** book anything from a suggestion, an Other time click or a dragged block without a Schedule click.
+- **Don't** show the week grid on the phone; Planning there is the list followed by the Day view and its five-day strip.
+- **Don't** copy the 12px task-card or 14px week-panel corners into new components; they are leftovers outside the scale.
+- **Don't** treat Filing or Settings as references for this system until Stage 3 restyles them.
