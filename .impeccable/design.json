@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T20:56:17+00:00",
+  "generatedAt": "2026-12-08T21:26:27+00:00",
   "title": "Design System: attaché",
   "extensions": {
     "colorMeta": {
@@ -496,6 +496,78 @@
           "#D3E3E4",
           "#F0F4F5"
         ]
+      },
+      "project-teaching": {
+        "role": "project",
+        "displayName": "Teaching Rose",
+        "canonical": "#C2507E",
+        "cssVar": "--onderwijs",
+        "dark": "#F08BB4",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#311C24",
+          "#552A3C",
+          "#813755",
+          "#B0406D",
+          "#C3658B",
+          "#CF96AD",
+          "#DFC3CE",
+          "#F3ECEF"
+        ]
+      },
+      "project-research": {
+        "role": "project",
+        "displayName": "Research Olive",
+        "canonical": "#7D7A2C",
+        "cssVar": "--onderzoek",
+        "dark": "#C9C46A",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#31301C",
+          "#55542A",
+          "#807E37",
+          "#AFAB40",
+          "#C2BF65",
+          "#CECC97",
+          "#DFDEC4",
+          "#F3F3EC"
+        ]
+      },
+      "project-istte": {
+        "role": "project",
+        "displayName": "ISTTE Slate",
+        "canonical": "#4F6F8F",
+        "cssVar": "--istte",
+        "dark": "#9AB6D4",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#20262D",
+          "#33404D",
+          "#465C72",
+          "#577899",
+          "#7894B0",
+          "#A2B2C3",
+          "#C9D1D9",
+          "#EEF0F2"
+        ]
+      },
+      "project-other": {
+        "role": "project",
+        "displayName": "Other Grey",
+        "canonical": "#7D7D85",
+        "cssVar": "--overig",
+        "dark": "#9A9AA2",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#262627",
+          "#3E3E41",
+          "#59595E",
+          "#74747C",
+          "#919197",
+          "#B1B1B4",
+          "#D0D0D2",
+          "#EFEFF0"
+        ]
       }
     },
     "typographyMeta": {
@@ -538,7 +610,7 @@
         "name": "popover",
         "value": "0 1px 2px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.12)",
         "dark": "0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45)",
-        "purpose": "Menus, search results, pickers, overlay sheets, the floating day panel, dragged calendar blocks, toasts."
+        "purpose": "Menus and the Settings popover, search results, pickers, overlay sheets, the floating day panel, dragged calendar blocks, toasts."
       },
       {
         "name": "control",
@@ -548,7 +620,7 @@
       {
         "name": "segment-thumb",
         "value": "0 1px 2px rgba(0,0,0,.12)",
-        "purpose": "Selected half of a segmented control."
+        "purpose": "Selected segment of every segmented control (Open/Handled, Week/Day, Theme)."
       },
       {
         "name": "focus-ring",
@@ -564,6 +636,11 @@
         "name": "selection-ring",
         "value": "0 0 0 3px var(--sel)",
         "purpose": "A ring, not a shadow: the first task card and the selected day in the day strip."
+      },
+      {
+        "name": "switch-knob",
+        "value": "0 1px 2px rgba(0,0,0,.25)",
+        "purpose": "White knob of a settings switch."
       }
     ],
     "motion": [
@@ -592,7 +669,7 @@
       {
         "name": "phone",
         "value": "max-width: 760px",
-        "purpose": "Bottom tab bar; open mail as full-screen sheet; Planning drops the week grid and the Week/Day control for the Day view."
+        "purpose": "Bottom tab bar; open mail as full-screen sheet; Planning drops the week grid and the Week/Day control for the Day view. Open/Handled control on its own full-width row; selection bar icon-only; Settings popover above the tab bar."
       },
       {
         "name": "tablet",
@@ -615,9 +692,17 @@
       "todayColumn": "max-width 780px, padding 36px 48px 96px",
       "planningColumns": "list 300-380px (week) or up to 430px (Day view), 18px gap, sticky week panel",
       "weekGrid": "44px hour gutter, one equal column per working day, working hours plus one hour either side",
-      "planningPhone": "max-width 760px: no week grid, list first, then the Day view with the five-day strip"
+      "planningPhone": "max-width 760px: no week grid, list first, then the Day view with the five-day strip",
+      "settingsPopover": "320px; beside the rail on desktop (bottom-aligned), above the tab bar on the phone (right-aligned, max 100vw - 16px)"
     },
-    "scope": "Stage 1: Today, Mail and the open mail. Stage 2: Planning (week, Day view, task cards, placement). Filing (Just filing, Handled, Older email) and Settings still carry the older look until Stage 3."
+    "scope": "Stage 1: Today, Mail and the open mail. Stage 2: Planning (week, Day view, task cards, placement). Stage 3: Filing (Just filing, Handled, Older email) and the Settings popover. Every place is now part of the system.",
+    "darkOverrides": [
+      {
+        "name": "segment-selected-dark",
+        "value": "#4A4A51",
+        "purpose": "Selected segment of every segmented control in Dark (Open/Handled, Week/Day, Theme): the white-button ground equals Sunk Grey there."
+      }
+    ]
   },
   "components": [
     {
@@ -714,7 +799,7 @@
       "refersTo": "task-card",
       "description": "Title, one line of facts, one suggestion row; Details holds the rest. The first card carries the selection ring.",
       "html": "<div class=\"ds-kaart ds-eerst\"><div class=\"ds-r\"><button class=\"ds-rondje\" aria-label=\"Tick off\"></button><span class=\"ds-titel\">Prepare the agenda for Thursday's review</span></div><div class=\"ds-feiten\"><span><i class=\"ds-stip\"></i>Project</span><span>30 min</span><span>due Fri 11 Dec</span><a href=\"#\">From email ›</a></div><div class=\"ds-voorstel\"><span class=\"ds-wat\">Suggested <b>Tomorrow 09:00–09:30</b></span><span class=\"ds-waarom\">before Friday's deadline</span><span class=\"ds-knoppen\"><button class=\"ds-q\">Other time</button><button class=\"ds-s\">Schedule</button></span></div></div>",
-      "css": ".ds-kaart{max-width:380px;background:var(--s1,#FFF);border:1px solid var(--line,#E5E5EA);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E)}.ds-eerst{border-color:color-mix(in srgb,var(--accent,#0A63D1) 40%,var(--line,#E5E5EA));box-shadow:0 0 0 3px var(--sel,#E3EDFC)}.ds-r{display:flex;gap:8px;align-items:flex-start}.ds-rondje{width:20px;height:20px;border-radius:50%;border:2px solid var(--line,#E5E5EA);background:none;flex:none;margin-top:1px;cursor:pointer}.ds-rondje:hover{border-color:var(--l-do,#1D7542)}.ds-titel{font-weight:600}.ds-feiten{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:12px;color:var(--t2,#5B5B63);padding-left:28px}.ds-feiten a{color:var(--accent,#0A63D1);text-decoration:none}.ds-stip{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;background:#3B6FC9}.ds-voorstel{margin-left:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:color-mix(in srgb,var(--fill,#0A6CDB) 5%,var(--s1,#FFF));border-radius:7px;padding:6px 8px;font-size:12px}.ds-wat{grid-column:1/-1}.ds-wat b{font-weight:600}.ds-waarom{color:var(--t3,#6E6E76)}.ds-knoppen{display:flex;gap:2px}.ds-q,.ds-s{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--accent,#0A63D1)}.ds-q{background:none;border:1px solid transparent}.ds-q:hover{background:var(--sel,#E3EDFC)}.ds-s{background:var(--s1,#FFF);border:1px solid rgba(0,0,0,.15);box-shadow:0 1px 1px rgba(0,0,0,.04)}.ds-s:hover{background:var(--hover,#F6F6F8)}.ds-q:focus-visible,.ds-s:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+      "css": ".ds-kaart{max-width:380px;background:var(--s1,#FFF);border:1px solid var(--line,#E5E5EA);border-radius: 10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E)}.ds-eerst{border-color:color-mix(in srgb,var(--accent,#0A63D1) 40%,var(--line,#E5E5EA));box-shadow:0 0 0 3px var(--sel,#E3EDFC)}.ds-r{display:flex;gap:8px;align-items:flex-start}.ds-rondje{width:20px;height:20px;border-radius:50%;border:2px solid var(--line,#E5E5EA);background:none;flex:none;margin-top:1px;cursor:pointer}.ds-rondje:hover{border-color:var(--l-do,#1D7542)}.ds-titel{font-weight:600}.ds-feiten{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:12px;color:var(--t2,#5B5B63);padding-left:28px}.ds-feiten a{color:var(--accent,#0A63D1);text-decoration:none}.ds-stip{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;background:var(--onderwijs,#C2507E)}.ds-voorstel{margin-left:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:color-mix(in srgb,var(--fill,#0A6CDB) 5%,var(--s1,#FFF));border-radius:7px;padding:6px 8px;font-size:12px}.ds-wat{grid-column:1/-1}.ds-wat b{font-weight:600}.ds-waarom{color:var(--t3,#6E6E76)}.ds-knoppen{display:flex;gap:2px}.ds-q,.ds-s{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--accent,#0A63D1)}.ds-q{background:none;border:1px solid transparent}.ds-q:hover{background:var(--sel,#E3EDFC)}.ds-s{background:var(--s1,#FFF);border:1px solid rgba(0,0,0,.15);box-shadow:0 1px 1px rgba(0,0,0,.04)}.ds-s:hover{background:var(--hover,#F6F6F8)}.ds-q:focus-visible,.ds-s:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
     },
     {
       "name": "Week grid with suggestion",
@@ -747,11 +832,43 @@
       "description": "While placing a block: task, time, overlap warning, date/time/length fields, Cancel and the one filled Schedule.",
       "html": "<div class=\"ds-pb\"><span class=\"ds-pt\"><b>Write the report</b> · 13:00–14:00 · 1 hr · <em>overlaps with Call</em></span><span class=\"ds-pv\"><input type=\"date\" value=\"2026-12-09\" aria-label=\"Date\"><input type=\"time\" step=\"900\" value=\"13:00\" aria-label=\"Start time\"></span><button class=\"ds-c\">Cancel</button><button class=\"ds-p\">Schedule</button></div>",
       "css": ".ds-pb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:10px;background:var(--sel,#E3EDFC);font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E);max-width:620px}.ds-pt{flex:1 1 100%}.ds-pt em{font-style:normal;color:var(--warn,#C4372B)}.ds-pv{display:flex;gap:6px;margin-right:auto}.ds-pv input{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line2,#C7C7CE);border-radius:7px;background:var(--s1,#FFF);color:inherit}.ds-c,.ds-p{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer}.ds-c{background:var(--s1,#FFF);color:var(--t1,#1C1C1E);border:1px solid rgba(0,0,0,.15)}.ds-c:hover{background:var(--hover,#F6F6F8)}.ds-p{background:var(--fill,#0A6CDB);color:var(--on,#FFF);border:1px solid var(--fill-b,#0A63D1)}.ds-p:hover{background:color-mix(in srgb,var(--fill,#0A6CDB) 88%,#000)}.ds-c:focus-visible,.ds-p:focus-visible,.ds-pv input:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Inline System Blue text action inside a line or list (Stop skipping, Put them in their folders).",
+      "html": "<span class=\"ds-line\">3 handled emails are still in your inbox. <button class=\"ds-btn-text\">Put them in their folders</button></span>",
+      "css": ".ds-line{font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t2,#5B5B63)} .ds-btn-text{appearance:none;border:0;background:none;padding:2px 4px;margin:-2px -4px;border-radius:5px;font:inherit;font-size:13px;color:var(--accent,#0A63D1);cursor:pointer;white-space:nowrap;transition:background-color 140ms} .ds-btn-text:hover{background:var(--sel,#E3EDFC)} .ds-btn-text:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px} .ds-btn-text:disabled{color:var(--t3,#6E6E76);background:none;cursor:default}"
+    },
+    {
+      "name": "Quiet fold row",
+      "kind": "custom",
+      "refersTo": "quiet-fold-row",
+      "description": "Secondary things at the end of a Filing list: chevron, icon, label, right-hand muted hint; open state remembered.",
+      "html": "<div class=\"ds-extras\"><details class=\"ds-extra\"><summary><svg class=\"ds-chev\" viewBox=\"0 0 12 12\"><path d=\"M4.5 2.5 8 6l-3.5 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><svg class=\"ds-ic\" viewBox=\"0 0 14 14\"><rect x=\"1.5\" y=\"3\" width=\"11\" height=\"8.5\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M1.5 8h3l1 1.5h3l1-1.5h3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/></svg><span>Older email</span><span class=\"ds-meta\">you have the last two weeks</span></summary><div class=\"ds-in\"><p>Bring in the 30 days before that to tidy them up. They land here, without drafts.</p></div></details></div>",
+      "css": ".ds-extras{border-top:1px solid var(--line,#E5E5EA);font-family:-apple-system,BlinkMacSystemFont,sans-serif} .ds-extra{border-bottom:1px solid var(--line,#E5E5EA)} .ds-extra summary{display:flex;align-items:center;gap:8px;padding:10px 6px;cursor:pointer;list-style:none;font-size:13px;color:var(--t1,#1C1C1E);border-radius:7px;transition:background-color 140ms} .ds-extra summary::-webkit-details-marker{display:none} .ds-extra summary:hover{background:var(--hover,#F6F6F8)} .ds-extra summary:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px} .ds-chev{width:12px;height:12px;color:var(--t3,#6E6E76);transition:transform 140ms} .ds-extra[open] .ds-chev{transform:rotate(90deg)} .ds-ic{width:14px;height:14px;color:var(--t2,#5B5B63)} .ds-meta{margin-left:auto;font-size:12px;color:var(--t3,#6E6E76);white-space:nowrap} .ds-in{padding:2px 6px 14px 26px;font-size:13px;line-height:1.45;color:var(--t2,#5B5B63)} .ds-in p{margin:0;max-width:62ch}"
+    },
+    {
+      "name": "Settings switch",
+      "kind": "input",
+      "refersTo": "switch",
+      "description": "On/off setting in the Settings popover: name over a 12px hint, 28x16 switch on the right, Primary Fill Blue when on.",
+      "html": "<button class=\"ds-schakel ds-aan\" role=\"menuitemcheckbox\" aria-checked=\"true\"><span class=\"ds-t\"><span>Local model</span><span class=\"ds-h\">Simple tasks run on this Mac</span></span><span class=\"ds-sw\" aria-hidden=\"true\"></span></button>",
+      "css": ".ds-schakel{display:flex;align-items:center;gap:12px;width:300px;padding:7px 8px;border:0;background:none;border-radius:7px;text-align:left;font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E);cursor:pointer;transition:background-color 140ms} .ds-schakel:hover{background:var(--hover,#F6F6F8)} .ds-schakel:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px} .ds-t{display:flex;flex-direction:column;gap:1px;flex:1} .ds-h{font-size:12px;line-height:1.35;color:var(--t2,#5B5B63)} .ds-sw{flex:none;width:28px;height:16px;border-radius:8px;background:var(--line2,#C7C7CE);position:relative;transition:background-color 140ms} .ds-sw::after{content:\"\";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform 140ms cubic-bezier(.2,.8,.2,1)} .ds-aan .ds-sw{background:var(--fill,#0A6CDB)} .ds-aan .ds-sw::after{transform:translateX(12px)}"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select-field",
+      "description": "The app's own select (model picker in Settings): white ground, 15% black border, 6px corners, drawn chevron.",
+      "html": "<select class=\"ds-kies\"><option>Model A</option><option>Model B</option></select>",
+      "css": ".ds-kies{appearance:none;-webkit-appearance:none;font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E);background:var(--knop,#FFFFFF) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") no-repeat right 8px center/8px 5px;border:1px solid var(--knop-rand,rgba(0,0,0,.15));border-radius:6px;padding:3px 24px 3px 8px;box-shadow:0 1px 1px rgba(0,0,0,.04);cursor:pointer;max-width:200px} .ds-kies:hover{background-color:var(--hover,#F6F6F8)} .ds-kies:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "The Quiet Attaché",
-    "overview": "attaché looks like a well-made Mac app and nothing more. White working surfaces, a light grey rail and top bar, near-black text, one system blue for selection and for the single primary button. The craft bar is Things 3: exact alignment, hairline dividers, generous but not airy spacing, and no decoration that does not carry meaning. The app holds real mail, so the interface stays out of the way and lets the content and the next step be read at a glance.\n\nColour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or \"now\". Brass appears in one place: the accent of the é in the logo.\n\nPlanning carries the same restraint into time. attaché suggests one slot per task and draws it as a dashed blue block in the working week; it stays a suggestion until you click Schedule. Events from your calendar sit in the week as plain grey blocks, so the only colour in the grid is your own work.\n\nThe system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covered Today, Mail and the open mail; Stage 2 covered Planning (week, Day view, task cards and placement). **Filing (Just filing, Handled, Older email) and Settings still carry the older look** and will be restyled in Stage 3; they pick up the theme's colours and buttons through shared tokens but their layouts and type are not yet part of this system.",
+    "overview": "attaché looks like a well-made Mac app and nothing more. White working surfaces, a light grey rail and top bar, near-black text, one system blue for selection and for the single primary button. The craft bar is Things 3: exact alignment, hairline dividers, generous but not airy spacing, and no decoration that does not carry meaning. The app holds real mail, so the interface stays out of the way and lets the content and the next step be read at a glance.\n\nColour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or \"now\". Brass appears in one place: the accent of the é in the logo.\n\nPlanning carries the same restraint into time. attaché suggests one slot per task and draws it as a dashed blue block in the working week; it stays a suggestion until you click Schedule. Events from your calendar sit in the week as plain grey blocks, so the only colour in the grid is your own work.\n\nFiling keeps the same quiet. Just filing is two sweeps (plus Older email once it is brought in), each with one action in its header; Handled is a record of what attaché did, grouped by day and then by action, with Back to To do always within reach. Anything secondary (a suggestion, Older email, the senders you skip) folds away as a quiet row at the end of the list.\n\nThe system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covered Today, Mail and the open mail; Stage 2 covered Planning (week, Day view, task cards and placement); Stage 3 covered Filing (Just filing, Handled, Older email) and the Settings popover. Every place in the app is now part of this system and can serve as a reference.",
     "keyCharacteristics": [
       "System font stack and a real five-step scale (12, 13, 15, 17, 22).",
       "Flat, white working surfaces separated by hairlines; shadows only on things that float.",
@@ -768,7 +885,7 @@
       },
       {
         "name": "The Grey Calendar Rule",
-        "body": "In the week grid, events from your calendar are Sunk Grey with ink text and no border, whatever their kind. Colour in the week belongs to your own work: blue dashed suggestions, dashed task blocks, red for now and deadlines.",
+        "body": "In the week grid and the Day view, events from your calendar are Sunk Grey with ink text and no border, whatever their kind. Colour in the week belongs to your own work: blue dashed suggestions, dashed task blocks, red for now and deadlines.",
         "section": "colors"
       },
       {
@@ -845,7 +962,11 @@
       "Do show calendar events in the week grid as plain Sunk Grey blocks, at most two side by side, with the rest gathered in a \"+n\" chip.",
       "Do mark today in the week with Selection Wash in the header, the date on a blue square and a faint blue column, and shade time already past with 5% ink.",
       "Do make Schedule on a card the small accent variant, so that the placement bar's Schedule stays the only filled button while you place a block.",
-      "Do let Schedule all book only what is visible in the week, check the calendar again first, and stop if anything moved."
+      "Do let Schedule all book only what is visible in the week, check the calendar again first, and stop if anything moved.",
+      "Do give each sweep in Just filing one action in its header, and let ticking rows narrow it to a count (\"Archive 3\").",
+      "Do put secondary things at the end of a list as quiet fold rows, with a short hint on the right, and remember whether they were open.",
+      "Do group Handled by day and then by action, and keep Back to To do on the selected row.",
+      "Do use a switch for an on/off setting, with a one-line hint under its name, and the app's own select for a choice from a list."
     ],
     "donts": [
       "Don't use red, or anything close to it, as a label hue; red is for problems, priority and \"now\" only.",
@@ -858,8 +979,8 @@
       "Don't suggest times outside working hours, or offer a long task a morning after its deadline.",
       "Don't book anything from a suggestion, an Other time click or a dragged block without a Schedule click.",
       "Don't show the week grid on the phone; Planning there is the list followed by the Day view and its five-day strip.",
-      "Don't copy the 12px task-card or 14px week-panel corners into new components; they are leftovers outside the scale.",
-      "Don't treat Filing or Settings as references for this system until Stage 3 restyles them."
+      "Don't put status chips on Handled rows; the action section already says what happened.",
+      "Don't let a popover cover the rail, or close Settings when the theme changes."
     ]
   }
 }
