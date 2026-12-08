@@ -1,0 +1,767 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T19:14:01+00:00",
+  "title": "Design System: attaché",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas Grey",
+        "canonical": "#F4F4F6",
+        "cssVar": "--canvas",
+        "dark": "#1E1E21",
+        "tonalRamp": [
+          "#242429",
+          "#40404A",
+          "#5B5B6C",
+          "#76768E",
+          "#9999A9",
+          "#BBBBC4",
+          "#D9D9DD",
+          "#F2F2F3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Surface",
+        "canonical": "#FFFFFF",
+        "cssVar": "--s1",
+        "dark": "#262629",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#A1A1A1",
+          "#BFBFBF",
+          "#DBDBDB",
+          "#F2F2F2"
+        ]
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Grey",
+        "canonical": "#EEEFF2",
+        "cssVar": "--s2",
+        "dark": "#323236",
+        "tonalRamp": [
+          "#232529",
+          "#3E414C",
+          "#585E6F",
+          "#727A93",
+          "#969BAB",
+          "#B9BCC5",
+          "#D8DADE",
+          "#F1F2F3"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Grey",
+        "canonical": "#F6F6F8",
+        "cssVar": "--hover",
+        "dark": "#2D2D31",
+        "tonalRamp": [
+          "#232329",
+          "#3E3E4B",
+          "#59596E",
+          "#737391",
+          "#9797AB",
+          "#B9B9C5",
+          "#D9D9DE",
+          "#F1F1F3"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#E5E5EA",
+        "cssVar": "--line",
+        "dark": "#38383E",
+        "tonalRamp": [
+          "#242429",
+          "#3F3F4A",
+          "#5A5A6D",
+          "#75758F",
+          "#9898A9",
+          "#BABAC4",
+          "#D9D9DE",
+          "#F2F2F3"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#C7C7CE",
+        "cssVar": "--line2",
+        "dark": "#55555D",
+        "tonalRamp": [
+          "#252528",
+          "#414148",
+          "#5E5E69",
+          "#7A7A8A",
+          "#9B9BA6",
+          "#BCBCC2",
+          "#DADADD",
+          "#F2F2F3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1C1C1E",
+        "cssVar": "--t1",
+        "dark": "#F2F2F5",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606066",
+          "#7E7E86",
+          "#9E9EA3",
+          "#BEBEC1",
+          "#DBDBDC",
+          "#F2F2F2"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#5B5B63",
+        "cssVar": "--t2",
+        "dark": "#ABABB3",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7D7D87",
+          "#9D9DA4",
+          "#BDBDC1",
+          "#DADADC",
+          "#F2F2F3"
+        ]
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink",
+        "canonical": "#6E6E76",
+        "cssVar": "--t3",
+        "dark": "#9A9AA2",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7E7E86",
+          "#9E9EA3",
+          "#BEBEC1",
+          "#DBDBDC",
+          "#F2F2F2"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "System Blue",
+        "canonical": "#0A63D1",
+        "cssVar": "--accent",
+        "dark": "#4C9BFF",
+        "tonalRamp": [
+          "#11243C",
+          "#164074",
+          "#145BB3",
+          "#1276F2",
+          "#5799EA",
+          "#95BBE9",
+          "#C8D9EF",
+          "#ECF2F8"
+        ]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Selection Wash",
+        "canonical": "#E3EDFC",
+        "cssVar": "--sel",
+        "dark": "#203A5E",
+        "tonalRamp": [
+          "#132239",
+          "#1B3D6E",
+          "#1D55AA",
+          "#1E6EE6",
+          "#5F94E2",
+          "#9AB8E5",
+          "#CAD8ED",
+          "#EDF1F7"
+        ]
+      },
+      "selection-ink": {
+        "role": "primary",
+        "displayName": "Selection Ink",
+        "canonical": "#0B4FA8",
+        "cssVar": "--sel-t",
+        "dark": "#CFE2FF",
+        "tonalRamp": [
+          "#12233B",
+          "#183F72",
+          "#1759B0",
+          "#1674EE",
+          "#5A97E8",
+          "#97BAE8",
+          "#C8D9EE",
+          "#EDF1F8"
+        ]
+      },
+      "fill": {
+        "role": "primary",
+        "displayName": "Primary Fill Blue",
+        "canonical": "#0A6CDB",
+        "cssVar": "--fill",
+        "dark": "#2F7BE5",
+        "tonalRamp": [
+          "#11253C",
+          "#164274",
+          "#145EB3",
+          "#117BF3",
+          "#579CEA",
+          "#95BDE9",
+          "#C8DAEF",
+          "#ECF2F8"
+        ]
+      },
+      "on-fill": {
+        "role": "primary",
+        "displayName": "On Fill",
+        "canonical": "#FFFFFF",
+        "cssVar": "--on",
+        "dark": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#A1A1A1",
+          "#BFBFBF",
+          "#DBDBDB",
+          "#F2F2F2"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warning Red",
+        "canonical": "#C4372B",
+        "cssVar": "--warn",
+        "dark": "#FF6B5E",
+        "tonalRamp": [
+          "#351A17",
+          "#662924",
+          "#9B342B",
+          "#D13F33",
+          "#D4756D",
+          "#DDA6A2",
+          "#E9D0CD",
+          "#F6EFEE"
+        ]
+      },
+      "warn-tint": {
+        "role": "tertiary",
+        "displayName": "Warning Tint",
+        "canonical": "#FCECEA",
+        "cssVar": "--warn-z",
+        "dark": "#3A2220",
+        "tonalRamp": [
+          "#381915",
+          "#6B271E",
+          "#A53022",
+          "#DF3A25",
+          "#DD7164",
+          "#E2A49D",
+          "#EBCFCB",
+          "#F7EEED"
+        ]
+      },
+      "brass": {
+        "role": "tertiary",
+        "displayName": "Brass",
+        "canonical": "#9C7030",
+        "cssVar": "--merk",
+        "dark": "#D4A853",
+        "tonalRamp": [
+          "#33291A",
+          "#604A2A",
+          "#926C35",
+          "#C38E41",
+          "#CBA976",
+          "#D8C4A7",
+          "#E7DDD0",
+          "#F6F3EF"
+        ]
+      },
+      "label-reply": {
+        "role": "secondary",
+        "displayName": "Reply Blue",
+        "canonical": "#0A5BC4",
+        "cssVar": "--l-reply",
+        "dark": "#8DBBFF",
+        "tonalRamp": [
+          "#11243B",
+          "#163F73",
+          "#1559B2",
+          "#1274F2",
+          "#5897EA",
+          "#96BAE9",
+          "#C8D9EF",
+          "#ECF1F8"
+        ]
+      },
+      "label-reply-tint": {
+        "role": "secondary",
+        "displayName": "Reply Tint",
+        "canonical": "#E6F0FD",
+        "cssVar": "--l-reply-z",
+        "dark": "#1F3350",
+        "tonalRamp": [
+          "#12243A",
+          "#193F71",
+          "#195AAE",
+          "#1974EB",
+          "#5C98E6",
+          "#98BAE7",
+          "#C9D9EE",
+          "#EDF2F8"
+        ]
+      },
+      "label-decide": {
+        "role": "secondary",
+        "displayName": "Decide Violet",
+        "canonical": "#6A3EC2",
+        "cssVar": "--l-decide",
+        "dark": "#C2A6FF",
+        "tonalRamp": [
+          "#221A32",
+          "#3C2A60",
+          "#543691",
+          "#6D42C2",
+          "#9377CB",
+          "#B7A7D7",
+          "#D8D0E7",
+          "#F1EFF6"
+        ]
+      },
+      "label-decide-tint": {
+        "role": "secondary",
+        "displayName": "Decide Tint",
+        "canonical": "#F1ECFC",
+        "cssVar": "--l-decide-z",
+        "dark": "#33284D",
+        "tonalRamp": [
+          "#201537",
+          "#371F6A",
+          "#4C24A3",
+          "#6028DC",
+          "#8B66DB",
+          "#B39EE1",
+          "#D5CCEB",
+          "#F0EEF7"
+        ]
+      },
+      "label-do": {
+        "role": "secondary",
+        "displayName": "Do Green",
+        "canonical": "#1D7542",
+        "cssVar": "--l-do",
+        "dark": "#7FD39C",
+        "tonalRamp": [
+          "#183424",
+          "#266440",
+          "#2F985B",
+          "#38CD76",
+          "#70D199",
+          "#A3DBBB",
+          "#CEE8D9",
+          "#EEF6F2"
+        ]
+      },
+      "label-do-tint": {
+        "role": "secondary",
+        "displayName": "Do Tint",
+        "canonical": "#E4F3E9",
+        "cssVar": "--l-do-z",
+        "dark": "#1E3A29",
+        "tonalRamp": [
+          "#1D2F23",
+          "#31593E",
+          "#428558",
+          "#53B272",
+          "#82C096",
+          "#ADD1B9",
+          "#D3E4D9",
+          "#F0F5F1"
+        ]
+      },
+      "label-info": {
+        "role": "secondary",
+        "displayName": "Information Grey",
+        "canonical": "#5B5B63",
+        "cssVar": "--l-info",
+        "dark": "#B3B3BB",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7D7D87",
+          "#9D9DA4",
+          "#BDBDC1",
+          "#DADADC",
+          "#F2F2F3"
+        ]
+      },
+      "label-info-tint": {
+        "role": "secondary",
+        "displayName": "Information Tint",
+        "canonical": "#EFEFF2",
+        "cssVar": "--l-info-z",
+        "dark": "#34343A",
+        "tonalRamp": [
+          "#242429",
+          "#40404A",
+          "#5A5A6C",
+          "#75758F",
+          "#9898A9",
+          "#BABAC4",
+          "#D9D9DE",
+          "#F2F2F3"
+        ]
+      },
+      "label-check": {
+        "role": "secondary",
+        "displayName": "Check-yourself Amber",
+        "canonical": "#8A5200",
+        "cssVar": "--l-check",
+        "dark": "#F2BC6B",
+        "tonalRamp": [
+          "#3E2B0F",
+          "#784F11",
+          "#BB740C",
+          "#FE9906",
+          "#F2B050",
+          "#EDC891",
+          "#F1DFC6",
+          "#F9F3EC"
+        ]
+      },
+      "label-check-tint": {
+        "role": "secondary",
+        "displayName": "Check-yourself Tint",
+        "canonical": "#FBF0DD",
+        "cssVar": "--l-check-z",
+        "dark": "#3D2F1A",
+        "tonalRamp": [
+          "#392B14",
+          "#6D501C",
+          "#A8761E",
+          "#E49C20",
+          "#E0B261",
+          "#E4C99B",
+          "#ECE0CA",
+          "#F7F4ED"
+        ]
+      },
+      "label-handled": {
+        "role": "secondary",
+        "displayName": "Handled Teal",
+        "canonical": "#1D6970",
+        "cssVar": "--l-klaar",
+        "dark": "#82CDD3",
+        "tonalRamp": [
+          "#183234",
+          "#275E63",
+          "#308E97",
+          "#39BFCB",
+          "#71C8D0",
+          "#A4D6DA",
+          "#CFE6E8",
+          "#EEF5F6"
+        ]
+      },
+      "label-handled-tint": {
+        "role": "secondary",
+        "displayName": "Handled Tint",
+        "canonical": "#E1F1F2",
+        "cssVar": "--l-klaar-z",
+        "dark": "#1C3537",
+        "tonalRamp": [
+          "#1D2E30",
+          "#315759",
+          "#418286",
+          "#51ADB3",
+          "#81BDC1",
+          "#ADCFD2",
+          "#D3E3E4",
+          "#F0F4F5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Today page title; one per screen."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Subject of the open mail."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Today section headings and the top bar place name."
+      },
+      "body-lead": {
+        "displayName": "Body lead",
+        "purpose": "One-line summary of what the sender wants, max 70ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "List rows, Today rows, buttons, metadata, notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Label tags, counts, recipient line, group explanations."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Word under each rail icon."
+      }
+    },
+    "themes": {
+      "light": "default; also served for the legacy \"paper\" choice",
+      "dark": "values in colorMeta.*.dark",
+      "auto": "follows macOS prefers-color-scheme"
+    },
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 1px 2px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.12)",
+        "dark": "0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45)",
+        "purpose": "Menus, search results, pickers, overlay sheets, the floating day panel, dragged calendar blocks, toasts."
+      },
+      {
+        "name": "control",
+        "value": "0 1px 1px rgba(0,0,0,.04)",
+        "purpose": "White buttons and Get mail."
+      },
+      {
+        "name": "segment-thumb",
+        "value": "0 1px 2px rgba(0,0,0,.12)",
+        "purpose": "Selected half of a segmented control."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Every focusable element."
+      },
+      {
+        "name": "search-focus",
+        "value": "0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)",
+        "purpose": "Search field on focus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "quick",
+        "value": "140ms",
+        "purpose": "Hover and background transitions (--snel)."
+      },
+      {
+        "name": "standard",
+        "value": "200ms ease",
+        "purpose": "Toast rise and overlay entry (--gewoon)."
+      },
+      {
+        "name": "panel-slide",
+        "value": "transform 220ms ease",
+        "purpose": "Open mail panel entering from the right below 1100px."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation:none; transition:none",
+        "purpose": "All motion off under prefers-reduced-motion; scrolling jumps."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 760px",
+        "purpose": "Bottom tab bar; open mail as full-screen sheet."
+      },
+      {
+        "name": "tablet",
+        "value": "761px to 1099px",
+        "purpose": "List fills main; open mail as a right panel up to 620px."
+      },
+      {
+        "name": "desktop",
+        "value": "min-width: 1100px",
+        "purpose": "Rail 64px + list 360px (resizable) + open mail; optional 320px day column."
+      }
+    ],
+    "layout": {
+      "rail": "64px",
+      "topBar": "52px",
+      "listColumn": "360px default, resizable",
+      "dayColumn": "320px",
+      "panelNarrow": "min(620px, 100vw)",
+      "tabBar": "58px",
+      "todayColumn": "max-width 780px, padding 36px 48px 96px"
+    },
+    "scope": "Stage 1: Today, Mail and the open mail. Planning, Filing (Just filing, Handled, Older email) and Settings still carry the older look until Stages 2 and 3."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled blue action per screen.",
+      "html": "<button class=\"ds-btn-primary\">Start with mail</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:7px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--fill,#0A6CDB);color:var(--on,#FFFFFF);border:1px solid var(--fill-b,#0A63D1);cursor:pointer;transition:background 140ms}.ds-btn-primary:hover{background:color-mix(in srgb,var(--fill,#0A6CDB) 88%,#000)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Every other action: white with a fine border.",
+      "html": "<button class=\"ds-btn\">Reply in Mail</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:7px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--knop,#FFFFFF);color:var(--t1,#1C1C1E);border:1px solid var(--knop-rand,rgba(0,0,0,.15));box-shadow:0 1px 1px rgba(0,0,0,.04);cursor:pointer;transition:background 140ms}.ds-btn:hover{background:var(--hover,#F6F6F8)}.ds-btn:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Send (waiting for a draft)",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Send before a draft exists: dashed border, secondary ink.",
+      "html": "<button class=\"ds-btn-wait\">Send</button>",
+      "css": ".ds-btn-wait{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:7px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--knop,#FFFFFF);color:var(--t2,#5B5B63);border:1px dashed var(--knop-rand,rgba(0,0,0,.15));cursor:default}.ds-btn-wait:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Label tags",
+      "kind": "chip",
+      "refersTo": "label-reply",
+      "description": "What a mail asks of you; the same tag on Today, in list headers and on the open mail.",
+      "html": "<div style=\"display:flex;gap:8px;flex-wrap:wrap\"><span class=\"ds-label ds-label-reply\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v3\"/></svg>Reply</span><span class=\"ds-label ds-label-decide\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg>Decide</span><span class=\"ds-label ds-label-do\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg>Do</span><span class=\"ds-label ds-label-info\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z\"/></svg>For information</span><span class=\"ds-label ds-label-check\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4\"/></svg>Check yourself</span><span class=\"ds-label ds-label-handled\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6L9 17l-5-5\"/></svg>Probably handled</span></div>",
+      "css": ".ds-label{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:5px;font:600 12px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;white-space:nowrap}.ds-label svg{width:12px;height:12px}.ds-label-reply{color:var(--l-reply,#0A5BC4);background:var(--l-reply-z,#E6F0FD)}.ds-label-decide{color:var(--l-decide,#6A3EC2);background:var(--l-decide-z,#F1ECFC)}.ds-label-do{color:var(--l-do,#1D7542);background:var(--l-do-z,#E4F3E9)}.ds-label-info{color:var(--l-info,#5B5B63);background:var(--l-info-z,#EFEFF2)}.ds-label-check{color:var(--l-check,#8A5200);background:var(--l-check-z,#FBF0DD)}.ds-label-handled{color:var(--l-klaar,#1D6970);background:var(--l-klaar-z,#E1F1F2)}"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Quiet metadata chips; red only for problems and priority.",
+      "html": "<div style=\"display:flex;gap:8px\"><span class=\"ds-chip\">task</span><span class=\"ds-chip ds-chip-warn\">High priority</span></div>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:5px;font:500 12px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;background:var(--s2,#EEEFF2);color:var(--t2,#5B5B63)}.ds-chip-warn{background:var(--warn-z,#FCECEA);color:var(--warn,#C4372B)}"
+    },
+    {
+      "name": "List group header and row",
+      "kind": "custom",
+      "refersTo": "list-row-selected",
+      "description": "A label-grouped list: header with tag, count and what happens next; rows with hover and selection.",
+      "html": "<div class=\"ds-list\"><div class=\"ds-gh\"><span class=\"ds-label ds-label-decide\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg>Decide</span><span class=\"ds-n\">3</span><span class=\"ds-why\">your answer goes into the draft</span></div><div class=\"ds-row ds-row-sel\" tabindex=\"0\"><span class=\"ds-av\">AB</span><span class=\"ds-txt\"><b>Sender name</b><span>Subject line</span><i>One-line summary of what they want</i></span><span class=\"ds-date\">3 Dec</span></div><div class=\"ds-row\" tabindex=\"0\"><span class=\"ds-av\">CD</span><span class=\"ds-txt\"><b>Sender name</b><span>Subject line</span><i>One-line summary of what they want</i></span><span class=\"ds-date\">1 Dec</span></div></div>",
+      "css": ".ds-label{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:5px;font:600 12px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;white-space:nowrap}.ds-label svg{width:12px;height:12px}.ds-label-decide{color:var(--l-decide,#6A3EC2);background:var(--l-decide-z,#F1ECFC)}.ds-list{width:340px;font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E);background:var(--s1,#FFFFFF)}.ds-gh{display:flex;align-items:center;gap:8px;margin:4px 4px 6px}.ds-n{font-size:12px;font-weight:600;color:var(--t2,#5B5B63);font-variant-numeric:tabular-nums}.ds-why{margin-left:auto;font-size:12px;color:var(--t3,#6E6E76)}.ds-row{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:8px;margin-bottom:1px;cursor:pointer;transition:background 140ms}.ds-row:hover{background:var(--hover,#F6F6F8)}.ds-row-sel,.ds-row-sel:hover{background:var(--sel,#E3EDFC)}.ds-row:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}.ds-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:650;background:var(--s2,#EEEFF2);color:var(--t2,#5B5B63)}.ds-txt{display:grid;min-width:0;flex:1}.ds-txt b{font-weight:600}.ds-txt i{font-style:normal;color:var(--t2,#5B5B63);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-date{font-size:12px;color:var(--t3,#6E6E76)}"
+    },
+    {
+      "name": "Decision note",
+      "kind": "card",
+      "refersTo": "decision-note",
+      "description": "The violet-tinted note in the open mail when your choice is needed first.",
+      "html": "<div class=\"ds-note\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg><span><b>Your decision.</b> A short explanation of what attaché found and what it needs you to choose.</span></div>",
+      "css": ".ds-note{display:flex;gap:8px;align-items:flex-start;max-width:520px;padding:9px 12px;border-radius:8px;background:var(--l-decide-z,#F1ECFC);color:var(--t1,#1C1C1E);font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}.ds-note svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--l-decide,#6A3EC2)}.ds-note b{font-weight:600}"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Sunk grey at rest, white with a blue ring on focus.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3\"/></svg><input placeholder=\"Search email, tasks and replies\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;width:360px;height:32px;padding:0 10px;border-radius:8px;border:1px solid transparent;background:var(--s2,#EEEFF2);transition:background 140ms,border-color 140ms}.ds-search svg{width:16px;height:16px;color:var(--t2,#5B5B63)}.ds-search input{flex:1;border:0;background:transparent;outline:0;font:400 13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E)}.ds-search:focus-within{background:var(--input,#FFFFFF);border-color:var(--accent,#0A63D1);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#0A63D1) 20%,transparent)}"
+    },
+    {
+      "name": "Rail navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Three places, icon over caption, count beside the icon; Settings sits at the bottom.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v2M12 18v2M4 12h2M18 12h2M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z\"/></svg><span class=\"ds-c\"></span><span class=\"ds-w\">Today</span></a><a class=\"ds-nav ds-on\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z\"/></svg><span class=\"ds-c\">13</span><span class=\"ds-w\">Mail</span><i class=\"ds-dot\"></i></a><a class=\"ds-nav\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4\"/></svg><span class=\"ds-c\">5</span><span class=\"ds-w\">Planning</span></a></nav>",
+      "css": ".ds-rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;padding:8px 0;background:var(--canvas,#F4F4F6);border-right:1px solid var(--line,#E5E5EA)}.ds-nav{position:relative;width:58px;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:3px;row-gap:4px;padding:8px 0 7px;border-radius:10px;text-decoration:none;color:var(--t2,#5B5B63);transition:background 140ms}.ds-nav svg{width:18px;height:18px}.ds-c{font:500 11px/1 -apple-system,sans-serif;font-variant-numeric:tabular-nums}.ds-w{grid-column:1/-1;font:500 11px/1.1 -apple-system,sans-serif;text-align:center}.ds-nav:hover{background:color-mix(in srgb,var(--t1,#1C1C1E) 6%,transparent)}.ds-on{background:color-mix(in srgb,var(--t1,#1C1C1E) 9%,transparent)}.ds-on svg{color:var(--accent,#0A63D1)}.ds-on .ds-w{color:var(--t1,#1C1C1E);font-weight:600}.ds-dot{position:absolute;top:6px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--warn,#C4372B)}.ds-nav:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Undo toast",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Dark pill stating what is about to happen, with Undo.",
+      "html": "<div class=\"ds-toast\"><span>Sending in 6 seconds. To the sender only, no Cc.</span><button>Undo</button></div>",
+      "css": ".ds-toast{display:flex;align-items:center;gap:10px;max-width:420px;padding:10px 12px 10px 14px;border-radius:10px;background:var(--t1,#1C1C1E);color:var(--s1,#FFFFFF);font:400 13px/1.45 -apple-system,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.12);animation:ds-up 200ms ease}.ds-toast button{margin-left:auto;padding:3px 10px;border-radius:7px;font:600 13px -apple-system,sans-serif;background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 35%,transparent);cursor:pointer}.ds-toast button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}@keyframes ds-up{from{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){.ds-toast{animation:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Attaché",
+    "overview": "attaché looks like a well-made Mac app and nothing more. White working surfaces, a light grey rail and top bar, near-black text, one system blue for selection and for the single primary button. The craft bar is Things 3: exact alignment, hairline dividers, generous but not airy spacing, and no decoration that does not carry meaning. The app holds real mail, so the interface stays out of the way and lets the content and the next step be read at a glance.\n\nColour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or \"now\". Brass appears in one place: the accent of the é in the logo.\n\nThe system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covers Today, Mail and the open mail. **Planning, Filing (Just filing, Handled, Older email) and Settings still carry the older look** and will be restyled in Stages 2 and 3; they pick up the theme's colours and buttons through shared tokens but their layouts and type are not yet part of this system.",
+    "keyCharacteristics": [
+      "System font stack and a real five-step scale (12, 13, 15, 17, 22).",
+      "Flat, white working surfaces separated by hairlines; shadows only on things that float.",
+      "One blue primary per screen; every other button is white with a fine border.",
+      "A tinted, colour-coded tag for what each mail asks of you, identical everywhere it appears.",
+      "Red for problems and \"now\" only, never a label hue."
+    ],
+    "rules": [
+      {
+        "name": "The One Question Colour Rule",
+        "body": "Hue on a mail means one thing: what the mail asks of you. Project, priority and status never borrow a label hue; projects are shown as plain secondary text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Is Not A Label Rule",
+        "body": "Warning red is never a label hue, and no label hue is a red. Red appears only for a problem, a priority or \"now\".",
+        "section": "colors"
+      },
+      {
+        "name": "The One Blue Button Rule",
+        "body": "Each screen has at most one filled blue button. When Send enters its confirm state it takes the fill and the previous primary drops back to a white button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass Only In The é Rule",
+        "body": "Brass belongs to the logo's accent and nowhere else in the interface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Five Steps Rule",
+        "body": "New Stage-1 type uses only 12, 13, 15, 17 and 22px. Weight carries hierarchy within a step (400, 600, 650, 700); never introduce an in-between size to fix emphasis.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Every count and time (rail counts, group counts, Today times) uses tabular figures so columns of numbers do not wobble.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Floaters Cast Shadows Rule",
+        "body": "A shadow means the element floats above the page and will go away. Lists, rows, the open mail, Today blocks and notes never carry one.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Side Stripe Rule",
+        "body": "Notes, toasts, rows and blocks are marked by a tint, never by a coloured stripe down one side.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** give every mail exactly one label tag, and show the same word and colour on Today, in the list group header and on the open mail.",
+      "**Do** keep one filled blue button per screen; make every other button white with a 1px border at 15% black.",
+      "**Do** use only the 12, 13, 15, 17 and 22px steps in new Stage-1 work, with tabular figures for every count and time.",
+      "**Do** separate content with 1px hairlines and canvas-grey tone; reserve the popover shadow for things that float.",
+      "**Do** mark notes and states with a pale tint of the relevant label hue (violet for a decision, green for looks answered), not a border.",
+      "**Do** design every new surface in both Light and Dark, using the role tokens rather than literal values.",
+      "**Do** switch off all animation under reduced motion."
+    ],
+    "donts": [
+      "**Don't** use red, or anything close to it, as a label hue; red is for problems, priority and \"now\" only.",
+      "**Don't** colour projects; show them as plain secondary text.",
+      "**Don't** put brass anywhere except the é of the logo.",
+      "**Don't** add coloured side stripes to rows, notes or toasts.",
+      "**Don't** cast shadows on lists, rows, the open mail or Today blocks.",
+      "**Don't** add a second filled button next to the primary; demote the old one when Send takes over.",
+      "**Don't** treat Planning, Filing or Settings as references for this system until Stages 2 and 3 restyle them."
+    ]
+  }
+}

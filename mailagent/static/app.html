@@ -6,7 +6,7 @@
 <title>attaché</title>
 <script>(function(){var m="auto";try{m=localStorage.getItem("attache-thema")||"auto"}catch(e){}
 var d=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
-document.documentElement.dataset.theme=m==="auto"?(d?"dark":"paper"):m;document.documentElement.dataset.themaKeuze=m;
+if(m==="paper"||m==="light")m="light";document.documentElement.dataset.theme=m==="auto"?(d?"dark":"light"):m;document.documentElement.dataset.themaKeuze=m;
 try{if(sessionStorage.getItem("attache-opgestart"))document.documentElement.classList.add("al-gestart")}catch(e){}})();</script>
 <meta name="application-name" content="attaché">
 <meta name="apple-mobile-web-app-title" content="attaché">
@@ -14,7 +14,7 @@ try{if(sessionStorage.getItem("attache-opgestart"))document.documentElement.clas
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&display=swap">
 <style>
 :root{
   --bg:#f4f4f2;--vlak:#ffffff;--vlak2:#fafaf8;--tekst:#1c1c1e;--zacht:#6e6e73;--lijn:#e5e5e2;
@@ -140,7 +140,7 @@ details.origineel{scroll-margin-top:12px}
 .lees-sel .link{margin-left:auto;white-space:nowrap;font-size:12.5px;color:var(--t2);text-decoration:underline;text-underline-offset:2px}
 .lees-sel .link:hover{color:var(--t1)}
 .chips .projectkies{min-height:28px}
-main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
+
 /* groepen in To do */
 .tdgroep{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:16px 2px 6px;font-size:14px;font-weight:600;color:var(--t1,var(--tekst))}
 .tdgroep:first-of-type{margin-top:4px}
@@ -168,7 +168,7 @@ main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
 .taken-uit[open] > summary .link{visibility:hidden}
 .taken-uit > .takenlijst{border:1px solid var(--line2,var(--lijn));border-top:0;border-radius:0 0 10px 10px;padding:10px 12px}
 .tk-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--s2,var(--vlak3));color:var(--t1,var(--tekst));font-size:13px}
-:root[data-theme] main .rij[data-open],:root[data-theme] main .rij[data-open].gekozen{box-shadow:inset 3px 0 0 var(--pk,transparent)}
+
 .melding.prive{border-left-color:var(--t2,var(--zacht))}
 .melding.prive svg{color:var(--t2,var(--zacht))}
 .chip.hoog .prio{margin:0 2px 0 0}
@@ -638,7 +638,7 @@ kbd{font:600 11px var(--romp,inherit);font-family:inherit;padding:1px 6px;border
   --onderwijs:#2563c9; --overleg:#6a4bc4; --afdeling:#0e7490; --onderzoek:#a3459c; --istte:#0f8a72; --overig:#6b7280;
   --schaduw:0 1px 2px rgba(16,24,32,.05),0 2px 8px rgba(16,24,32,.04);
   --schaduw-hoog:0 12px 40px rgba(16,24,32,.18);
-  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
   --r1:8px; --r2:12px;
   --snel:140ms; --gewoon:200ms;
 }
@@ -906,129 +906,144 @@ textarea.groei{resize:none;overflow:hidden;min-height:0;line-height:1.45;font:in
 .zoek-flits{animation:zoekflits 1.6s ease}
 @keyframes zoekflits{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 @media (max-width:760px){.zoek{order:5;width:100%;margin-left:0}.zoek kbd{display:none}}
-/* ================= attaché: drie thema's =================
-   Paper (overdag, standaard), Light en Dark. Automatisch volgt het uiterlijk van macOS: licht = Paper, donker = Dark.
-   Messing alleen voor wat nu gebeurt, wat aandacht vraagt en de ene hoofdknop. Selectie is neutraal. */
-:root[data-theme]{--font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--r1:8px;--r2:10px}
-:root[data-theme=paper]{--canvas:#F6F2E9;--s1:#FDFBF6;--s2:#F1EBDD;--hover:#F7F3EA;--input:#FFFFFF;--line:#E6DECD;--line2:#D3C8B2;
-  --t1:#0E131C;--t2:#525967;--t3:#6F695B;--brass:#9C7030;--brass-t:#7A5520;--fill:#C9A052;--fill-b:#9C7030;--on:#0E131C;
-  --hatch:rgba(14,19,28,.045);--papier:#FFFFFF;--pop:0 8px 24px rgba(0,0,0,.06);color-scheme:light;
-  --onderwijs:#4F6488;--onderzoek:#6B5880;--istte:#4E7466;--overig:#7D7768}
-:root[data-theme=light]{--canvas:#F2EAD9;--s1:#E8DEC8;--s2:#D9CCB0;--hover:#E1D6BE;--input:#F8F3E8;--line:#D6C9AE;--line2:#C4B494;
-  --t1:#0E131C;--t2:#4D5461;--t3:#605A4D;--brass:#9C7030;--brass-t:#7A5520;--fill:#C9A052;--fill-b:#9C7030;--on:#0E131C;
-  --hatch:rgba(14,19,28,.05);--papier:#FBF8F1;--pop:0 8px 24px rgba(0,0,0,.08);color-scheme:light;
-  --onderwijs:#4F6488;--onderzoek:#6B5880;--istte:#4E7466;--overig:#7D7768}
-:root[data-theme=dark]{--canvas:#0E131C;--s1:#1C2534;--s2:#243044;--hover:#202A3C;--input:#151C28;--line:#283142;--line2:#374154;
-  --t1:#F2EAD9;--t2:#A8AFBA;--t3:#8A93A1;--brass:#D4A853;--brass-t:#E2BE76;--fill:linear-gradient(#E6C27A,#B98A3E);--fill-b:#B98A3E;--on:#0E131C;
-  --hatch:rgba(242,234,217,.06);--papier:#F7F2E7;--pop:0 8px 24px rgba(0,0,0,.12);color-scheme:dark;
-  --onderwijs:#8094B5;--onderzoek:#9C8AAE;--istte:#7FA394;--overig:#6B7482}
+/* ================= attaché: rustige Mac-app =================
+   Licht en Donker; Automatisch volgt macOS. Wit werkvlak, lichtgrijze zijbalk, één blauwe hoofdkleur voor selectie en de ene
+   hoofdknop. Elke mail draagt één gekleurd label: wat hij van je vraagt. Rood alleen voor problemen en voor nu. Messing alleen in de é. */
+:root[data-theme]{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;--r1:7px;--r2:10px}
+:root[data-theme=light],:root[data-theme=paper]{--canvas:#F4F4F6;--s1:#FFFFFF;--s2:#EEEFF2;--hover:#F6F6F8;--input:#FFFFFF;--line:#E5E5EA;--line2:#C7C7CE;
+  --t1:#1C1C1E;--t2:#5B5B63;--t3:#6E6E76;--accent:#0A63D1;--sel:#E3EDFC;--sel-t:#0B4FA8;--fill:#0A6CDB;--fill-b:#0A63D1;--on:#FFFFFF;
+  --warn:#C4372B;--warn-z:#FCECEA;--brass:#C4372B;--brass-t:#B3301F;--merk:#9C7030;
+  --l-reply:#0A5BC4;--l-reply-z:#E6F0FD;--l-decide:#6A3EC2;--l-decide-z:#F1ECFC;--l-do:#1D7542;--l-do-z:#E4F3E9;
+  --l-info:#5B5B63;--l-info-z:#EFEFF2;--l-klaar:#1D6970;--l-klaar-z:#E1F1F2;--l-check:#8A5200;--l-check-z:#FBF0DD;
+  --hatch:rgba(28,28,30,.045);--papier:#FFFFFF;--knop:#FFFFFF;--knop-rand:rgba(0,0,0,.15);
+  --pop:0 1px 2px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.12);color-scheme:light;
+  --onderwijs:#3B6FC9;--onderzoek:#8A55B8;--istte:#1E8A75;--overig:#7D7D85}
+:root[data-theme=dark]{--canvas:#1E1E21;--s1:#262629;--s2:#323236;--hover:#2D2D31;--input:#1E1E21;--line:#38383E;--line2:#55555D;
+  --t1:#F2F2F5;--t2:#ABABB3;--t3:#9A9AA2;--accent:#4C9BFF;--sel:#203A5E;--sel-t:#CFE2FF;--fill:#2F7BE5;--fill-b:#2F7BE5;--on:#FFFFFF;
+  --warn:#FF6B5E;--warn-z:#3A2220;--brass:#FF6B5E;--brass-t:#FF8A7F;--merk:#D4A853;
+  --l-reply:#8DBBFF;--l-reply-z:#1F3350;--l-decide:#C2A6FF;--l-decide-z:#33284D;--l-do:#7FD39C;--l-do-z:#1E3A29;
+  --l-info:#B3B3BB;--l-info-z:#34343A;--l-klaar:#82CDD3;--l-klaar-z:#1C3537;--l-check:#F2BC6B;--l-check-z:#3D2F1A;
+  --hatch:rgba(242,242,245,.06);--papier:#FFFFFF;--knop:#323236;--knop-rand:rgba(255,255,255,.12);
+  --pop:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.45);color-scheme:dark;
+  --onderwijs:#7DA6F0;--onderzoek:#C09BE6;--istte:#5CC7B0;--overig:#9A9AA2}
 :root[data-theme]{--bg:var(--s1);--vlak:var(--s1);--vlak2:var(--hover);--vlak3:var(--canvas);--tekst:var(--t1);--zacht:var(--t2);--lijn:var(--line);
-  --accent:var(--t1);--accent-zacht:var(--s2);--accent-sterk:var(--t1);--ok:var(--t2);--ok-zacht:var(--s2);--hoog:var(--brass-t);
-  --let:var(--t2);--let-zacht:transparent;--overleg:var(--t2);--afdeling:var(--t2);--schaduw:none;--schaduw-hoog:var(--pop)}
-:root[data-theme] body{background:var(--s1);color:var(--t1)}
-:root[data-theme] :focus-visible{outline:2px solid var(--t1);outline-offset:2px}
+  --accent-zacht:var(--sel);--accent-sterk:var(--accent);--ok:var(--l-do);--ok-zacht:var(--l-do-z);--hoog:var(--warn);
+  --let:var(--warn);--let-zacht:var(--warn-z);--overleg:var(--l-decide);--afdeling:var(--istte);--schaduw:none;--schaduw-hoog:var(--pop)}
+:root[data-theme] body{background:var(--s1);color:var(--t1);font-family:var(--font);font-feature-settings:normal;letter-spacing:0}
+:root[data-theme] ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+:root[data-theme] textarea,:root[data-theme] input{caret-color:var(--accent)}
+:root[data-theme] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 :root[data-theme] .kop h1,:root[data-theme] .p-kop h2,:root[data-theme] .groep-kop h2,:root[data-theme] .label,:root[data-theme] .zr-kop{font-weight:600}
+:root[data-theme] *{scrollbar-color:var(--line2) transparent}
 /* zijbalk */
 :root[data-theme] .zij{background:var(--canvas);border-right-color:var(--line)}
-:root[data-theme] .nav:hover{background:var(--hover)}
-:root[data-theme] .nav.actief{background:var(--s2);color:var(--t1);box-shadow:none}
-:root[data-theme] .nav.actief svg{color:var(--t1)}
+:root[data-theme] .nav:hover{background:color-mix(in srgb,var(--t1) 6%,transparent)}
+:root[data-theme] .nav.actief{background:color-mix(in srgb,var(--t1) 9%,transparent);color:var(--t1);box-shadow:none}
+:root[data-theme] .nav.actief svg{color:var(--accent)}
 :root[data-theme] .nav .tel,:root[data-theme] .nav.actief .tel{background:transparent;color:var(--t2);font-weight:500;padding:0 4px}
 :root[data-theme] .nav{position:relative}
-.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--brass);flex:none;margin-left:-2px}
+.nav-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none;margin-left:-2px}
 .app.ingeklapt .nav-dot{position:absolute;top:6px;right:6px}
-:root[data-theme] .knop-ophalen{background:transparent;border:1px solid var(--line2);box-shadow:none}
-:root[data-theme] .woordmerk-e{color:var(--brass-t)}
+:root[data-theme] .knop-ophalen{background:var(--knop);border:1px solid var(--knop-rand);box-shadow:0 1px 1px rgba(0,0,0,.04)}
+:root[data-theme] .woordmerk-e{color:var(--merk)}
 :root[data-theme=dark] .logo .blok.merk{box-shadow:0 0 0 1px rgba(255,255,255,.1)}
 :root[data-theme=paper] .logo .blok.merk,:root[data-theme=light] .logo .blok.merk{box-shadow:none}
-/* lijsten: rijen op het vlak, haarlijnen, selectie neutraal */
+/* lijsten: rijen met haarlijnen; selectie lichtblauw */
 :root[data-theme] .app.drie main{background:var(--s1)}
 :root[data-theme] .lijst{box-shadow:none;border-color:var(--line);background:var(--s1)}
 :root[data-theme] .rij:hover{background:var(--hover)}
-:root[data-theme] .rij.gekozen,:root[data-theme] .rij.leest{background:var(--s2);box-shadow:none}
-/* Tidy up: geselecteerd is een lichte inktwas met vinkje, geopend het vlak met een inktstreep links */
-:root[data-theme] .rij.gekozen[data-kies]{background:color-mix(in srgb,var(--t1) 5%,transparent)}
-:root[data-theme] .rij.leest[data-kies]{background:var(--s2);box-shadow:inset 3px 0 0 var(--t1)}
+:root[data-theme] .rij.gekozen,:root[data-theme] .rij.leest{background:var(--sel);box-shadow:none}
+:root[data-theme] .rij.gekozen[data-kies]{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+:root[data-theme] .rij.leest[data-kies]{background:var(--sel)}
 @media (min-width:1100px){
-  :root[data-theme] .app.drie .lijst .rij{border-radius:0;margin-bottom:0;border-bottom:1px solid var(--line)}
+  :root[data-theme] .app.drie .lijst .rij{border-radius:8px;margin:0 0 1px;border-bottom:0}
   :root[data-theme] .app.drie .lijst .rij:hover{background:var(--hover)}
-  :root[data-theme] .app.drie .lijst .rij.gekozen,:root[data-theme] .app.drie .lijst .rij.leest{background:var(--s2);box-shadow:none}
-  :root[data-theme] .app.drie .lijst .rij.gekozen[data-kies]{background:color-mix(in srgb,var(--t1) 5%,transparent)}
-  :root[data-theme] .app.drie .lijst .rij.leest[data-kies]{background:var(--s2);box-shadow:inset 3px 0 0 var(--t1)}
+  :root[data-theme] .app.drie .lijst .rij.gekozen,:root[data-theme] .app.drie .lijst .rij.leest{background:var(--sel);box-shadow:none}
+  :root[data-theme] .app.drie .lijst .rij.gekozen[data-kies]{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  :root[data-theme] .app.drie .lijst .rij.leest[data-kies]{background:var(--sel)}
 }
-:root[data-theme] .rij.urg::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--brass)}
+:root[data-theme] .rij.urg::before{content:none}
 :root[data-theme] .avatar{background:var(--s2)!important;color:var(--t2)}
-:root[data-theme] .avatar .pl{background:var(--s1);color:var(--t2);box-shadow:0 0 0 1.5px var(--s1)}
+:root[data-theme] .avatar .pl{display:none}
 :root[data-theme] .zr-rij .avatar svg{color:var(--t2)}
-/* labels in plaats van gekleurde chips */
-:root[data-theme] .chip,:root[data-theme] .chip.let,:root[data-theme] .chip.ok,:root[data-theme] .chip.hoog{background:transparent;border:0;padding:0;color:var(--t2);font-weight:400}
-:root[data-theme] .chip.project{background:transparent!important;color:var(--t1);border:1px solid var(--line2);padding:1px 8px}
-:root[data-theme] .projectkies{background-color:transparent!important;color:var(--t1)!important;box-shadow:inset 0 0 0 1px var(--line2);
+/* chips: klein en rustig; problemen in rood */
+:root[data-theme] .chip{background:var(--s2);border:0;padding:1px 7px;border-radius:5px;color:var(--t2);font-weight:500}
+:root[data-theme] .chip.let,:root[data-theme] .chip.hoog{background:var(--warn-z);color:var(--warn)}
+:root[data-theme] .chip.ok{background:var(--l-do-z);color:var(--l-do)}
+:root[data-theme] .chip.project{background:transparent!important;color:var(--t2);border:0;padding:1px 0}
+:root[data-theme] .projectkies{background-color:transparent!important;color:var(--t2)!important;box-shadow:none;
   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important}
-:root[data-theme] .projectkies option{color:#0E131C}
-:root[data-theme] .prio{background:var(--brass)}
-/* knoppen: één messing hoofdknop */
-:root[data-theme] .knop{background:transparent;border-color:var(--line2);color:var(--t1)}
-:root[data-theme] .knop:hover{border-color:var(--t3)}
-:root[data-theme] .knop.primair{background:transparent;border-color:var(--line2);color:var(--t1)}
+:root[data-theme] .projectkies option{color:#1C1C1E}
+:root[data-theme] .prio{background:var(--warn)}
+/* het label: wat deze mail van je vraagt */
+.label-vraag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:5px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;
+  color:var(--lk,var(--l-info));background:var(--lkz,var(--l-info-z))}
+.label-vraag svg{width:12px;height:12px;stroke-width:2.2}
+.lv-reply{--lk:var(--l-reply);--lkz:var(--l-reply-z)} .lv-decide{--lk:var(--l-decide);--lkz:var(--l-decide-z)} .lv-do{--lk:var(--l-do);--lkz:var(--l-do-z)}
+.lv-info{--lk:var(--l-info);--lkz:var(--l-info-z)} .lv-klaar{--lk:var(--l-klaar);--lkz:var(--l-klaar-z)} .lv-check{--lk:var(--l-check);--lkz:var(--l-check-z)}
+/* knoppen: één blauwe hoofdknop, de rest wit met een fijne rand */
+:root[data-theme] .knop{background:var(--knop);border:1px solid var(--knop-rand);color:var(--t1);box-shadow:0 1px 1px rgba(0,0,0,.04)}
+:root[data-theme] .knop:hover{background:var(--hover)}
+:root[data-theme] .knop.primair{background:var(--knop);border-color:var(--knop-rand);color:var(--t1)}
 :root[data-theme] .knop.goed,:root[data-theme] .p-voet .knop.hoofd{background:var(--fill);border-color:var(--fill-b);color:var(--on)}
-:root[data-theme] .knop.klein.goed:not(#pl-bevestig):not(#afsluit-start){background:transparent;border-color:var(--line2);color:var(--t1)}
-:root[data-theme] #verzenden:not(.bevestig){background:transparent;border-color:var(--line2);color:var(--t1)}
+:root[data-theme] .knop.goed:hover,:root[data-theme] .p-voet .knop.hoofd:hover{background:color-mix(in srgb,var(--fill) 88%,#000)}
+:root[data-theme] .knop.klein.goed:not(#pl-bevestig):not(#afsluit-start){background:var(--knop);border-color:var(--knop-rand);color:var(--accent)}
+:root[data-theme] #verzenden:not(.bevestig){background:var(--knop);border-color:var(--knop-rand);color:var(--t1)}
 :root[data-theme] .knop.bevestig{background:var(--fill)!important;border-color:var(--fill-b)!important;color:var(--on)!important;animation:none}
-:root[data-theme] .p-voet:has(#verzenden.bevestig) .knop.hoofd:not(#verzenden){background:transparent;border-color:var(--line2);color:var(--t1)}
-:root[data-theme] .knop kbd{background:color-mix(in srgb,currentColor 12%,transparent)}
+:root[data-theme] .p-voet:has(#verzenden.bevestig) .knop.hoofd:not(#verzenden){background:var(--knop);border-color:var(--knop-rand);color:var(--t1)}
+:root[data-theme] .knop kbd,:root[data-theme] .p-voet kbd{display:none}
 /* knoppen op een donkere balk of melding houden de lichte tekst van die balk */
-:root[data-theme] .balk .knop,:root[data-theme] .toast .knop{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent)}
+:root[data-theme] .balk .knop,:root[data-theme] .toast .knop{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent);box-shadow:none}
 :root[data-theme] .balk .knop:hover,:root[data-theme] .toast .knop:hover{background:color-mix(in srgb,currentColor 12%,transparent);border-color:color-mix(in srgb,currentColor 55%,transparent)}
 :root[data-theme] .ikoon.rood:hover,:root[data-theme] .ikoon.voorkeur,:root[data-theme] .ikoon.voorkeur.rood{color:var(--t1);background:var(--s2)}
 :root[data-theme] .p-voet{background:var(--s1);border-top-color:var(--line)}
-:root[data-theme] .segment{background:var(--canvas);border:1px solid var(--line)}
-:root[data-theme] .segment button.aan{background:var(--s2);color:var(--t1);box-shadow:none}
-/* meldingen en blokken: neutraal, met een haarlijn links */
-:root[data-theme] .melding,:root[data-theme] .melding.info{background:transparent;border-radius:0;padding:2px 0 2px 14px;border-left:2px solid var(--line2)}
-:root[data-theme] .melding.info{border-left:0;padding-left:0}
+:root[data-theme] .segment{background:var(--s2);border:0;padding:2px}
+:root[data-theme] .segment button.aan{background:var(--knop);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+/* meldingen en blokken: een lichte tint, geen streep opzij */
+:root[data-theme] .melding{background:var(--s2);border:0;border-radius:8px;padding:9px 12px}
+:root[data-theme] .melding.info{background:transparent;padding:0}
 :root[data-theme] .melding svg,:root[data-theme] .melding.info svg{color:var(--t2)}
-:root[data-theme] .melding.fout{background:transparent;border-left-color:var(--brass)}
-:root[data-theme] .melding.fout svg{color:var(--brass)}
+:root[data-theme] .melding.fout{background:var(--warn-z)}
+:root[data-theme] .melding.fout svg{color:var(--warn)}
 :root[data-theme] .vandaag,:root[data-theme] .afsluiten,:root[data-theme] .afspr{background:var(--s1);border-color:var(--line);box-shadow:none}
 :root[data-theme] .voorstel{background:var(--s2)}
-:root[data-theme] .voortgang-balk{height:2px}
-:root[data-theme] .voortgang-balk i,:root[data-theme] .voortgang.klaar .voortgang-balk i{background:var(--t2)}
+:root[data-theme] .voortgang-balk{height:3px;border-radius:2px}
+:root[data-theme] .voortgang-balk i,:root[data-theme] .voortgang.klaar .voortgang-balk i{background:var(--accent)}
 :root[data-theme] .leeg .rond,:root[data-theme] .leegpaneel .rond{background:var(--s2);color:var(--t2)}
-:root[data-theme] .jouw-antwoord{border-left:2px solid var(--line2);background:transparent}
-/* schrijf- en leesvlak per thema; opgemaakte mail blijft op papier */
+:root[data-theme] .jouw-antwoord{border:1px solid var(--line);border-radius:8px;background:var(--hover);padding:8px 10px}
+/* schrijf- en leesvlak */
 :root[data-theme] textarea,:root[data-theme] textarea.groei,:root[data-theme] .tk-rij input{background:var(--input);color:var(--t1);border-color:var(--line2)}
-:root[data-theme] textarea#concept,:root[data-theme] #a-tekst{background:var(--input);color:var(--t1);border-color:var(--line2);color-scheme:inherit}
+:root[data-theme] textarea#concept,:root[data-theme] #a-tekst{background:var(--input);color:var(--t1);border-color:var(--line);color-scheme:inherit}
 :root[data-theme] textarea#concept::placeholder,:root[data-theme] #a-tekst::placeholder{color:var(--t3)}
-:root[data-theme] textarea:focus{outline:2px solid var(--t1);outline-offset:-1px}
+:root[data-theme] textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:-1px}
 :root[data-theme] .leesvlak{background:var(--input);color:var(--t1);border-color:var(--line);color-scheme:inherit}
 :root[data-theme] .mailframe{background:var(--papier);border-color:var(--line)}
 /* zoeken, popovers, toasts */
-:root[data-theme] .zoek{background:var(--input);border-color:var(--line2)}
-:root[data-theme] .zoek:focus-within{border-color:var(--t2);box-shadow:none}
-:root[data-theme] .zoek-res,:root[data-theme] .afs-pop,:root[data-theme] .kiezer,:root[data-theme] .overlay .vel{background:var(--s1);border-color:var(--line2);box-shadow:var(--pop)}
-:root[data-theme] .zr-rij.aan,:root[data-theme] .zr-rij:hover{background:var(--s2)}
+:root[data-theme] .zoek{background:var(--s2);border-color:transparent}
+:root[data-theme] .zoek:focus-within{background:var(--input);border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+:root[data-theme] .zoek-res,:root[data-theme] .afs-pop,:root[data-theme] .kiezer,:root[data-theme] .overlay .vel{background:var(--s1);border-color:var(--line);box-shadow:var(--pop)}
+:root[data-theme] .zr-rij.aan,:root[data-theme] .zr-rij:hover{background:var(--sel)}
 :root[data-theme] .toast svg{color:inherit}
-:root[data-theme] .toast.fout{background:var(--fill);color:var(--on)}
-:root[data-theme] .toast.fout svg{color:var(--on)}
+:root[data-theme] .toast.fout{background:var(--warn);color:#fff}
+:root[data-theme] .toast.fout svg{color:#fff}
 :root[data-theme] .greep:hover::after,:root[data-theme] .greep.actief::after{background:var(--line2)}
-:root[data-theme] .tb{background:var(--s2);color:var(--t1);border:1px dashed var(--brass);box-shadow:none}
+:root[data-theme] .tb{background:var(--sel);color:var(--t1);border:1px dashed var(--accent);box-shadow:none}
 :root[data-theme] .spook{background:var(--s2);color:var(--t1);border:1px solid var(--line2)}
-/* agenda: soort via toon en pictogram, geen kleur; messing voor nu */
-:root[data-theme] .afs{background:var(--s1);border:1px solid var(--line);border-left:1px solid var(--line);color:var(--t1)}
+/* agenda: soort via toon en pictogram; rood voor nu, zoals Agenda */
+:root[data-theme] .afs{background:var(--s1);border:1px solid var(--line);color:var(--t1)}
 :root[data-theme] .afs .afs-ik{color:var(--t2)}
-:root[data-theme] .afs.soort-les,:root[data-theme] .afs.soort-afdeling{background:var(--s2);border-color:transparent;color:var(--t1)}
-:root[data-theme] .afs.soort-overleg{background:var(--s1);border-color:var(--line2);color:var(--t1)}
+:root[data-theme] .afs.soort-les,:root[data-theme] .afs.soort-afdeling{background:var(--l-reply-z);border-color:transparent;color:var(--t1)}
+:root[data-theme] .afs.soort-overleg{background:var(--l-decide-z);border-color:transparent;color:var(--t1)}
 :root[data-theme] .afs.soort-voorlopig{background:transparent;border:1px dashed var(--t3);color:var(--t2)}
 :root[data-theme] .afs.soort-taak{background:var(--s1);border:1px dashed var(--line2);color:var(--t1)}
-:root[data-theme] .afs.focus{background:var(--s1) repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px);border:1px solid var(--line);color:var(--t1);font-weight:500}
-:root[data-theme] .afs.nu{box-shadow:inset 2px 0 0 var(--brass)}
+:root[data-theme] .afs.focus{background:var(--s2) repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px);border:1px solid var(--line);color:var(--t1);font-weight:500}
+:root[data-theme] .afs.nu{outline:1.5px solid var(--warn);outline-offset:-1.5px}
 :root[data-theme] .afs.sleept{border-color:var(--t2);box-shadow:var(--pop)}
-:root[data-theme] .nu-lijn{border-top:1.5px solid var(--brass)}
-:root[data-theme] .nu-lijn::before{background:var(--brass);width:7px;height:7px;top:-4.5px}
+:root[data-theme] .nu-lijn{border-top:1.5px solid var(--warn)}
+:root[data-theme] .nu-lijn::before{background:var(--warn);width:7px;height:7px;top:-4.5px}
 .nu-tijd{position:absolute;right:calc(100% + 6px);top:-8px;font-size:11px;font-weight:600;color:var(--brass-t);background:var(--s1);padding:0 3px;font-variant-numeric:tabular-nums}
-:root[data-theme] .pop-soort .knop.aan{border-color:var(--t1);color:var(--t1)}
-:root[data-theme] .pop-r a,:root[data-theme] .pop-notities a{color:var(--t1)}
+:root[data-theme] .pop-soort .knop.aan{border-color:var(--accent);color:var(--accent)}
+:root[data-theme] .pop-r a,:root[data-theme] .pop-notities a{color:var(--accent)}
 /* thema kiezen */
 .thema{position:relative}
 .thema-knop{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:var(--r1);color:var(--t2);font-size:12.5px}
@@ -1117,11 +1132,11 @@ main{grid-row:2;grid-column:2 / -1;min-width:0}
 .dk-leeg{margin:8px 0 14px}
 /* vinkjes: rustig vierkant in de lijnkleur, aangevinkt in inkt (selectie blijft neutraal, geen messing) */
 :root[data-theme=paper],:root[data-theme=light]{--vink-ok:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.2 2.2 4.6-4.9' fill='none' stroke='%23FDFBF6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--vink-deels:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%23FDFBF6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-:root[data-theme=dark]{--vink-ok:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.2 2.2 4.6-4.9' fill='none' stroke='%230E131C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--vink-deels:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%230E131C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme=dark]{--vink-ok:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.2 2.2 4.6-4.9' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--vink-deels:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 :root[data-theme] input[type=checkbox]{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin:0;flex:none;border:1.5px solid var(--line2);border-radius:4px;background:var(--input) center/12px 12px no-repeat;cursor:pointer;vertical-align:-3px;transition:background-color .12s,border-color .12s}
 :root[data-theme] input[type=checkbox]:hover{border-color:var(--t3)}
-:root[data-theme] input[type=checkbox]:checked{background-color:var(--t1);border-color:var(--t1);background-image:var(--vink-ok)}
-:root[data-theme] input[type=checkbox]:indeterminate{background-color:var(--t1);border-color:var(--t1);background-image:var(--vink-deels)}
+:root[data-theme] input[type=checkbox]:checked{background-color:var(--accent);border-color:var(--accent);background-image:var(--vink-ok)}
+:root[data-theme] input[type=checkbox]:indeterminate{background-color:var(--accent);border-color:var(--accent);background-image:var(--vink-deels)}
 :root[data-theme] input[type=checkbox]:focus-visible{outline:2px solid var(--t2);outline-offset:2px}
 /* Planning: het agendapaneel blijft onder de bovenbalk staan */
 @media (min-width:761px){ .pl-rechts{top:64px;max-height:calc(100vh - 76px)} }
@@ -1148,6 +1163,106 @@ main{grid-row:2;grid-column:2 / -1;min-width:0}
   .paneel{height:100dvh}
   .p-voet{padding-bottom:max(12px, env(safe-area-inset-bottom))}
 }
+
+/* ================= stap 1: Today, Mail en de open mail ================= */
+/* het open paneel ligt boven de topbalk (een grid-item met z-index 20); in drie kolommen geldt z-index:auto */
+.paneel.open{z-index:25}
+.kop-merk,.kop-streep,.zoek kbd{display:none}
+.p-beslis{background:var(--l-decide-z);border-radius:8px;padding:9px 12px;margin:0 0 14px;font-size:13px;line-height:1.45;color:var(--t1)}
+.p-beslis summary{display:flex;gap:8px;align-items:flex-start;list-style:none;cursor:pointer}
+.p-beslis summary::-webkit-details-marker{display:none}
+.p-beslis summary svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--l-decide)}
+.p-beslis summary span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p-beslis[open] summary span{display:block}
+.concept-kop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:6px}
+.concept-kop .label{margin:0}
+.concept-kop .c-schrijf{margin:0}
+.p-naar{flex:1 1 100%;order:-1;display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--t2);padding:0 2px 8px}
+.p-meta .datum{margin-left:auto}
+.p-meta .sterknop{margin-left:0}
+.vp-kop-r{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.vp-start-kop{height:32px;padding:0 14px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border-radius:8px;flex:none}
+.p-naar svg{flex:none;width:13px;height:13px;margin-top:1px}
+@container paneel (max-width:600px){.p-meta .p-adres{display:none}}
+.afspr > .knop + .meta{display:block;margin-top:8px}
+.vp{max-width:780px;padding:36px 48px 96px}
+.vp-kop h1{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.022em;margin:0}
+.vp-datum{margin:6px 0 0;font-size:13px;color:var(--t2)}
+.vp-blok{margin-top:34px}
+.vp-blok h2{font-size:15px;font-weight:650;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);letter-spacing:-.01em}
+.vp-groepen{display:flex;flex-wrap:wrap;gap:8px}
+.vp-groep{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:9px;background:var(--s1);transition:background var(--snel,140ms)}
+.vp-groep:hover{background:var(--hover)}
+.vp-n{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.vp-start{margin-top:16px;height:36px;padding:0 16px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;border-radius:8px}
+.vp-start svg{width:16px;height:16px}
+.vp-start-n{font-weight:400;margin-left:6px;opacity:.88}
+.vp-noot{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;font-size:13px;color:var(--t2)}
+.vp-noot svg{width:16px;height:16px;margin-top:2px}
+.vp-dag{display:grid}
+.vp-afs{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.vp-afs:last-child{border-bottom:0}
+.vp-tijd{color:var(--t2);font-variant-numeric:tabular-nums}
+.vp-titel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-afs.voorbij{color:var(--t3)}
+.vp-afs.voorbij .vp-tijd{color:var(--t3)}
+.vp-afs.loopt .vp-titel{font-weight:600}
+.vp-leeg{margin:2px 0;font-size:13px;color:var(--t2)}
+.vp-meer{display:inline-block;margin-top:10px;font-size:13px}
+.vp-deed{list-style:none;margin:0;padding:0}
+.vp-deed li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px}
+.vp-deed svg{width:16px;height:16px;margin-top:2px;color:var(--t2)}
+.vp .dk-regels{border-top:0;margin:0;padding:0}
+.vp .dk-regels .vd-r{font-size:13px}
+.mail-regel{display:flex;align-items:center;gap:10px;padding:0 8px 10px;font-size:12px;color:var(--t2);min-width:0}
+:root[data-theme] .link{color:var(--accent)}
+.mail-regel .link{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--t1)}
+.mail-regel svg{width:14px;height:14px}
+.mail-regel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdgroep{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:18px 4px 6px;font-size:13px;font-weight:400;letter-spacing:0}
+.tdgroep:first-of-type{margin-top:4px}
+.tdgroep .n{font-size:12px;font-weight:600;color:var(--t2);font-variant-numeric:tabular-nums}
+.tdgroep .uitleg{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tdgroep .knop{margin-left:4px;flex:none}
+.rij .chips .label-vraag{height:18px;padding:0 6px;font-size:12px}
+.rij-door{display:flex;align-items:center;gap:8px;width:100%;margin-top:18px;padding:10px 8px;border-top:1px solid var(--line);text-align:left;border-radius:0 0 8px 8px}
+.rij-door:hover{background:var(--hover)}
+.rij-door .n{font-size:12px;font-weight:600;color:var(--t2);font-variant-numeric:tabular-nums}
+.rij-door .uitleg{font-size:12px;color:var(--t3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rij-door>svg:last-child{margin-left:auto;width:14px;height:14px;color:var(--t3)}
+/* de open mail */
+.p-kop{align-items:flex-start}
+.p-kop-tekst{min-width:0;flex:1}
+.p-kop h2{font-size:17px;line-height:1.25;font-weight:650;letter-spacing:-.015em;margin:0 0 8px}
+.p-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--t2)}
+.p-meta .van{color:var(--t1);font-weight:600}
+.p-meta .p-adres,.p-meta .datum{color:var(--t3)}
+.p-meta2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.p-samenvatting{font-size:15px;line-height:1.5;color:var(--t1);margin:0 0 14px;max-width:70ch}
+.lijkt-regel{display:flex;gap:10px;align-items:flex-start;background:var(--l-do-z);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.45}
+.lijkt-regel>svg{color:var(--l-do);width:16px;height:16px;margin-top:2px}
+.lr-tekst{flex:1;min-width:0}
+.lr-knoppen{display:flex;gap:6px;flex:none}
+details.jouw{margin-top:4px}
+details.jouw summary{font-size:12px;color:var(--accent);cursor:pointer}
+details.jouw .jouw-antwoord{margin-top:6px;white-space:pre-wrap;max-height:180px;overflow:auto}
+.p-stil{margin-top:20px;border-top:1px solid var(--line)}
+.p-stil>details{border-bottom:1px solid var(--line)}
+.p-stil>details>summary{display:flex;align-items:center;gap:8px;padding:11px 2px;font-size:13px;color:var(--t1);cursor:pointer;list-style:none;min-width:0}
+.p-stil>details>summary::-webkit-details-marker{display:none}
+.p-stil>details>summary>svg{width:16px;height:16px;color:var(--t2);flex:none}
+.p-stil>details[open]>summary{font-weight:600}
+.p-stil-voor{flex:1;min-width:0;margin-left:4px;color:var(--t3);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-stil>details[open] .p-stil-voor{display:none}
+.p-stil>details>:not(summary){margin-bottom:14px}
+.p-stil .achtergrond{margin:0}
+.vraag-claude .chat{margin-top:2px}
+.meer-knop .lbl{display:inline}
+#verzenden .tel{position:static;display:inline;min-width:0;height:auto;line-height:inherit;padding:0;margin-left:6px;font-size:12px;font-weight:500;background:none;color:var(--t2);box-shadow:none;border-radius:0}
+#verzenden .wie{font-weight:400;margin-left:6px;opacity:.85}
+#verzenden .wie::before{content:"· "}
+.leegpaneel .sneltoetsen{display:none}
+@media (max-width:760px){.vp{padding:20px 4px 96px}.vp-kop h1{font-size:22px}.vp-afs{grid-template-columns:92px minmax(0,1fr) auto}.lr-knoppen{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1256,6 +1371,7 @@ function opstartWeg(meteen){
 }
 const post = (naam, data) => api("/api/"+naam, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data||{})});
 const IKONEN = {
+  zon:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   thema:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
   tandwiel:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   bezem:'<path d="M14.5 9.5 21 3"/><path d="M9 9l6 6"/><path d="M9 9l-5.2 5.2a2 2 0 0 0 0 2.8l3.2 3.2a2 2 0 0 0 2.8 0L15 15"/><path d="M6.5 16.5l1.5 1.5"/>',
@@ -1327,18 +1443,28 @@ const avatar = (it, klein) => { const a = afzender(it.van);
 let D = null, staat = {project:"alles", tab:"te_doen", open:null, lees:null, anker:null, gekozen:new Set(), geenAuto:false, planDag:null,
                        td:"open", detail:null};
 const leesCache = {};   // id -> volledige mail (met tekst) voor Opruimen
-try { const o = JSON.parse(localStorage.getItem("mailagent-ui")||"{}"); Object.assign(staat, {project:o.project||"alles", tab:o.tab||"te_doen"}); } catch(e){}
-if (!["te_doen","planning","opruimen"].includes(staat.tab)) staat.tab = "te_doen";
+try { const o = JSON.parse(localStorage.getItem("mailagent-ui")||"{}"); Object.assign(staat, {project:o.project||"alles"}); } catch(e){}
+staat.tab = "vandaag";   // elke sessie begint op Today: eerst zien wat er vandaag speelt, dan de mail
 const breed = () => window.matchMedia("(min-width:1100px)").matches;
-const drieKolommen = () => breed() && staat.tab !== "planning";
+const drieKolommen = () => breed() && staat.tab !== "planning" && staat.tab !== "vandaag";
 // Eén vraag per mail. De groepen bepalen ook de volgorde van J en K.
 const GROEPEN = [["reply", "Reply", "a draft is ready"], ["decide", "Decide", "your answer goes into the draft"],
-                 ["do", "Do", "becomes a task"], ["check", "Check yourself", "read these yourself"]];
-const GROEP_NR = {reply: 0, decide: 1, do: 2, check: 3};
+                 ["do", "Do", "becomes a task"], ["check", "Check yourself", "read these yourself"],
+                 ["info", "For information", "nothing to answer"], ["klaar", "Probably handled", "you seem to have answered these already"]];
+const GROEP_NR = {reply: 0, decide: 1, do: 2, check: 3, info: 4, klaar: 5};
+// het label: wat deze mail van je vraagt, overal in dezelfde kleur en dezelfde woorden
+const LABELS = {reply: ["reply", "Reply"], decide: ["potlood", "Decide"], do: ["task", "Do"], check: ["slot", "Check yourself"],
+                info: ["eye", "For information"], klaar: ["check", "Probably handled"]};
+function labelHTML(it, tekst){
+  const g = groepVan(it), [i, t] = LABELS[g];
+  return `<span class="label-vraag lv-${g}">${ik(it.status === "fout" ? "alert" : i)}${esc(tekst || t)}</span>`;
+}
 const isReview = it => /\b(review|reviewer|referee|beoordel)/i.test(`${it.onderwerp || ""} ${it.samenvatting || ""}`);
 function groepVan(it){
   if (it.uitnodiging){ const z = it.uitnodiging.soort; return z === "nieuw" || z === "tegenvoorstel" ? "decide" : "check"; }   // je antwoordt in Agenda
-  if (it.status === "fout" || it.status === "handmatig" || it.actie === "ter_info" || it.actie === "negeren") return "check";
+  if (it.status === "fout" || it.status === "handmatig") return "check";
+  if (it.lijkt_beantwoord) return "klaar";
+  if (it.actie === "ter_info" || it.actie === "negeren") return "info";
   if (it.vragen || (it.actie === "taak" && isReview(it))) return "decide";     // review-uitnodigingen: eerst ja of nee
   if (it.actie === "taak") return "do";
   return "reply";
@@ -1603,11 +1729,12 @@ function werkSpiegelBij(){
   veld.style.height = "auto"; veld.style.height = Math.max(parseFloat(c.minHeight) || 0, veld.scrollHeight + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth)) + "px";
   const n = reeksen.filter(r => r[2] === "gat").length, s = document.getElementById("verzenden");
   if (s && !s.classList.contains("bevestig")){
-    s.classList.toggle("wacht", n > 0);
+    s.classList.toggle("wacht", n > 0 || !veld.value.trim());
     let t = s.querySelector(".tel");
-    if (n){ if (!t){ t = document.createElement("span"); t.className = "tel"; s.append(t); } t.textContent = n; t.setAttribute("aria-label", `${n} to fill in`);
+    if (n){ if (!t){ t = document.createElement("span"); t.className = "tel"; s.append(t); } t.textContent = `${n} to fill in`;
       s.title = `${n === 1 ? "1 open point is" : n + " open points are"} still empty. Fill ${n === 1 ? "it" : "them"} in, then you can send`; }
-    else if (t){ t.remove(); s.title = "Send straight away; a second click confirms (⇧⌘↵)"; }
+    else if (t){ t.remove(); }
+    if (!n) s.title = veld.value.trim() ? "Send from attaché: you confirm first, and can undo for a few seconds" : "Write or generate a draft first, then you can send";
   }
 }
 window.addEventListener("resize", () => werkSpiegelBij());
@@ -1759,7 +1886,7 @@ function bewaarTekst(id, concept){
   if (it) it.concept = concept;
   concepten[id] = concept;
 }
-function toast(tekst, fout, knop){
+function toast(tekst, fout, knop, opties = {}){
   if(!tekst) return;
   const knoppen = !knop ? [] : Array.isArray(knop) ? knop : [knop];
   const t = document.createElement("div");
@@ -1769,9 +1896,11 @@ function toast(tekst, fout, knop){
     (knoppen.length ? `<div class="knoppen">${knoppen.map((k, i) => `<button class="knop" data-i="${i}"${k.label === "Undo" ? ' title="Undo (Z)"' : ""}>${esc(k.label)}</button>`).join("")}</div>` : "");
   t.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { t.remove(); knoppen[Number(b.dataset.i)].doe(); }));
   const bak = document.getElementById("toasts");
+  if (opties.vast) t.dataset.vast = "1";   // bv. Undo bij versturen: blijft tot het moment voorbij is
   bak.append(t);
-  while (bak.children.length > 2) bak.firstElementChild.remove();   // hooguit twee tegelijk
-  setTimeout(() => t.remove(), fout || /⌘V/.test(tekst) || knoppen.length > 2 ? 12000 : knoppen.length ? 8000 : 3500);   // instructie of vraag: langer in beeld
+  while (bak.children.length > 2){ const weg = [...bak.children].find(c => !c.dataset.vast); if (!weg) break; weg.remove(); }   // hooguit twee tegelijk
+  setTimeout(() => t.remove(), opties.duur || (fout || /⌘V/.test(tekst) || knoppen.length > 2 ? 12000 : knoppen.length ? 8000 : 3500));   // instructie of vraag: langer in beeld
+  return t;
 }
 
 // rij laten wegschuiven voordat hij uit de lijst gaat
@@ -1837,6 +1966,7 @@ function teken(){
   }
   app.classList.toggle("tab-planning", staat.tab === "planning");
   app.classList.toggle("tab-todo", staat.tab === "te_doen");
+  app.classList.toggle("tab-vandaag", staat.tab === "vandaag");
   const metDag = wordtDrie && staat.tab === "te_doen" && breedDag() && !taak && vandaagKolom();   // het taakpaneel heeft zijn eigen dag
   app.classList.toggle("next-up", !vandaagKolom());
   app.classList.toggle("met-dag", metDag);
@@ -1854,9 +1984,10 @@ function teken(){
   const tel = n => n === "alles" ? alleWacht.length : alleWacht.filter(i => i.project === n).length;
   const inPlan = filter(D.taken, true).filter(t => !t.gepland).length;
   const opruimN = filter(D.info).length + filter(D.overgeslagen).length;
-  const weergaven = [["te_doen","inbox","To do",teDoen().length],["planning","calendar","Planning",inPlan],["opruimen","bezem","Tidy up",opruimN]];
+  const nodig = teDoen().filter(i => !["info", "klaar"].includes(groepVan(i))).length;
+  const weergaven = [["vandaag","zon","Today",0],["te_doen","inbox","Mail",nodig],["planning","calendar","Planning",inPlan]];
   document.getElementById("nav").innerHTML =
-    weergaven.map(([k,i,l,n]) => `<button class="nav${staat.tab===k?" actief":""}" data-tab="${k}"${staat.tab===k ? ' aria-current="page"' : ""} aria-label="${l}${n ? ", " + n : ""}" title="${l}${n ? " · " + n : ""}">${ik(i)}<span class="navtekst">${l}</span>${n ? `<span class="tel">${n}</span>` : ""}${k === "te_doen" && heeftUrgent() ? `<span class="nav-dot" title="Something needs attention"></span>` : ""}</button>`).join("");
+    weergaven.map(([k,i,l,n]) => `<button class="nav${staat.tab===k || (k === "te_doen" && staat.tab === "opruimen")?" actief":""}" data-tab="${k}"${staat.tab===k ? ' aria-current="page"' : ""} aria-label="${l}${n ? ", " + n : ""}" title="${l}${n ? " · " + n : ""}">${ik(i)}<span class="navtekst">${l}</span>${n ? `<span class="tel">${n}</span>` : ""}${k === "te_doen" && heeftUrgent() ? `<span class="nav-dot" title="Something needs attention"></span>` : ""}</button>`).join("");
   projectMenu = () => `<div class="pf-menu" role="menu">`
     + [{naam:"alles"}, ...D.projecten].map(p => `
     <button class="nav${p.naam===staat.project?" actief":""}" data-project="${esc(p.naam)}" title="${esc(naamProject(p.naam))}">
@@ -1867,12 +1998,12 @@ function teken(){
   knop.classList.toggle("bezig", D.ophalen.bezig);
   knop.querySelector(".navtekst").textContent = D.ophalen.bezig ? "Getting mail…" : "Get mail";
   document.getElementById("status").textContent = D.ophalen.bezig ? "Claude is sorting your email and writing drafts" : (D.ophalen.laatste || "");
-  const titels = {te_doen:"To do", planning:"Planning", opruimen:"Tidy up"};
+  const titels = {vandaag:"Today", te_doen:"Mail", planning:"Planning", opruimen:"Just filing"};
   document.getElementById("titel").textContent = titels[staat.tab];
   document.getElementById("pf-naam").textContent = "· " + (staat.project === "alles" ? "All projects" : naamProject(staat.project));
   document.getElementById("koptel").textContent = "";
   document.getElementById("status").textContent = D.ophalen.bezig ? "Claude is sorting your email and writing drafts"
-    : (D.ophalen.laatste || (D.volgende_ronde ? `Next round at ${D.volgende_ronde}` : ""));
+    : (D.ophalen.laatste || (D.volgende_ronde ? `Next check at ${D.volgende_ronde}` : ""));
 
   const inhoud = document.getElementById("inhoud");
   const nAfg = filter(D.afgehandeld || []).length;
@@ -1888,7 +2019,8 @@ function teken(){
   const focusPlan = !fp ? null : fp.id === "pl-blok" ? "#pl-blok" : fp.dataset.kaart ? `[data-kaart="${fp.dataset.kaart}"]`
     : fp.dataset.herplan ? `[data-herplan="${fp.dataset.herplan}"]` : `[data-kaartweg="${fp.dataset.kaartweg}"]`;
   if (staat.tab === "te_doen" && staat.td === "afgehandeld") inhoud.innerHTML = tekenAfgehandeld();
-  else if (staat.tab === "te_doen") inhoud.innerHTML = (vandaagKolom() ? (wordtDrie ? "" : tekenVandaag()) : tekenNextUp()) + tekenVoortgang() + tekenWachtOp() + tekenBeoordelen(teDoen()) + tekenBelangrijk();
+  else if (staat.tab === "vandaag") inhoud.innerHTML = tekenVandaagPlaats();
+  else if (staat.tab === "te_doen") inhoud.innerHTML = tekenMailRegel() + tekenBeoordelen(teDoen()) + tekenFilingRij() + tekenWachtOp() + tekenBelangrijk();
   else if (staat.tab === "planning"){ inhoud.innerHTML = tekenPlanning(); requestAnimationFrame(pasPlHoogteAan); }
   else inhoud.innerHTML = tekenOpruimen();
   if (focusSel){ const terug = document.querySelector(`main .rij${focusSel}`); if (terug) terug.focus({preventScroll: true}); else staat.focusNa = true; }
@@ -1902,6 +2034,7 @@ function teken(){
 
   // derde kolom / paneel
   if (taak || antwoord) return;
+  if (staat.tab === "vandaag") return sluitPaneel();
   if (staat.detail != null) return tekenDetail(staat.detail);
   if (staat.tab === "te_doen" && staat.td === "afgehandeld"){
     const lijst = filter(D.afgehandeld || []);
@@ -1911,7 +2044,7 @@ function teken(){
   if (staat.tab === "opruimen"){
     const lijst = opruimLijst();
     if (staat.lees !== null && !lijst.some(i => i.id === staat.lees)) staat.lees = null;
-    if (staat.lees === null && drieKolommen() && lijst.length && !staat.geenAuto) staat.lees = lijst[0].id;
+    if (staat.lees === null && drieKolommen() && lijst.length && !staat.geenAuto) staat.lees = staat.autoLees = lijst[0].id;
     if (staat.lees !== null) return tekenLees(staat.lees);
     return drieKolommen() ? tekenLeegPaneel() : sluitPaneel();
   }
@@ -1927,7 +2060,7 @@ function teken(){
   }
   if (drieKolommen()){
     const lijst = teDoen();
-    if (staat.tab === "te_doen" && lijst.length && !staat.geenAuto){ staat.open = lijst[0].id; return teken(); }
+    if (staat.tab === "te_doen" && lijst.length && !staat.geenAuto){ staat.open = staat.autoOpen = lijst[0].id; return teken(); }
     tekenLeegPaneel();
   } else sluitPaneel();
 }
@@ -2004,7 +2137,7 @@ document.addEventListener("click", ev => {
   stil("verstuurd-openen", {message_id: b.dataset.verstuurdopen}).then(j => { if (!j.ok) toast(j.melding, true); });
 });
 async function openLees(id){
-  staat.lees = id; staat.detail = null; staat.geenAuto = false; taak = null; antwoord = null; teken();
+  staat.autoLees = null; staat.lees = id; staat.detail = null; staat.geenAuto = false; taak = null; antwoord = null; teken();
   document.querySelector(`.rij[data-kies="${id}"]`)?.scrollIntoView({block:"nearest"});
 }
 
@@ -2015,9 +2148,23 @@ function zetGelezen(id){
   if (!it || it.gelezen || gelezenGestuurd.has(id)) return;
   gelezenGestuurd.add(id);
   stil("gelezen", {id});
+  gelezenNu.push(id);
+}
+// Openen markeert pas als gelezen als je de mail zelf opende en hem twee seconden open had. Wat attaché zelf voor je opent
+// (de eerste mail bij het starten) blijft ongelezen in Mail.
+const gelezenNu = [];   // deze sessie als gelezen gemarkeerd, voor de regel bovenaan
+let gelezenTimer = null, gelezenVoor = null;
+function planGelezen(id, zelfGeopend){
+  if (!zelfGeopend){ clearTimeout(gelezenTimer); gelezenVoor = null; return; }
+  if (gelezenVoor === id) return;   // hertekenen van dezelfde mail zet de klok niet terug
+  clearTimeout(gelezenTimer); gelezenVoor = id;
+  gelezenTimer = setTimeout(() => { gelezenVoor = null;
+    const p = document.getElementById("paneel");
+    if (p.classList.contains("open") && (Number(p.dataset.id) === id || Number(p.dataset.lees) === id)) zetGelezen(id);
+  }, 2000);
 }
 function tekenLees(id){
-  zetGelezen(id);
+  planGelezen(id, staat.autoLees !== id);
   const p = document.getElementById("paneel"), basis = opruimLijst().find(i => i.id === id);
   if (!basis) return;
   const m = leesCache[id], a = afzender(basis.van), gw = gewoonte(basis);
@@ -2432,7 +2579,7 @@ function tekenVandaag(inKolom){
   if (o.belangrijk) regels.push(`<div class="vd-r">${ik("ster")}<span>${o.belangrijk === 1 ? "1 email" : o.belangrijk + " emails"} from an important sender in To do.</span></div>`);
   if (o.blijft_liggen_n) regels.push(`<div class="vd-r">${ik("alert")}<span>${o.blijft_liggen_n === 1 ? "1 email has" : o.blijft_liggen_n + " emails have"} been waiting for two working days or more: ${o.blijft_liggen.slice(0, 3).map(b => `${esc(afzender(b.van).naam)} (${b.dagen} d)`).join(", ")}.</span>
       <button class="knop klein" data-openmail="${o.blijft_liggen[0].id}">Open oldest</button></div>`);
-  if (o.wacht_op) regels.push(`<div class="vd-r">${ik("wacht")}<span>${o.wacht_op === 1 ? "1 email has had no reply after three working days. It is listed below." : o.wacht_op + " emails have had no reply after three working days. They are listed below."}</span></div>`);
+  if (o.wacht_op) regels.push(`<div class="vd-r">${ik("wacht")}<span>${o.wacht_op === 1 ? "1 email has had no reply after three working days. It is listed below." : o.wacht_op + " emails have had no reply after three working days. They are in Mail, under Waiting on others."}</span></div>`);
   if (o.lijkt_gedaan) regels.push(`<div class="vd-r">${ik("check")}<span>${o.lijkt_gedaan === 1 ? "1 task or email looks" : o.lijkt_gedaan + " tasks and emails look"} done already. Tick off what is correct.</span><button class="knop klein" data-tab="planning">View</button></div>`);
   const titel = new Date().toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long"});
   if (inKolom) return `<div class="dk-regels">${regels.length ? regels.join("") : `<div class="vd-r">${ik("check")}<span>Nothing urgent: no deadlines this week and nothing waiting for a while.</span></div>`}</div>`;
@@ -2463,6 +2610,75 @@ function tekenNextUp(){
     <button class="knop klein" data-dagopen="1" title="Your day, deadlines and what is waiting ( ] )">Day</button></div>`;
 }
 let projectMenu = () => "";
+
+// ---------------- Today: waar elke sessie begint ----------------
+const meervoud = (n, een, veel) => `${n} ${n === 1 ? een : (veel || een + "s")}`;
+function tekenVandaagPlaats(){
+  const o = D.ochtend || {deadlines: [], ingepland: []}, vandaag = isoDag(new Date());
+  if (D.agenda_aan && dagen[vandaag] === undefined) laadDag(vandaag);
+  const titel = new Date().toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
+  // wat er op je wacht, per label
+  const lijst = filter([...D.zelf, ...D.wacht]).filter(i => !verborgen.has(i.id)), tel = {};
+  lijst.forEach(i => { const g = groepVan(i); tel[g] = (tel[g] || 0) + 1; });
+  const eerste = teDoen().find(i => !["info", "klaar"].includes(groepVan(i)));
+  const groepen = GROEPEN.filter(([k]) => tel[k]).map(([k, naam]) =>
+    `<button class="vp-groep" data-groepopen="${k}"><span class="label-vraag lv-${k}">${ik(LABELS[k][0])}${naam}</span><span class="vp-n">${tel[k]}</span></button>`).join("");
+  const wachten = (D.wacht_op || []).filter(w => w.herinner_op <= vandaag).length;
+  // je dag
+  const afs = Array.isArray(dagen[vandaag]) ? dagen[vandaag].filter(a => !a.heledag && !a.vrij).sort((a, b) => a.start.localeCompare(b.start)) : null;
+  const nu = Date.now();
+  const dagFout = dagen[vandaag] && dagen[vandaag].fout;
+  const dagRegels = !D.agenda_aan ? "" : dagFout ? `<p class="vp-leeg">${esc(dagFout)}</p>` : afs === null ? `<p class="vp-leeg">Loading your day…</p>`
+    : (afs.length ? afs.map(a => { const voorbij = Date.parse(a.eind) < nu, loopt = !voorbij && Date.parse(a.start) <= nu;
+        return `<div class="vp-afs${voorbij ? " voorbij" : ""}${loopt ? " loopt" : ""}"><span class="vp-tijd">${a.start.slice(11, 16)}–${a.eind.slice(11, 16)}</span><span class="vp-titel">${esc(a.titel)}</span>${loopt ? `<span class="chip let">now</span>` : ""}</div>`; }).join("")
+      : `<p class="vp-leeg">No events today.</p>`)
+    + (o.ingepland || []).map(t => `<div class="vp-afs taak"><span class="vp-tijd">${t.gepland.slice(11, 16)}</span><span class="vp-titel">${esc(t.omschrijving)}</span><span class="chip">${ik("task")}task</span></div>`).join("");
+  // wat attaché vandaag deed
+  const afg = (D.afgehandeld || []).filter(i => String(i.afgehandeld || "").slice(0, 10) === vandaag);
+  const plekken = {};
+  afg.filter(i => i.opgeruimd).forEach(i => { const k = i.opgeborgen_in || "your archive"; plekken[k] = (plekken[k] || 0) + 1; });
+  const nOpgeborgen = Object.values(plekken).reduce((a, b) => a + b, 0);
+  const apart = (D.overgeslagen || []).filter(i => String(i.datum || "").slice(0, 10) === vandaag).length;
+  const deed = [];
+  if (afg.length) deed.push(`<li>${ik("check")}<span>You handled ${meervoud(afg.length, "email")} today.</span></li>`);
+  if (nOpgeborgen) deed.push(`<li>${ik("folder")}<span>attaché filed ${nOpgeborgen}: ${Object.entries(plekken).map(([k, n]) => `${esc(k)} ${n}`).join(" · ")}.</span></li>`);
+  if (gelezenNu.length) deed.push(`<li>${ik("eye")}<span>Marked ${meervoud(gelezenNu.length, "email")} as read in Mail, after you opened ${gelezenNu.length === 1 ? "it" : "them"}.</span></li>`);
+  if (apart) deed.push(`<li>${ik("bezem")}<span>Set ${meervoud(apart, "newsletter or advert", "newsletters and adverts")} aside in Just filing.</span></li>`);
+  const ronde = D.ophalen.bezig ? "Claude is sorting your email and writing drafts…" : "";
+  const deedKort = [nOpgeborgen ? `filed ${nOpgeborgen}` : "", gelezenNu.length ? `marked ${gelezenNu.length} read` : "", apart ? `set ${apart} aside` : ""].filter(Boolean);
+  const deedRegel = deedKort.length ? `attaché ${deedKort.join(", ")} today` : "";
+  return `<div class="vp">
+    <header class="vp-kop"><div class="vp-kop-r"><h1>Today</h1>${eerste ? `<button class="knop goed vp-start-kop" data-startmail="${eerste.id}">${ik("inbox")}Start with mail</button>` : ""}</div><p class="vp-datum">${esc(titel)}${ronde ? ` · ${ronde}` : ""}${deedRegel ? ` · <a class="link" href="#vp-deed">${deedRegel}</a>` : ""}</p></header>
+    ${D.agenda_aan ? `<section class="vp-blok"><h2>Your day</h2><div class="vp-dag">${dagRegels}</div>
+      <button class="link vp-meer" data-tab="planning">Open Planning</button></section>` : ""}
+    <section class="vp-blok"><h2>Deadlines and loose ends</h2>${tekenVandaag(true)}</section>
+    <section class="vp-blok vp-wacht"><h2>Waiting for you</h2>
+      ${lijst.length ? `<div class="vp-groepen">${groepen}</div>
+        ${eerste ? `<button class="knop goed vp-start" data-startmail="${eerste.id}">${ik("inbox")}Start with mail<span class="vp-start-n">${tel.reply || tel.decide || tel.do || tel.check ? meervoud((tel.reply || 0) + (tel.decide || 0) + (tel.do || 0) + (tel.check || 0), "email") + " need you" : ""}</span></button>` : ""}`
+        : `<p class="vp-leeg">All caught up. Nothing is waiting for you.</p>`}
+      ${wachten ? `<p class="vp-noot">${ik("wacht")}<span>${meervoud(wachten, "email")} you sent ${wachten === 1 ? "has" : "have"} had no reply for three working days. <button class="link" data-tab="te_doen">See them in Mail</button></span></p>` : ""}
+    </section>
+    <section class="vp-blok" id="vp-deed"><h2>What attaché did today</h2>
+      ${deed.length ? `<ul class="vp-deed">${deed.join("")}</ul>` : `<p class="vp-leeg">Nothing yet today.</p>`}
+      ${afg.length ? `<button class="link vp-meer" data-handled="1">See everything you handled</button>` : ""}</section>
+  </div>`;
+}
+// boven de lijst in Mail: één regel over vandaag
+function tekenMailRegel(){
+  if (staat.td === "afgehandeld") return "";
+  const o = D.ochtend || {deadlines: []}, vandaag = isoDag(new Date());
+  const afs = Array.isArray(dagen[vandaag]) ? dagen[vandaag].filter(a => !a.heledag && !a.vrij && Date.parse(a.eind) > Date.now()) : [];
+  const delen = [];
+  if (afs.length) delen.push(meervoud(afs.length, "event") + " still today");
+  if (o.deadlines.length) delen.push(meervoud(o.deadlines.length, "deadline") + " this week");
+  return `<div class="mail-regel"><button class="link" data-tab="vandaag">${ik("zon")}Today</button>${delen.length ? `<span>${delen.join(" · ")}</span>` : ""}</div>`;
+}
+// onder de lijst: wat alleen nog opgeborgen hoeft te worden (nu nog in een eigen weergave)
+function tekenFilingRij(){
+  if (staat.td === "afgehandeld") return "";
+  const n = filter(D.info).length + filter(D.overgeslagen).length;
+  return `<button class="rij-door" data-tab="opruimen"><span class="label-vraag lv-info">${ik("bezem")}Just filing</span><span class="n">${n}</span><span class="uitleg">newsletters and FYI email to file or bin</span>${ik("chevron")}</button>`;
+}
 function tekenDagkol(){
   const vandaag = isoDag(new Date());
   if (dagen[vandaag] === undefined && D.agenda_aan) laadDag(vandaag);
@@ -2800,12 +3016,12 @@ function tekenBeoordelen(items){
   let vorige = null;
   return items.map(it => { const a = afzender(it.van), [ai, al] = ACTIES[it.actie] || ["mail", it.actie];
     const g = groepVan(it), kop = g !== vorige ? (() => { const [, naam, uitleg] = GROEPEN[GROEP_NR[g]];
-      return `${vorige ? "</div>" : ""}<div class="tdgroep" role="heading" aria-level="2">${naam}<span class="n">${tel[g]}</span><span class="uitleg">${uitleg}</span></div><div class="lijst">`; })() : "";
+      const alle = g === "klaar" ? items.filter(x => groepVan(x) === "klaar").map(x => x.id).join(",") : "";
+      return `${vorige ? "</div>" : ""}<h2 class="tdgroep tdg-${g}"><span class="label-vraag lv-${g}">${ik(LABELS[g][0])}${naam}</span><span class="n">${tel[g]}</span><span class="uitleg">${uitleg}</span>${alle ? `<button class="knop klein" data-alleklaar="${alle}" title="Mark all ${tel[g]} as done and file them, with Undo">Mark all done</button>` : ""}</h2><div class="lijst">`; })() : "";
     vorige = g;
     // één label: wat er van jou nodig is; deadline erbij als die er is
     const dl = it.deadline ? ` · ${new Date(it.deadline + "T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}` : "";
     const chips = [];
-    if (it.lijkt_beantwoord) chips.push(`<span class="chip ok">${ik("check")}Looks answered</span>`);
     if (it.status === "handmatig") chips.push(`<span class="chip">${ik("slot")}Private sender</span>`);
     else if (it.status === "fout") chips.push(`<span class="chip let">${ik("alert")}Claude could not handle this</span>`);
     if (it.deadline) chips.push(`<span class="chip${it.deadline < isoDag(new Date()) ? " let" : ""}">${ik("clock")}${dl.replace(" · ", "")}</span>`);
@@ -3008,7 +3224,8 @@ function tekenBalk(){
 const UITN_KOP = {nieuw: "Invitation", gewijzigd: "Invitation changed", afgezegd: "Cancelled", tegenvoorstel: "New time proposed",
                   antwoord: "Reply to your invitation", bestand: "Calendar file"};
 function vraagChip(it){
-  if (it.uitnodiging) return `<span class="chip vraag">${ik("calendar")}${UITN_KOP[it.uitnodiging.soort] || "Invitation"}</span>`;
+  if (it.uitnodiging) return labelHTML(it, UITN_KOP[it.uitnodiging.soort] || "Invitation");
+  if (it) return labelHTML(it, it.status === "handmatig" ? "Private sender" : "");
   const g = groepVan(it);
   const [i, t] = it.status === "handmatig" ? ["slot", "Private sender"] : it.status === "fout" ? ["alert", "Check yourself"]
     : it.actie === "ter_info" || it.actie === "negeren" ? ["eye", "For your information"]
@@ -3020,7 +3237,9 @@ function hoofdActie(it){
   if (it.uitnodiging) return "gedaan";                          // antwoorden doe je in Agenda; hier berg je de mail op
   if (it.lijkt_beantwoord || it.actie === "ter_info" || it.actie === "negeren") return "gedaan";
   if (it.status === "handmatig" && !String(concepten[it.id] ?? it.concept ?? "").trim()) return "gedaan";   // niets bij Claude, nog geen tekst
-  if (groepVan(it) === "decide") return "antwoord";             // je beslissing gaat in het antwoord
+  const g = groepVan(it), heeftTekst = !!String(concepten[it.id] ?? it.concept ?? "").trim();
+  if ((g === "reply" || g === "decide") && !heeftTekst) return "schrijf";   // nog geen concept: eerst laten schrijven
+  if (g === "decide") return "antwoord";             // je beslissing gaat in het antwoord
   if (it.actie === "taak") return "taak";                       // werk: inplannen
   return "antwoord";
 }
@@ -3061,7 +3280,7 @@ function uitnodigingHTML(it){
 }
 function tekenPaneel(it){
   const p = document.getElementById("paneel");
-  zetGelezen(it.id);
+  planGelezen(it.id, staat.autoOpen !== it.id);
   const af = afspr[it.id];
   const sig = JSON.stringify([it, bewerkt[it.id] || null, schrijft.has(it.id), drieKolommen(), chats[it.id] ? chats[it.id].versie : 0,
                               af ? [af.laden, af.fout, af.data, [...af.gekozen], af.vast, af.bezig] : null]);
@@ -3078,41 +3297,39 @@ function tekenPaneel(it){
   const origOpen = zelfdeMail && p.querySelector("details.origineel")?.open;
   const focusId = zelfdeMail && p.contains(document.activeElement) ? document.activeElement.id : null;
   p.dataset.id = it.id; p.dataset.sleutel = ""; p.dataset.lees = "";
+  const acc = (D.accounts || {})[it.bron], kanSturen = !acc || acc.versturen;
+  const naarWie = acc && acc.allen ? "reply to all" : "sender only";
+  const naarRegel = `To ${a.naam}${a.adres && a.adres !== a.naam ? ` <${a.adres}>` : ""} · ${acc && acc.allen ? "Cc: everyone on the original" : "no Cc"}`;   // ruwe tekst: alleen via textContent of toast() in beeld
   p.innerHTML = `
-    <div class="p-kop">${avatar(it)}
-      <div style="min-width:0"><h2>${esc(it.onderwerp)}</h2><div class="van">${esc(a.naam)} · ${esc(a.adres)} · ${datum(it.datum)}
+    <div class="p-kop">
+      <div class="p-kop-tekst"><h2>${esc(it.onderwerp)}</h2>
+        <div class="p-meta">${vraagChip(it)}<span class="van">${esc(a.naam)}</span><span class="p-adres">${esc(a.adres)}</span><span class="datum">${datum(it.datum)}</span>
           <button class="ikoon sterknop${it.belangrijk ? " aan" : ""}" data-ster="${esc(a.adres)}" data-naam="${esc(a.naam)}" data-aan="${it.belangrijk ? "0" : "1"}"
             title="${it.belangrijk ? "Important sender: click to remove" : "Mark as important sender: always in To do, with a notification on your Mac"}">${ik("ster")}</button></div>
-        <div class="chips"><select class="projectkies" data-projectkies="${it.id}" style="background-color:${kleur(it.project)}" aria-label="Project">
-            ${D.projecten.map((pr, i) => `<option value="${esc(pr.naam)}"${pr.naam===it.project?" selected":""}>${esc(naamProject(pr.naam))} (${i+1})</option>`).join("")}</select>
-          ${vraagChip(it)}${it.prioriteit==="hoog"?`<span class="chip hoog"><span class="prio" aria-hidden="true"></span>High priority</span>`:""}
+        <div class="p-meta2"><select class="projectkies" data-projectkies="${it.id}" style="background-color:${kleur(it.project)}" aria-label="Project">
+            ${D.projecten.map((pr, i) => `<option value="${esc(pr.naam)}"${pr.naam===it.project?" selected":""}>${esc(naamProject(pr.naam))}</option>`).join("")}</select>
+          ${it.prioriteit==="hoog"?`<span class="chip hoog">High priority</span>`:""}
           ${it.deadline?`<span class="chip">${ik("clock")}${esc(dagKort(it.deadline))}</span>${it.deadline_in_agenda ? `<span class="chip">${ik("calendar")}in calendar</span>` : D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${it.id}" data-soort="mail" title="All-day event, marked private, with a reminder at 09:00 the day before">Add to calendar</button>` : ""}`:""}</div></div>
-      <button class="ikoon sluit-mail" id="sluit" title="Close (Esc)">${ik("x")}</button></div>
+      <button class="ikoon sluit-mail" id="sluit" title="Close">${ik("x")}</button></div>
     <div class="p-inhoud lees">
-      ${beantwoord ? `<div class="lijktgedaan">${ik("check")}<div><b>Looks answered.</b> ${esc(it.lijkt_beantwoord)}
-          ${it.jouw_antwoord && it.jouw_antwoord.tekst ? `<div class="jouw-antwoord">${esc(it.jouw_antwoord.tekst)}</div>` : ""}
-          ${it.jouw_antwoord && it.jouw_antwoord.message_id ? `<button class="link" data-verstuurdopen="${esc(it.jouw_antwoord.message_id)}">Open your reply in Mail</button>` : ""}</div>
-        <button class="knop klein goed" data-gedaanmelding="1">Done</button>
-        <button class="knop klein" data-nietbeantwoord="${it.id}">Not yet</button></div>` : ""}
+      ${beantwoord ? `<div class="lijkt-regel">${ik("check")}<div class="lr-tekst"><b>Looks answered.</b> ${esc(it.lijkt_beantwoord)}
+          ${it.jouw_antwoord && it.jouw_antwoord.tekst ? `<details class="jouw"><summary>Your reply</summary><div class="jouw-antwoord">${esc(it.jouw_antwoord.tekst)}</div>
+            ${it.jouw_antwoord.message_id ? `<button class="link" data-verstuurdopen="${esc(it.jouw_antwoord.message_id)}">Open your reply in Mail</button>` : ""}</details>` : ""}</div>
+        <div class="lr-knoppen"><button class="knop klein goed" data-gedaanmelding="1">Yes, done</button><button class="knop klein" data-nietbeantwoord="${it.id}">No, still open</button></div></div>` : ""}
       ${it.terug_in_inbox && !beantwoord ? `<div class="melding info">${ik("inbox")}<div><b>Back in your inbox.</b> You moved this email back to your inbox ${wanneerTerug(it.terug_in_inbox)}.
           ${it.eigen_antwoord ? `<details class="al-beantwoord"><summary>Your earlier reply</summary><div class="jouw-antwoord">${esc(it.eigen_antwoord)}</div></details>` : ""}</div></div>` : ""}
-      ${it.uitnodiging ? uitnodigingHTML(it) : it.samenvatting && it.samenvatting !== it.onderwerp ? `<div class="melding info">${ik("sparkle")}<div>${esc(it.samenvatting)}</div></div>` : ""}
+      ${it.uitnodiging ? uitnodigingHTML(it) : it.samenvatting && it.samenvatting !== it.onderwerp ? `<p class="p-samenvatting">${esc(it.samenvatting)}</p>` : ""}
       ${it.status === "handmatig" ? `<div class="melding prive">${ik("slot")}<div><b>Private sender.</b> Claude never sees this email; write the reply yourself.</div></div>`
         : zelf ? `<div class="melding fout">${ik("alert")}<div>${esc(it.opmerking || it.reden || "Check this email yourself.")}</div></div>` : ""}
-      ${it.begin && !beantwoord ? `<div class="mail-begin"><div class="label">${ik("mail")}${esc(a.naam || a.adres)} wrote</div>
-        <p>${esc(it.begin)}</p>${it.begin_meer ? `<button class="link" data-heelmail="${it.id}">Read the whole email</button>` : ""}</div>` : ""}
-      ${it.vragen && !beantwoord ? `<div class="melding">${ik("potlood")}<div><b>Your decision</b><br>${esc(it.vragen)}</div></div>` : ""}
-      ${!beantwoord && !it.uitnodiging && (it.actie === "agenda" || afspr[it.id]) ? afspraakHTML(it) : ""}
-      ${beantwoord ? `<details class="al-beantwoord"${zelfdeMail && p.querySelector("details.al-beantwoord")?.open ? " open" : ""}><summary>Show draft, background and tasks anyway</summary>
-        ${it.vragen ? `<div class="melding" style="margin-bottom:12px">${ik("potlood")}<div><b>Your decision</b><br>${esc(it.vragen)}</div></div>` : ""}` : ""}
+      ${it.vragen ? `<details class="p-beslis"><summary>${ik("potlood")}<span><b>Your decision.</b> ${esc(it.vragen)}</span></summary></details>` : ""}
       ${openPuntenHTML(it, concept)}
       ${it.uitnodiging ? `<details class="uitn-antwoord"${concept.trim() || (zelfdeMail && p.querySelector("details.uitn-antwoord")?.open) ? " open" : ""}><summary>${ik("reply")}Write to the organiser</summary>` : ""}
-      <div><div class="label">${ik("reply")}Draft reply</div>
+      <div><div class="concept-kop"><div class="label">${ik("reply")}Draft reply</div>
+        ${it.status === "handmatig" ? "" : `<div class="c-schrijf"${concept.trim() && !schrijft.has(it.id) ? " hidden" : ""}><button class="knop${hoofd === "schrijf" ? " goed" : ""}" id="c-claude"${schrijft.has(it.id) ? " disabled" : ""}>${ik("sparkle")}${schrijft.has(it.id) ? "Claude is writing…" : "Draft with Claude"}</button></div>`}</div>
         <div class="concept-vak"><div class="concept-spiegel" id="concept-spiegel" aria-hidden="true"></div><textarea id="concept" placeholder="${it.status === "handmatig" ? "This sender is not sent to Claude. Type your reply here." : "No draft yet. Have Claude write one, or type your own."}">${esc(concept)}</textarea></div>
-        ${it.status === "handmatig" ? "" : `<div class="c-schrijf"${concept.trim() && !schrijft.has(it.id) ? " hidden" : ""}><button class="knop" id="c-claude"${schrijft.has(it.id) ? " disabled" : ""}>${ik("sparkle")}${schrijft.has(it.id) ? "Claude is writing…" : "Draft with Claude"}</button></div>`}</div>
+        </div>
       ${it.uitnodiging ? "</details>" : ""}
-      ${chatHTML(it)}
-      ${achtergrondHTML(it.context, it.van)}
+      ${!it.uitnodiging && (it.actie === "agenda" || afspr[it.id]) ? afspraakHTML(it) : ""}
       <details class="taken-uit"${takenOpen.has(it.id) ? " open" : ""} data-takenvan="${it.id}"><summary>${ik("task")}<span class="tk-samen">${takenSamen(it)}</span><span class="link">Edit</span></summary>
         <div class="takenlijst" style="gap:6px">${bewerkTaken(it).map((t, i) => `
           <div class="tk-rij${t.antwoord ? " tk-antwoord" : ""}">${t.antwoord ? `<span class="tk-ik" title="Drops off if you reply now with Reply in Mail or Send">${ik("reply")}</span>` : ""}<textarea class="groei" rows="1" data-tk="${i}" data-veld="omschrijving" placeholder="What needs to happen?">${esc(t.omschrijving)}</textarea>
@@ -3122,23 +3339,27 @@ function tekenPaneel(it){
           <div class="tk-erbij"><button class="knop klein" data-tkerbij="1">+ Add task</button>
             <button class="knop klein" data-klaarzetten="${it.id}" title="Move all tasks to Planning without replying now. The email and draft stay with the tasks.">${ik("calendar")}Move tasks to Planning</button></div>
           <div class="tk-uitleg">If you reply now, the reply task drops off and the other tasks go to Planning. Move tasks to Planning keeps the reply task, so the reply stays on your list.</div></div></details>
-      ${beantwoord ? `</details>` : ""}
       ${!(it.actie === "agenda" || afspr[it.id]) && it.agenda ? `<div class="melding info">${ik("calendar")}<div><b>Calendar suggestion</b><br>${esc(it.agenda)}</div></div>` : ""}
-      <details class="origineel" data-orig="${it.id}"><summary>${ik("mail")}Original email</summary>${p.querySelector(`details[data-orig="${it.id}"]`)?.open ? mailWeergave(it.id, it.tekst) : ""}</details>
+      <div class="p-stil">
+        <details class="origineel" data-orig="${it.id}"><summary>${ik("mail")}Original email${it.begin ? `<span class="p-stil-voor">${esc(it.begin.slice(0, 110))}</span>` : ""}</summary>${p.querySelector(`details[data-orig="${it.id}"]`)?.open ? mailWeergave(it.id, it.tekst) : ""}</details>
+        ${achtergrondHTML(it.context, it.van)}
+        <details class="vraag-claude" data-chatvan="${it.id}"${chatOpen.has(it.id) || chatVan(it.id).berichten.length || chatVan(it.id).bezig ? " open" : ""}><summary>${ik("sparkle")}Ask Claude about this email<span class="p-stil-voor">shorter, warmer, decline politely, best meeting times</span></summary>${chatHTML(it)}</details>
+      </div>
     </div>
     <div class="p-voet voet-acties">
       <div class="groepje stil">
-        <button class="knop meer-knop ikoonknop" aria-haspopup="menu" aria-expanded="false" title="More actions">${ik("meer")}</button>
-        <button class="knop${hoofd === "taak" ? " hoofd" : " ikoonknop in-meer"}" data-maaktaak="${it.id}" title="Create and schedule task (T)" data-naam="Create task">${ik("calendar")}${hoofd === "taak" ? `<span class="lbl">Create task</span>` : ""}<kbd>T</kbd></button>
-        <button class="knop ikoonknop in-meer" data-opbergen="${it.id}" title="File in a folder (V)" data-naam="File in a folder">${ik("folder")}<kbd>V</kbd></button>
-        <button class="knop ikoonknop in-meer" data-een="archief" data-id="${it.id}" title="Archive without replying (E)" data-naam="Archive">${ik("archive")}<kbd>E</kbd></button>
-        ${it.actie === "agenda" ? "" : `<button class="knop ikoonknop altijd-meer" data-afsprladen="${it.id}" title="Schedule a meeting with the sender" data-naam="Schedule a meeting">${ik("mensen")}</button>`}
-        <button class="knop ikoonknop altijd-meer" id="afwijzen" title="Wrong suggestion: Claude misread this email; it stays in your inbox (X)" data-naam="Wrong suggestion">${ik("x")}<kbd>X</kbd></button>
+        <button class="knop meer-knop" aria-haspopup="menu" aria-expanded="false" title="More actions">${ik("meer")}<span class="lbl">More</span></button>
+        ${hoofd !== "taak" ? `<button class="knop altijd-meer" data-maaktaak="${it.id}" data-naam="Create task">${ik("task")}</button>` : ""}
+        <button class="knop altijd-meer" data-opbergen="${it.id}" data-naam="File in a folder">${ik("folder")}</button>
+        <button class="knop altijd-meer" data-een="archief" data-id="${it.id}" data-naam="Archive">${ik("archive")}</button>
+        ${it.actie === "agenda" ? "" : `<button class="knop altijd-meer" data-afsprladen="${it.id}" data-naam="Schedule a meeting">${ik("mensen")}</button>`}
+        <button class="knop altijd-meer" id="afwijzen" data-naam="Wrong suggestion (stays in your inbox)">${ik("x")}</button>
       </div>
       <div class="groepje vast">
-        <button class="knop${hoofd === "gedaan" ? " hoofd" : ""}" id="gedaan" title="Done: no reply needed. You can then archive or file the email (D; Shift+D picks a folder straight away)">${ik("check")}<span class="lbl">Done</span><kbd>D</kbd></button>
-        <button class="knop${hoofd === "antwoord" ? " hoofd" : ""}" id="goedkeuren" title="Prepare a reply with this text in Apple Mail; you send it from there (⌘↵)">${ik("reply")}<span class="lbl">Reply<span class="lbl-rest"> in Mail</span></span><kbd>⌘↵</kbd></button>
-        <button class="knop" id="verzenden" title="Send straight away; a second click confirms (⇧⌘↵)">${ik("forward")}<span class="lbl">Send</span><kbd>⇧⌘↵</kbd></button>
+        <button class="knop${hoofd === "gedaan" ? " hoofd" : ""}" id="gedaan" title="No reply needed: attaché files the email, with Undo">${ik("check")}<span class="lbl">Done</span></button>
+        ${hoofd === "taak" ? `<button class="knop hoofd" data-maaktaak="${it.id}" title="Create a task and find a time for it">${ik("task")}<span class="lbl">Create task</span></button>` : ""}
+        <button class="knop${hoofd === "antwoord" ? " hoofd" : ""}" id="goedkeuren" title="Put this reply in Apple Mail; you send it from there">${ik("reply")}<span class="lbl">Reply in Mail</span></button>
+        ${kanSturen ? `<button class="knop" id="verzenden" data-wie="${esc(naarWie)}" data-naar="${esc(naarRegel)}" title="Send from attaché: you confirm first, and can undo for a few seconds">${ik("forward")}<span class="lbl">Send</span></button>` : ""}
       </div>
     </div>`;
   p.classList.add("open"); p.setAttribute("aria-hidden","false");
@@ -3205,12 +3426,11 @@ function chatHTML(it){
   const tijden = !!(afspr[it.id] && afspr[it.id].data) || it.actie === "agenda";
   const snel = [...CHAT_SNEL, ...(tijden ? [["Best times for everyone", "Which of the proposed or free times suit everyone in this email best? Take their time zones into account."]] : [])];
   return `<section class="chat" aria-label="Ask Claude about this email">
-    <div class="label">${ik("sparkle")}Ask Claude about this email</div>
     ${c.berichten.length || c.bezig ? `<div class="chat-lijst" role="log" aria-live="polite">${c.berichten.map((b, i) => chatBerichtHTML(it.id, b, i)).join("")}
       ${c.bezig ? `<div class="chat-b attache bezig">Claude is thinking…</div>` : ""}</div>` : ""}
     ${c.deelnemers.length ? `<div class="chat-wie meta">${ik("mensen")}${c.deelnemers.map(d => `${esc(d.naam)}: ${esc(d.tijdzone.replace(/_/g, " "))}`).join(" · ")}</div>` : ""}
     <div class="chat-snel">${snel.map(([l, t]) => `<button class="knop klein" data-chatsnel="${esc(t)}"${c.bezig ? " disabled" : ""}${l === "Best times for everyone" ? ' data-chatnaar="tijden"' : ""}>${esc(l)}</button>`).join("")}</div>
-    <div class="chat-invoer"><textarea id="chat-veld" class="groei" rows="1" placeholder="Ask or tell Claude something about this email (⌘J)" aria-label="Message to Claude">${esc(c.invoer || "")}</textarea>
+    <div class="chat-invoer"><textarea id="chat-veld" class="groei" rows="1" placeholder="Ask or tell Claude something about this email" aria-label="Message to Claude">${esc(c.invoer || "")}</textarea>
       <button class="knop" id="chat-stuur"${c.bezig ? " disabled" : ""}>${ik("sparkle")}Ask</button></div>
     <div class="chat-doel meta">Works on ${doel === "tijden" ? "the meeting times" : "the draft"}.
       <button class="link" data-chatdoel="${doel === "tijden" ? "concept" : "tijden"}">${doel === "tijden" ? "Use the draft" : "Use the meeting times"}</button>
@@ -3397,7 +3617,7 @@ async function laadDag(dag){
   } catch(e){ dagen[dag] = {fout: "Calendar not reachable"}; }
   if (taak && taak.dag === dag) tekenTaak();
   else if (staat.tab === "planning" && staat.planDag === dag) teken();
-  else if (staat.tab === "te_doen" && dag === isoDag(new Date())) teken();   // afspraken in het overzicht van vandaag
+  else if ((staat.tab === "te_doen" || staat.tab === "vandaag") && dag === isoDag(new Date())) teken();   // afspraken in Today en boven de lijst
 }
 
 function zetStart(ms){
@@ -3578,7 +3798,7 @@ async function bevestigTaak(){
 }
 
 // één regel onder het concept: wat er naar Planning gaat als je antwoordt; open om te bewerken
-const takenOpen = new Set();
+const takenOpen = new Set(), chatOpen = new Set();
 function takenSamen(it){
   const t = bewerkTaken(it).filter(x => !x.antwoord && String(x.omschrijving || "").trim());
   if (!t.length) return `<b>Tasks</b> <span class="meta">nothing goes to Planning when you reply</span>`;
@@ -3586,6 +3806,8 @@ function takenSamen(it){
 }
 document.addEventListener("toggle", ev => {
   const d = ev.target;
+  if (d instanceof HTMLDetailsElement && d.dataset.chatvan){ const id = Number(d.dataset.chatvan); d.open ? chatOpen.add(id) : chatOpen.delete(id);
+    if (d.open) requestAnimationFrame(() => document.getElementById("chat-veld")?.focus()); return; }
   if (!(d instanceof HTMLDetailsElement) || !d.dataset.takenvan) return;
   const id = Number(d.dataset.takenvan); d.open ? takenOpen.add(id) : takenOpen.delete(id);
   if (d.open) requestAnimationFrame(() => rekVelden(d));
@@ -3643,7 +3865,7 @@ document.addEventListener("input", ev => {
   bewerkt[staat.open][Number(d.tk)][d.veld] = ev.target.value;
 });
 
-function openPaneel(id){ staat.open = id; staat.wacht = null; staat.detail = null; staat.geenAuto = false; taak = null; antwoord = null; teken();
+function openPaneel(id){ staat.autoOpen = null; staat.open = id; staat.wacht = null; staat.detail = null; staat.geenAuto = false; taak = null; antwoord = null; teken();
   document.querySelector(`.rij[data-open="${id}"]`)?.scrollIntoView({block:"nearest"}); }
 function sluitPaneel(){
   if (taak) requestAnimationFrame(() => { if (!taak && D) teken(); });   // de kolom Today komt terug
@@ -3810,6 +4032,21 @@ document.addEventListener("click", async ev => {
   if (d.project){ staat.project = d.project; staat.gekozen.clear(); staat.geenAuto = false; bewaar(); sluitPaneel(); return teken(); }
   if (d.tab){ staat.tab = d.tab; staat.geenAuto = false; if (d.tab === "te_doen") staat.td = "open"; bewaar(); sluitPop(); sluitPaneel(); return teken(); }
   if (d.td){ staat.td = d.td; staat.geenAuto = false; sluitPaneel(); return teken(); }
+  if (d.startmail){ staat.tab = "te_doen"; staat.td = "open"; return openPaneel(Number(d.startmail)); }
+  if (d.groepopen){ const it = teDoen().find(i => groepVan(i) === d.groepopen); staat.tab = "te_doen"; staat.td = "open";
+    if (it) openPaneel(it.id); else teken();
+    requestAnimationFrame(() => document.querySelector(`.tdg-${d.groepopen}`)?.scrollIntoView({block: "start"})); return; }
+  if (d.handled){ staat.tab = "te_doen"; staat.td = "afgehandeld"; staat.geenAuto = false; sluitPaneel(); return teken(); }
+  if (d.alleklaar){
+    const ids = d.alleklaar.split(",").map(Number).filter(Boolean);
+    await animeerWeg(ids); ids.forEach(i => verborgen.add(i)); sluitPaneel(); teken();
+    const uit = await Promise.all(ids.map(id => stil("gedaan", {id, opbergen: true})));
+    ids.forEach(i => verborgen.delete(i));
+    const mis = uit.filter(j => !j.ok).length;
+    toast(mis ? `${ids.length - mis} marked done; ${mis} could not be handled` : `${meervoud(ids.length, "email")} marked done and filed`, !!mis,
+      {label: "Undo", doe: async () => { await Promise.all(ids.map(id => stil("niet-gedaan", {id}))); toast("Back in Mail, under Probably handled"); laad(); }});
+    return laad();
+  }
   if (d.detail){ staat.detail = Number(d.detail); staat.open = null; staat.wacht = null; staat.geenAuto = false; taak = null; antwoord = null;
     teken(); document.querySelector(`.rij[data-detail="${d.detail}"]`)?.scrollIntoView({block:"nearest"}); return; }
   if (d.terugtd){ return terugNaarTeDoen(Number(d.terugtd)); }
@@ -3867,18 +4104,35 @@ document.addEventListener("click", async ev => {
     if (!concept.trim()) return toast("There is no text to send", true);
     if (/\[\s*(FILL IN|AANVULLEN)/i.test(concept)) return toast("Fill in the [FILL IN: …] placeholder first, then you can send", true);
     if (!t.classList.contains("bevestig")){
-      // eerste klik: bevestigen met de ontvanger in beeld; na 5 seconden weer terug
+      // eerste klik: bevestigen, met in beeld wie het antwoord krijgt; na 6 seconden weer terug
       const it = [...D.zelf, ...D.wacht].find(x => x.id === id), naam = it ? afzender(it.van).naam : "the sender";
-      t.classList.add("bevestig"); t.innerHTML = `${ik("forward")}Click again to send to ${esc(naam)}`;
-      clearTimeout(t._terug); t._terug = setTimeout(() => { if (t.isConnected){ t.classList.remove("bevestig"); t.innerHTML = `${ik("forward")}<span class="lbl">Send</span><kbd>⇧⌘↵</kbd>`; } }, 5000);
+      const terugTekst = t.innerHTML;
+      t.classList.add("bevestig"); t.innerHTML = `${ik("forward")}<span class="lbl">Send to ${esc(naam)}<span class="wie">${esc(t.dataset.wie || "")}</span></span>`;
+      const voet = t.closest(".p-voet"), regel = document.createElement("div");
+      regel.className = "p-naar"; regel.innerHTML = `${ik("forward")}<span></span>`;
+      regel.querySelector("span").textContent = `${t.dataset.naar || ""}. Click Send again to send; you can undo for 6 seconds.`;
+      voet?.querySelector(".p-naar")?.remove(); voet?.prepend(regel);
+      clearTimeout(t._terug); t._terug = setTimeout(() => { regel.remove(); if (t.isConnected){ t.classList.remove("bevestig"); t.innerHTML = terugTekst; werkSpiegelBij(); } }, 6000);
       return;
     }
+    // tweede klik: een paar seconden wachten met Undo, dan pas versturen
+    const it = [...D.zelf, ...D.wacht].find(x => x.id === id), naam = it ? afzender(it.van).naam : "the sender";
+    const naar = t.dataset.naar || "";
     const data = {id, concept, taken: (bewerkt[id] || null), verzenden: true};
     const volgende = drieKolommen() ? volgendeNa(id) : null;
-    sluitPaneel(); if (volgende !== null) staat.open = volgende;
-    toast("Sending via Apple Mail…");
-    const ok = await meteen([id], "goedkeuren", data);
-    if (!ok){ bewaarTekst(id, concept); staat.open = id; teken(); }   // niet verstuurd: jouw tekst blijft staan
+    sluitPaneel(); verborgen.add(id); if (volgende !== null) staat.open = volgende; teken();
+    let gestopt = false, wachtToast = null;
+    const wachtTijd = 6000, klok = setTimeout(async () => {
+      if (gestopt) return;
+      wachtToast?.remove();
+      verborgen.delete(id);
+      toast(`Sending to ${naam} via Apple Mail…`);
+      const ok = await meteen([id], "goedkeuren", data);
+      if (!ok){ bewaarTekst(id, concept); staat.open = id; teken(); }   // niet verstuurd: jouw tekst blijft staan
+    }, wachtTijd);
+    wachtToast = toast(`Sending in 6 seconds. ${naar || "To " + naam}.`, "info", {label: "Undo", doe: () => {
+      gestopt = true; clearTimeout(klok); verborgen.delete(id); bewaarTekst(id, concept); staat.open = id; teken(); toast("Not sent. Your draft is still here.");
+    }}, {vast: true, duur: wachtTijd});
     return;
   }
   if (t.id === "afwijzen"){   // Dismiss, met Undo
@@ -4784,12 +5038,12 @@ werkPaneelInertBij();
 })();
 
 // ---------------- thema: Automatic (Paper overdag, Dark 's avonds via macOS), Paper, Light, Dark ----------------
-const THEMAS = [["auto", "Automatic", "follows macOS"], ["paper", "Paper", ""], ["light", "Sand", "warmer, a little darker"], ["dark", "Dark", ""]];
+const THEMAS = [["auto", "Automatic", "follows macOS"], ["light", "Light", ""], ["dark", "Dark", ""]];
 const donkerSysteem = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
 function themaKeuze(){ try { return localStorage.getItem("attache-thema") || "auto"; } catch(e){ return "auto"; } }
 function pasThemaToe(){
   const k = themaKeuze(), oud = document.documentElement.dataset.theme;
-  const nieuw = k === "auto" ? (donkerSysteem && donkerSysteem.matches ? "dark" : "paper") : k;
+  const nieuw = k === "auto" ? (donkerSysteem && donkerSysteem.matches ? "dark" : "light") : k;
   document.documentElement.dataset.theme = nieuw; document.documentElement.dataset.themaKeuze = k;
   document.getElementById("thema-naam").textContent = (THEMAS.find(t => t[0] === k) || THEMAS[0])[1];
   if (oud !== nieuw && D){ document.getElementById("paneel").dataset.sig = ""; document.getElementById("paneel").dataset.sleutel = ""; teken(); }
