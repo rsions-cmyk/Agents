@@ -2965,3 +2965,49 @@ def test_lokale_server_kiezen_in_de_app(omgeving, tmp_path, monkeypatch):
         assert ai["instellingen"]["lokaal_server"] == "omlx"
     finally:
         server.shutdown()
+
+
+def test_omlx_zonder_geheugen_in_de_zelftest(omgeving, tmp_path, monkeypatch):
+    """oMLX weigert een model dat niet in het geheugen past (507). attaché geeft de uitleg van oMLX door, en de
+    zelftest noemt het model dat hij probeerde."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from mailagent.config import zet_lokaal
+    from mailagent.llm import LLMFout, OmlxLLM
+    from mailagent.zelftest import zelftest
+    cfg, store, bronnen = omgeving
+    uitleg = ("Cannot load big-model-4bit: projected memory 30.1 GB would exceed the memory ceiling 18.0 GB. "
+              "Free system memory or raise memory_guard_tier.")
+    class Nep(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _uit(self, code, data):
+            body = json.dumps(data).encode()
+            self.send_response(code); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        def do_GET(self):
+            self._uit(200, {"data": [{"id": "big-model-4bit", "model_type": "llm"}, {"id": "gemma-4-12b-it-4bit", "model_type": "vlm"}]})
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self._uit(507, {"error": {"message": uitleg, "type": "server_error", "code": None}})
+    server = HTTPServer(("127.0.0.1", 0), Nep)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.delenv("OMLX_API_KEY", raising=False)
+    (tmp_path / "settings.json").write_text(json.dumps({"server": {"port": server.server_port}}))
+    monkeypatch.setenv("OMLX_BASE_PATH", str(tmp_path))
+    try:
+        zet_lokaal(cfg, "omlx"); cfg.lokaal_aan = True
+        with pytest.raises(LLMFout) as fout:
+            OmlxLLM(cfg).deel_afspraken_in([{"nr": 1, "titel": "x"}])
+        assert "no room in memory" in str(fout.value) and "memory ceiling 18.0 GB" in str(fout.value)
+
+        tekst = zelftest(cfg, store, {"test": bronnen["test"]}, met_claude=False, uit=lambda r: None,
+                         app_url="http://127.0.0.1:9/").tekst()
+        regel = next(r for r in tekst.splitlines() if "oMLX:" in r)
+        assert "✗" in regel and "big-model-4bit (the first one; none chosen in Settings)" in regel and "memory ceiling" in regel
+
+        cfg.lokaal_model = "bestaat-niet"                                            # een keuze die oMLX niet heeft
+        tekst = zelftest(cfg, store, {"test": bronnen["test"]}, met_claude=False, uit=lambda r: None,
+                         app_url="http://127.0.0.1:9/").tekst()
+        assert "bestaat-niet, isn't on the server" in tekst
+    finally:
+        server.shutdown()

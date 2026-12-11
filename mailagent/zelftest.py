@@ -7,6 +7,7 @@ De proefvraag aan Claude gaat over een verzonnen mail."""
 
 from __future__ import annotations
 
+import json
 import platform
 import shutil
 import subprocess
@@ -268,16 +269,36 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
     naam = lokaal.NAAM
     try:
         modellen, s = _tijd(lokaal.modellen)
+    except Exception as e:
+        modellen = None
+        v.zet("fout" if cfg.lokaal_aan else "over", naam, ("not reachable: " if cfg.lokaal_aan else "not running (switched off, fine): ") + _kort(e, 300))
+    if modellen is not None:
+        model = cfg.lokaal_model or (modellen[0] if modellen else None)
         if not cfg.lokaal_aan:
             v.zet("over", naam, f"switched off in Settings ({len(modellen)} models installed)" if modellen else "switched off in Settings")
         elif not modellen:
             v.zet("fout", naam, "running, but no model: ollama pull qwen3:8b" if naam == "Ollama"
                   else "running, but no language model; download one in oMLX's model manager")
+        elif cfg.lokaal_model and cfg.lokaal_model not in modellen:
+            v.zet("fout", naam, f"the model chosen in Settings, {cfg.lokaal_model}, isn't on the server; choose one of its {len(modellen)} models")
         else:
-            uitk, s2 = _tijd(lokaal.deel_afspraken_in, [{"nr": 1, "titel": "Werkcollege Test Y1", "organisator": "timetabling"}])
-            v.zet("ok", naam, f"{len(modellen)} models, model in use {cfg.lokaal_model or modellen[0]}, test answer in {s2:.0f} s")
-    except Exception as e:
-        v.zet("fout" if cfg.lokaal_aan else "over", naam, ("not reachable: " if cfg.lokaal_aan else "not running (switched off, fine): ") + _kort(e, 120))
+            try:
+                uitk, s2 = _tijd(lokaal.deel_afspraken_in, [{"nr": 1, "titel": "Werkcollege Test Y1", "organisator": "timetabling"}])
+                v.zet("ok", naam, f"{len(modellen)} models, model in use {model}{'' if cfg.lokaal_model else ' (the first one; none chosen in Settings)'}, test answer in {s2:.0f} s")
+            except Exception as e:
+                v.zet("fout", naam, f"runs with {len(modellen)} models, but the test question to {model}"
+                      f"{'' if cfg.lokaal_model else ' (the first one; none chosen in Settings)'} failed: {_kort(e, 400)}")
+    if cfg.lokaal_aan and cfg.lokaal_server == "omlx":   # Ollama die nog een model vasthoudt, laat oMLX minder geheugen
+        try:
+            import urllib.request
+            with urllib.request.urlopen("http://localhost:11434/api/ps", timeout=1) as r:
+                geladen = json.loads(r.read()).get("models") or []
+            if geladen:
+                gb = sum(m.get("size") or 0 for m in geladen) / 1e9
+                v.zet("let", "Ollama", f"also holds {', '.join(m.get('name', '?') for m in geladen)} in memory ({gb:.1f} GB), "
+                      f"which leaves oMLX less room. Quit Ollama, or run: ollama stop {geladen[0].get('name', '<model>')}")
+        except Exception:
+            pass
 
     # ---------- de app ----------
     v.kop("App")

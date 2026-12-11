@@ -688,12 +688,29 @@ class OmlxLLM(OllamaLLM):
             raise LLMFout(f"local model gave no usable answer: {str(uit)[:200]}") from e
 
 
+def _omlx_uitleg(e: Exception) -> str:
+    """De uitleg die oMLX bij een foutcode meestuurt ({"error": {"message": ...}} of {"detail": ...})."""
+    try:
+        d = json.loads(e.read())
+        fout = d.get("error")
+        tekst = (fout.get("message") if isinstance(fout, dict) else None) or d.get("detail") or ""
+        return " ".join(str(tekst).split())[:400]
+    except Exception:
+        return ""
+
+
 def _omlx_fout(e: Exception) -> str:
     code = getattr(e, "code", None)
+    uitleg = _omlx_uitleg(e) if code else ""
+    erbij = f" ({uitleg})" if uitleg else ""
     if code == 401:
         return "oMLX asks for an API key: set OMLX_API_KEY, or check the key in oMLX's settings"
     if code == 404:
-        return "oMLX doesn't know this model; choose another one in Settings"
+        return "oMLX doesn't know this model; choose another one in Settings" + erbij
+    if code == 507:
+        return "oMLX has no room in memory for this model" + erbij
+    if code:
+        return f"oMLX answered with error {code}" + erbij
     return f"local model not reachable ({e})"
 
 
