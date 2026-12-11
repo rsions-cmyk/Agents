@@ -112,7 +112,7 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
         uit(f"\n{model}")
         lokaal = maak_lokaal(dataclasses.replace(cfg, lokaal_model=model))
         lokaal.logboek = lambda rij: schrijf_ai_gebruik(store.pad, rij)
-        res = {"model": model, "server": basis.NAAM, "mails": [], "concepten": []}
+        res = {"model": model, "server": basis.NAAM, "mails": [], "concepten": [], "past_niet": None}
         for n, it in enumerate(items, 1):
             mail = _mail(it)
             vast, _ = sorteer_met_regels(cfg, mail)
@@ -123,15 +123,15 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
                 r = vergelijk_sortering(cfg, store, it, s)
                 fout = None
             except Exception as e:
-                r, fout = None, " ".join(str(e).split())[:300]
+                r, fout = None, " ".join(str(e).split())[:800]
             sec = time.monotonic() - t0
             res["mails"].append({"id": it["id"], "onderwerp": it["onderwerp"] or "", "van": it["van"] or "",
                                  "seconden": sec, "fout": fout, "door_jou": sorted(_door_jou(store, it)), **(r or {})})
             uit(f"  sorting {n}/{len(items)}: {'failed' if fout else 'done'} in {sec:.0f} s")
-            if fout and "no room in memory" in fout:
-                uit("  stopped: this model doesn't fit in memory right now")
+            if fout and "no room in memory" in fout:   # dan lukt geen enkele vraag; ook de concepten niet
+                res["past_niet"] = fout
                 break
-        for n, it in enumerate(met_concept, 1):
+        for n, it in enumerate([] if res["past_niet"] else met_concept, 1):
             mail = _mail(it)
             sortering = Sortering(project=it["project"], actie=it["actie"], prioriteit=it["prioriteit"],
                                   deadline=it["deadline"], samenvatting=it["samenvatting"] or "", reden=it["reden"] or "",
@@ -144,7 +144,7 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
                                         stijlvoorbeelden(cfg, store, mail, it["project"]), achtergrond=extra or None)
                 concept, taken, fout = u.concept_antwoord or "", [t.omschrijving for t in u.taken], None
             except Exception as e:
-                concept, taken, fout = "", [], " ".join(str(e).split())[:300]
+                concept, taken, fout = "", [], " ".join(str(e).split())[:800]
             sec = time.monotonic() - t0
             res["concepten"].append({"id": it["id"], "onderwerp": it["onderwerp"] or "", "van": it["van"] or "",
                                      "tekst": (it["tekst"] or "")[:1500], "claude": it["concept"] or "",
@@ -178,9 +178,15 @@ def samenvatting(res: dict) -> dict:
             "sec_concept": _mediaan([c["seconden"] for c in concepten])}
 
 
+def _meervoud(n: int, woord: str) -> str:
+    return f"{n} {woord}" + ("" if n == 1 else "s")
+
+
 def regels(res: dict) -> list[str]:
     s = res["samenvatting"]
-    uit = [f"sorting: {s['mails']} emails, {s['mislukt']} failed"
+    if res.get("past_niet"):
+        return [f"doesn't fit in memory, so nothing was tried: {res['past_niet']}"]
+    uit = [f"sorting: {_meervoud(s['mails'], 'email')}, {s['mislukt']} failed"
            + (f", {s['sec_sorteren']:.0f} s per email (median)" if s["sec_sorteren"] is not None else "")]
     if s["vergeleken"]:
         n = s["vergeleken"]
@@ -192,7 +198,7 @@ def regels(res: dict) -> list[str]:
     if res["concepten"]:
         uit.append(f"drafts: {s['concepten']} written, {s['concepten_mislukt']} failed"
                    + (f", {s['sec_concept']:.0f} s each (median)" if s["sec_concept"] is not None else "")
-                   + "; read them side by side in the report")
+                   + ("; read them side by side in the report" if s["concepten"] else ""))
     return uit
 
 
@@ -227,6 +233,10 @@ def verslag_html(resultaten: list[dict]) -> str:
                 f"<details><summary>The email</summary><pre>{e(c['tekst'])}</pre></details>"
                 f"<div class='naast'><div><h4>Claude</h4><pre>{e(c['claude'])}</pre></div>"
                 f"<div><h4>{e(res['model'])} <span class='klein'>{c['seconden']:.0f} s</span></h4>{lokaal}</div></div></section>")
+        if res.get("past_niet"):
+            delen.append(f"<h2>{e(res['model'])} <span class='klein'>via {e(res['server'])}</span></h2>"
+                         f"<p class='fout'>{e(regels(res)[0])}</p>")
+            continue
         delen.append(
             f"<h2>{e(res['model'])} <span class='klein'>via {e(res['server'])}</span></h2>"
             f"<ul class='sam'>{''.join(f'<li>{e(r)}</li>' for r in regels(res))}</ul>"

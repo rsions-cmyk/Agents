@@ -694,7 +694,7 @@ def _omlx_uitleg(e: Exception) -> str:
         d = json.loads(e.read())
         fout = d.get("error")
         tekst = (fout.get("message") if isinstance(fout, dict) else None) or d.get("detail") or ""
-        return " ".join(str(tekst).split())[:400]
+        return " ".join(str(tekst).split())[:700]
     except Exception:
         return ""
 

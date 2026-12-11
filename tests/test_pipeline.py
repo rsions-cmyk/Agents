@@ -3120,3 +3120,45 @@ def test_per_taak_kiezen_claude_of_deze_mac(omgeving):
     assert isinstance(llm, GemengdLLM) and llm.taken == {"verwacht_antwoord", "sorteer"}
     waar = {r["taak"]: r["waar"] for r in routes(cfg)}
     assert waar["sorteer"] == "lokaal_eerst" and waar["deel_afspraken_in"] == "claude" and waar["prive"] == "lokaal"
+
+
+def test_vergelijking_stopt_als_een_model_niet_past(omgeving, tmp_path, monkeypatch):
+    """Weigert oMLX een model op geheugen, dan stopt de vergelijking voor dat model meteen (ook geen concepten)
+    en noemt ze de uitleg van oMLX volledig."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from mailagent.config import zet_lokaal
+    from mailagent.vergelijk import vergelijk
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    uitleg = ("Model 'groot-4bit' (8.13GB) does not fit under the dynamic memory ceiling (8.00GB). Close other apps to "
+              "free RAM (macOS and other apps leave oMLX 7.95GB of the 21.00GB static cap, and oMLX itself uses 210.97MB "
+              "of that), raise memory_guard_tier (safe → balanced → aggressive), or use a smaller model.")
+    posts = []
+    class Nep(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _uit(self, code, data):
+            body = json.dumps(data).encode()
+            self.send_response(code); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        def do_GET(self):
+            self._uit(200, {"data": [{"id": "groot-4bit", "model_type": "llm"}]})
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"])); posts.append(1)
+            self._uit(507, {"error": {"message": uitleg}})
+    server = HTTPServer(("127.0.0.1", 0), Nep)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.delenv("OMLX_API_KEY", raising=False)
+    (tmp_path / "omlx").mkdir()
+    (tmp_path / "omlx" / "settings.json").write_text(json.dumps({"server": {"port": server.server_port}}))
+    monkeypatch.setenv("OMLX_BASE_PATH", str(tmp_path / "omlx"))
+    try:
+        zet_lokaal(cfg, "omlx")
+        regels_ = []
+        r = vergelijk(cfg, store, ["alle"], aantal=10, concepten=3, uit=regels_.append, map_=tmp_path)
+        res = r["resultaten"][0]
+        assert len(posts) == 1 and res["concepten"] == [] and res["past_niet"]
+        assert any("doesn't fit in memory" in x and "or use a smaller model" in x for x in regels_)
+        assert "or use a smaller model" in r["pad"].read_text() and "1 emails" not in "\n".join(regels_)
+    finally:
+        server.shutdown()
