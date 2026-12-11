@@ -639,14 +639,22 @@ class OllamaLLM(ClaudeLLM):
             self._draad.model = model
         return model
 
+    @staticmethod
+    def venster(*teksten: str) -> int:
+        """Het contextvenster voor deze vraag. Ollama kapt een langere prompt zonder melding af (en dan valt het begin
+        weg, met de instructies); vaste stappen, zodat Ollama het model niet bij elke vraag opnieuw laadt."""
+        nodig = sum(len(t) for t in teksten) // 3 + 1500   # ruim geteld, plus het antwoord
+        return 8192 if nodig <= 8192 else 16384 if nodig <= 16384 else 32768
+
     def _stuur(self, system: str, gebruiker: str, schema: dict, effort: str) -> dict:
         model = self._model()
         try:
             uit = self.verstuur("/api/chat", {
-                "model": model, "stream": False, "format": schema, "options": {"temperature": 0},
+                "model": model, "stream": False, "format": schema,
+                "options": {"temperature": 0, "num_ctx": self.venster(system, gebruiker)},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": gebruiker}]})
         except Exception as e:
-            raise LLMFout(f"local model not reachable ({e})") from e
+            raise LLMFout(_server_fout("Ollama", e)) from e
         try:
             return json.loads(uit["message"]["content"])
         except (KeyError, TypeError, json.JSONDecodeError) as e:
@@ -688,30 +696,38 @@ class OmlxLLM(OllamaLLM):
             raise LLMFout(f"local model gave no usable answer: {str(uit)[:200]}") from e
 
 
-def _omlx_uitleg(e: Exception) -> str:
-    """De uitleg die oMLX bij een foutcode meestuurt ({"error": {"message": ...}} of {"detail": ...})."""
+def _server_uitleg(e: Exception) -> str:
+    """De uitleg die de lokale server bij een foutcode meestuurt: oMLX {"error": {"message": ...}} of {"detail": ...},
+    Ollama {"error": "..."}."""
     try:
         d = json.loads(e.read())
         fout = d.get("error")
-        tekst = (fout.get("message") if isinstance(fout, dict) else None) or d.get("detail") or ""
+        tekst = (fout.get("message") if isinstance(fout, dict) else fout) or d.get("detail") or ""
         return " ".join(str(tekst).split())[:700]
     except Exception:
         return ""
 
 
-def _omlx_fout(e: Exception) -> str:
+GEEN_GEHEUGEN = ("no room in memory", "more system memory", "out of memory")
+
+
+def _server_fout(naam: str, e: Exception) -> str:
     code = getattr(e, "code", None)
-    uitleg = _omlx_uitleg(e) if code else ""
+    uitleg = _server_uitleg(e) if code else ""
     erbij = f" ({uitleg})" if uitleg else ""
     if code == 401:
-        return "oMLX asks for an API key: set OMLX_API_KEY, or check the key in oMLX's settings"
+        return f"{naam} asks for an API key: set OMLX_API_KEY, or check the key in oMLX's settings"
     if code == 404:
-        return "oMLX doesn't know this model; choose another one in Settings" + erbij
-    if code == 507:
-        return "oMLX has no room in memory for this model" + erbij
+        return f"{naam} doesn't know this model; choose another one in Settings" + erbij
+    if code == 507 or any(w in uitleg.lower() for w in GEEN_GEHEUGEN[1:]):
+        return f"{naam} has no room in memory for this model" + erbij
     if code:
-        return f"oMLX answered with error {code}" + erbij
+        return f"{naam} answered with error {code}" + erbij
     return f"local model not reachable ({e})"
+
+
+def _omlx_fout(e: Exception) -> str:
+    return _server_fout("oMLX", e)
 
 
 def maak_lokaal(cfg: Config, verstuur=None) -> OllamaLLM:

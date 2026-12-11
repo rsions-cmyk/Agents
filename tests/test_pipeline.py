@@ -3162,3 +3162,44 @@ def test_vergelijking_stopt_als_een_model_niet_past(omgeving, tmp_path, monkeypa
         assert "or use a smaller model" in r["pad"].read_text() and "1 emails" not in "\n".join(regels_)
     finally:
         server.shutdown()
+
+
+def test_ollama_venster_en_foutmelding(omgeving, tmp_path):
+    """Ollama krijgt een contextvenster dat groot genoeg is voor de prompt (anders valt het begin weg), en een
+    fout van Ollama komt met zijn eigen uitleg terug; bij te weinig geheugen stopt de vergelijking."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from mailagent.config import zet_lokaal
+    from mailagent.llm import LLMFout, OllamaLLM
+    from mailagent.vergelijk import vergelijk
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    assert OllamaLLM.venster("x" * 3000) == 8192 and OllamaLLM.venster("x" * 30000) == 16384
+    assert OllamaLLM.venster("x" * 60000) == 32768
+    vragen, geheugen = [], {"vol": False}
+    class Nep(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _uit(self, code, data):
+            body = json.dumps(data).encode()
+            self.send_response(code); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        def do_GET(self):
+            self._uit(200, {"models": [{"name": "gemma4:12b"}]})
+        def do_POST(self):
+            vraag = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); vragen.append(vraag)
+            if geheugen["vol"]:
+                return self._uit(500, {"error": "model requires more system memory (9.1 GiB) than is available (6.2 GiB)"})
+            self._uit(200, {"message": {"content": json.dumps({"afspraken": [{"nr": 1, "soort": "les", "reden": "code"}]})}})
+    server = HTTPServer(("127.0.0.1", 0), Nep)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        zet_lokaal(cfg, "ollama"); cfg.lokaal_url = f"http://127.0.0.1:{server.server_port}"; cfg.lokaal_model = "gemma4:12b"
+        OllamaLLM(cfg).deel_afspraken_in([{"nr": 1, "titel": "Werkcollege TMO"}])
+        assert vragen[-1]["options"]["num_ctx"] == 8192 and vragen[-1]["options"]["temperature"] == 0
+        geheugen["vol"] = True
+        with pytest.raises(LLMFout, match="Ollama has no room in memory .*9.1 GiB"):
+            OllamaLLM(cfg).deel_afspraken_in([{"nr": 1, "titel": "x"}])
+        r = vergelijk(cfg, store, None, aantal=5, concepten=2, uit=lambda x: None, map_=tmp_path)
+        assert r["resultaten"][0]["past_niet"] and r["resultaten"][0]["concepten"] == []
+    finally:
+        server.shutdown()

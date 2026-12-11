@@ -128,7 +128,7 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
             res["mails"].append({"id": it["id"], "onderwerp": it["onderwerp"] or "", "van": it["van"] or "",
                                  "seconden": sec, "fout": fout, "door_jou": sorted(_door_jou(store, it)), **(r or {})})
             uit(f"  sorting {n}/{len(items)}: {'failed' if fout else 'done'} in {sec:.0f} s")
-            if fout and "no room in memory" in fout:   # dan lukt geen enkele vraag; ook de concepten niet
+            if fout and "has no room in memory" in fout:   # dan lukt geen enkele vraag; ook de concepten niet
                 res["past_niet"] = fout
                 break
         for n, it in enumerate([] if res["past_niet"] else met_concept, 1):
