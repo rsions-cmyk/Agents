@@ -83,6 +83,13 @@ def vergelijk_sortering(cfg: Config, store: Store, it, s: Sortering) -> dict:
             "samenvatting": s.samenvatting}
 
 
+def _reden(e: Exception) -> str:
+    """De reden van een mislukking, met de soort fout als het geen fout van het model zelf was."""
+    from .llm import LLMFout
+    tekst = " ".join(str(e).split())[:800]
+    return tekst if isinstance(e, LLMFout) else f"{type(e).__name__}: {tekst}"
+
+
 def _mediaan(xs: list[float]) -> float | None:
     return statistics.median(xs) if xs else None
 
@@ -113,6 +120,12 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
         lokaal = maak_lokaal(dataclasses.replace(cfg, lokaal_model=model))
         lokaal.logboek = lambda rij: schrijf_ai_gebruik(store.pad, rij)
         res = {"model": model, "server": basis.NAAM, "mails": [], "concepten": [], "past_niet": None}
+        vorige = [None]   # de reden van een mislukking alleen tonen als hij anders is dan de vorige
+        def stand(wat: str, fout: str | None, sec: float) -> None:
+            uit(f"  {wat}: {'failed' if fout else 'done'} in {sec:.0f} s"
+                + (f". Reason: {fout}" if fout and fout != vorige[0] else ""))
+            if fout:
+                vorige[0] = fout
         for n, it in enumerate(items, 1):
             mail = _mail(it)
             vast, _ = sorteer_met_regels(cfg, mail)
@@ -123,11 +136,11 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
                 r = vergelijk_sortering(cfg, store, it, s)
                 fout = None
             except Exception as e:
-                r, fout = None, " ".join(str(e).split())[:800]
+                r, fout = None, _reden(e)
             sec = time.monotonic() - t0
             res["mails"].append({"id": it["id"], "onderwerp": it["onderwerp"] or "", "van": it["van"] or "",
                                  "seconden": sec, "fout": fout, "door_jou": sorted(_door_jou(store, it)), **(r or {})})
-            uit(f"  sorting {n}/{len(items)}: {'failed' if fout else 'done'} in {sec:.0f} s")
+            stand(f"sorting {n}/{len(items)}", fout, sec)
             if fout and "has no room in memory" in fout:   # dan lukt geen enkele vraag; ook de concepten niet
                 res["past_niet"] = fout
                 break
@@ -144,12 +157,12 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
                                         stijlvoorbeelden(cfg, store, mail, it["project"]), achtergrond=extra or None)
                 concept, taken, fout = u.concept_antwoord or "", [t.omschrijving for t in u.taken], None
             except Exception as e:
-                concept, taken, fout = "", [], " ".join(str(e).split())[:800]
+                concept, taken, fout = "", [], _reden(e)
             sec = time.monotonic() - t0
             res["concepten"].append({"id": it["id"], "onderwerp": it["onderwerp"] or "", "van": it["van"] or "",
                                      "tekst": (it["tekst"] or "")[:1500], "claude": it["concept"] or "",
                                      "lokaal": concept, "taken": taken, "seconden": sec, "fout": fout})
-            uit(f"  draft {n}/{len(met_concept)}: {'failed' if fout else 'done'} in {sec:.0f} s")
+            stand(f"draft {n}/{len(met_concept)}", fout, sec)
         res["samenvatting"] = samenvatting(res)
         for regel in regels(res):
             uit("  " + regel)

@@ -3203,3 +3203,40 @@ def test_ollama_venster_en_foutmelding(omgeving, tmp_path):
         assert r["resultaten"][0]["past_niet"] and r["resultaten"][0]["concepten"] == []
     finally:
         server.shutdown()
+
+
+def test_ollama_antwoorden_robuust_lezen(omgeving):
+    """Een antwoord in codehekjes, JSON in het denkveld, een afgekapt antwoord, en een model zonder denkstand."""
+    import io
+    import urllib.error
+    from mailagent.llm import LLMFout, OllamaLLM
+    cfg, store, bronnen = omgeving
+    cfg.lokaal_model = "gemma4:12b"
+    goed = json.dumps({"afspraken": [{"nr": 1, "soort": "les", "reden": "code"}]})
+    def met(antwoord):
+        gestuurd = []
+        def verstuur(pad, data, timeout=300):
+            gestuurd.append(dict(data))
+            if callable(antwoord):
+                return antwoord(data)
+            return antwoord
+        return OllamaLLM(cfg, verstuur=verstuur), gestuurd
+    lokaal, g = met({"message": {"content": "```json\n" + goed + "\n```"}, "done_reason": "stop"})
+    assert lokaal.deel_afspraken_in([{"nr": 1, "titel": "x"}])[0]["soort"] == "les" and g[0]["think"] is False
+    lokaal, g = met({"message": {"content": "", "thinking": goed}, "done_reason": "stop"})
+    assert lokaal.deel_afspraken_in([{"nr": 1, "titel": "x"}])[0]["soort"] == "les"
+    lokaal, g = met({"message": {"content": '{"afspraken": [{"nr": 1, "so'}, "done_reason": "length"})
+    with pytest.raises(LLMFout, match="cut off"):
+        lokaal.deel_afspraken_in([{"nr": 1, "titel": "x"}])
+    lokaal, g = met({"message": {"content": "Sure! Here it is"}, "done_reason": "stop"})
+    with pytest.raises(LLMFout, match="no usable answer .*Sure! Here it is"):
+        lokaal.deel_afspraken_in([{"nr": 1, "titel": "x"}])
+
+    def geen_denkstand(data):
+        if "think" in data:
+            raise urllib.error.HTTPError("http://x/api/chat", 400, "Bad Request", {},
+                                         io.BytesIO(b'{"error": "\\"gemma4:12b\\" does not support thinking"}'))
+        return {"message": {"content": goed}, "done_reason": "stop"}
+    lokaal, g = met(geen_denkstand)
+    assert lokaal.deel_afspraken_in([{"nr": 1, "titel": "x"}])[0]["soort"] == "les"
+    assert "think" in g[0] and "think" not in g[1]

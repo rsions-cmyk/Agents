@@ -620,7 +620,7 @@ class OllamaLLM(ClaudeLLM):
     def _kop(self) -> dict:
         return {}
 
-    def _post(self, pad: str, data: dict | None, timeout: int = 120) -> dict:
+    def _post(self, pad: str, data: dict | None, timeout: int = 300) -> dict:
         import urllib.request
         req = urllib.request.Request(self.adres() + pad, method="POST" if data is not None else "GET",
                                      data=json.dumps(data).encode() if data is not None else None,
@@ -648,17 +648,30 @@ class OllamaLLM(ClaudeLLM):
 
     def _stuur(self, system: str, gebruiker: str, schema: dict, effort: str) -> dict:
         model = self._model()
+        verzoek = {"model": model, "stream": False, "format": schema, "think": False,   # niet eerst redeneren: trager
+                   "options": {"temperature": 0, "num_ctx": self.venster(system, gebruiker)},
+                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": gebruiker}]}
         try:
-            uit = self.verstuur("/api/chat", {
-                "model": model, "stream": False, "format": schema,
-                "options": {"temperature": 0, "num_ctx": self.venster(system, gebruiker)},
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": gebruiker}]})
+            uit = self.verstuur("/api/chat", verzoek)
         except Exception as e:
-            raise LLMFout(_server_fout("Ollama", e)) from e
+            uitleg = _server_uitleg(e) if getattr(e, "code", None) else ""
+            if "think" not in uitleg.lower():
+                raise LLMFout(_server_fout("Ollama", e, uitleg)) from e
+            verzoek.pop("think")   # een model dat geen denkstand kent: dezelfde vraag zonder
+            try:
+                uit = self.verstuur("/api/chat", verzoek)
+            except Exception as e2:
+                raise LLMFout(_server_fout("Ollama", e2)) from e2
+        bericht = (uit or {}).get("message") or {}
+        inhoud = (bericht.get("content") or "").strip() or (bericht.get("thinking") or "").strip()
         try:
-            return json.loads(uit["message"]["content"])
-        except (KeyError, TypeError, json.JSONDecodeError) as e:
-            raise LLMFout(f"local model gave no usable answer: {str(uit)[:200]}") from e
+            return _json_uit(inhoud)
+        except (TypeError, ValueError) as e:
+            if uit.get("done_reason") == "length":
+                raise LLMFout(f"the local model's answer was cut off (context window {verzoek['options']['num_ctx']} "
+                              f"tokens); it began: {inhoud[:150]!r}") from e
+            raise LLMFout(f"local model gave no usable answer (done_reason {uit.get('done_reason')!r}): "
+                          f"{inhoud[:300]!r}") from e
 
 
 class OmlxLLM(OllamaLLM):
@@ -711,9 +724,10 @@ def _server_uitleg(e: Exception) -> str:
 GEEN_GEHEUGEN = ("no room in memory", "more system memory", "out of memory")
 
 
-def _server_fout(naam: str, e: Exception) -> str:
+def _server_fout(naam: str, e: Exception, uitleg: str | None = None) -> str:
     code = getattr(e, "code", None)
-    uitleg = _server_uitleg(e) if code else ""
+    if uitleg is None:
+        uitleg = _server_uitleg(e) if code else ""
     erbij = f" ({uitleg})" if uitleg else ""
     if code == 401:
         return f"{naam} asks for an API key: set OMLX_API_KEY, or check the key in oMLX's settings"
@@ -723,6 +737,8 @@ def _server_fout(naam: str, e: Exception) -> str:
         return f"{naam} has no room in memory for this model" + erbij
     if code:
         return f"{naam} answered with error {code}" + erbij
+    if "timed out" in str(e).lower():
+        return f"{naam} gave no answer within 5 minutes (timed out)"
     return f"local model not reachable ({e})"
 
 
