@@ -95,7 +95,8 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
     v.kop("Database")
     try:
         kolommen = {r[1] for r in store.db.execute("PRAGMA table_info(items)")}
-        nodig = {"opgeruimd", "open_punten", "terug_in_inbox", "niet_in_inbox", "opgeborgen_in", "gelezen", "uitnodiging"}
+        nodig = {"opgeruimd", "open_punten", "terug_in_inbox", "niet_in_inbox", "opgeborgen_in", "gelezen", "uitnodiging",
+                 "categorie", "categorie_door"}
         mist = sorted(nodig - kolommen)
         v.zet("fout" if mist else "ok", "schema", f"missing columns: {', '.join(mist)}" if mist else "up to date")
         n = lambda sql, *a: store.db.execute(sql, a).fetchone()[0]
@@ -106,6 +107,13 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
         if "uitnodiging" in kolommen:
             v.zet("ok", "invitations", f"{n('SELECT COUNT(*) FROM items WHERE uitnodiging IS NOT NULL')} recognised so far, "
                                        f"{n('SELECT COUNT(*) FROM items WHERE uitnodiging IS NOT NULL AND status IN (?,?,?)', 'wacht', 'fout', 'handmatig')} in To do")
+        if "categorie" in kolommen:   # alleen aantallen: geen afzenders of namen van categorieën
+            in_te_doen = n("SELECT COUNT(*) FROM items WHERE status IN ('wacht','fout','handmatig') AND categorie IS NOT NULL")
+            v.zet("ok", "categories", f"{in_te_doen} of {te_doen} in To do have a category; "
+                                      f"{len(store.categorie_regels())} sender rules learned from your choices")
+            g = store.db.execute("SELECT SUM(waar='claude'), SUM(waar='lokaal'), SUM(ok=0) FROM ai_gebruik WHERE tijd >= ?",
+                                 (week,)).fetchone()
+            v.zet("ok", "AI use", f"past 7 days: {g[0] or 0} requests to Claude, {g[1] or 0} on this Mac, {g[2] or 0} failed")
     except Exception as e:
         v.zet("fout", "database", _kort(e))
 

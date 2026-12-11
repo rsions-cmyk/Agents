@@ -137,6 +137,7 @@ def mag_agenda_naar_claude(agenda_cfg: dict | None, a: dict) -> bool:
 
 # Roostercodes in de titel: een opleidingscode en een jaar, zoals 'TM DDE Y1', 'TMO Y2 A' of 'ITM Y3'. Zulke afspraken
 # zet het rooster in je agenda, en ze zijn onderwijs. Uit te breiden met eigen patronen onder agenda: lessen: codes:.
+ROOSTER_WAAROM = "timetable code in the title"
 ROOSTERCODE = r"\b[A-Z]{2,5}(?:\s+[A-Z]{2,5}){0,3}\s+Y[1-4]\b"
 
 
@@ -163,7 +164,7 @@ def soort_bepalen(a: dict, lessen: dict | None, regels, geleerd: Optional[dict])
         if regel["les"]:
             return "les", f"your rule ({ {'titel': 'title', 'organisator': 'organiser', 'kalender': 'calendar'}.get(regel['soort'], regel['soort']) })"
     elif heeft_roostercode(a, lessen):   # vóór de gok van Claude: een roostercode is duidelijk
-        return "les", "timetable code in the title"
+        return "les", ROOSTER_WAAROM
     elif geleerd and geleerd.get("soort") in SOORTEN:
         return geleerd["soort"], geleerd.get("reden") or "Claude"
     soort = soort_afspraak(a, lessen, regels)

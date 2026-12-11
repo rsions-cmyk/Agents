@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import hashlib
 import hmac
@@ -54,6 +55,9 @@ class Config:
     meldingen_aan: bool = True
     meldingen_minuten: int = 15
     ochtend_aan: bool = True
+    categorieen: list = field(default_factory=list)          # zoals in Outlook; leeg: de standaard uit categorie.py
+    les_categorie: str = "Teaching"                           # voor lessen uit het rooster
+    project_categorie: dict = field(default_factory=dict)     # categorie per project als niets anders past
 
     @property
     def db_pad(self) -> Path:
@@ -122,7 +126,16 @@ def laad(pad: str | Path = "config.yaml") -> Config:
         meldingen_aan=bool((ruw.get("meldingen") or {}).get("aan", True)),
         meldingen_minuten=max(5, int((ruw.get("meldingen") or {}).get("elke_minuten", 15))),
         ochtend_aan=bool((ruw.get("meldingen") or {}).get("ochtend", True)),
+        categorieen=_categorieen(ruw.get("categorieen")),
+        les_categorie=str(ruw.get("categorie_lessen") or "Teaching"),
+        project_categorie=dict(ruw.get("categorie_per_project") or {"onderwijs": "Teaching", "onderzoek": "Research",
+                                                                     "istte": "ISTTE"}),
     )
+
+
+def _categorieen(ruw) -> list[dict]:
+    from .categorie import STANDAARD, schoon
+    return schoon(ruw) or [dict(c) for c in STANDAARD]
 
 
 def mag_naar_claude(cfg: Config, mail: Email) -> bool:
@@ -152,6 +165,15 @@ def pas_instellingen_toe(cfg: Config, store) -> None:
         cfg.lokaal_aan = l == "aan"
     if m:
         cfg.lokaal_model = m
+    c = store.instelling("categorieen")   # je lijst uit Settings: namen, kleuren, toegevoegd of weggehaald
+    if c:
+        from .categorie import schoon
+        try:
+            lijst = schoon(json.loads(c))
+        except ValueError:
+            lijst = []
+        if lijst:
+            cfg.categorieen = lijst
 
 
 def anonimiseer(cfg: Config, tekst: str) -> str:

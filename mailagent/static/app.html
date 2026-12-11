@@ -225,6 +225,42 @@ button.vd-titel:hover{text-decoration:underline;text-underline-offset:2px}
 .pop-dl input{font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line2,var(--lijn));background:var(--input,var(--vlak));color:var(--t1)}
 .pk-knop{width:100%}
 .pk-stip{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+/* categorieën zoals in Outlook: een stip met de naam */
+.chip.cat .stip,.opr-meta .stip,.kaart-feiten .stip{width:8px;height:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.opr-meta > span:has(.stip){display:inline-flex;align-items:center;gap:5px}
+.catkies{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2,var(--zacht));padding:1px 4px 1px 2px;border-radius:6px}
+.catkies:hover{background:var(--s2,var(--vlak2))}
+.catkies select{font:inherit;font-weight:500;border:0;background:transparent;color:inherit;cursor:pointer;padding:2px 0;max-width:150px}
+.catkies .stip{width:9px;height:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.overlay .vel.breed{width:min(700px,calc(100vw - 32px));max-height:min(88vh,920px);overflow:auto;position:relative}
+.vel .vel-sluit{position:absolute;top:14px;right:14px}
+.vel .vel-intro{margin:0 0 14px;color:var(--t2,var(--zacht));font-size:13px;line-height:1.5;max-width:60ch}
+.vel h3.vel-sub{font-size:13px;font-weight:650;margin:20px 0 6px}
+.vel .vel-noot{font-size:12px;color:var(--t3,var(--zacht));margin:6px 0 0;line-height:1.45}
+.cat-rij{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--lijn)}
+.cat-rij .cat-naam{flex:1;min-width:0}
+.cat-rij .pk-stip{cursor:pointer;border:0;padding:0}
+.cat-palet{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 10px 24px;align-items:center}
+.cat-palet .pk-kleur{width:22px;height:22px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.cat-palet .pk-kleur.aan{outline:2px solid var(--tekst);outline-offset:2px}
+.cat-nieuw{display:flex;gap:8px;margin-top:10px}
+.cat-nieuw input{flex:1;font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--lijn);border-radius:var(--r1,7px);background:var(--vlak);color:var(--tekst)}
+.olt-rij{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--lijn);font-size:13px}
+.olt-rij code{font-size:12px;background:var(--s2,var(--vlak2));padding:1px 6px;border-radius:5px;word-break:break-all}
+.olt-rij .meta{font-size:12px;color:var(--t3,var(--zacht))}
+.olt-rij.klaar{opacity:.55}
+.ai-tabel{width:100%;border-collapse:collapse;font-size:13px}
+.ai-tabel th{text-align:left;font-weight:600;color:var(--t2,var(--zacht));font-size:12px;padding:5px 8px 5px 0;border-bottom:1px solid var(--lijn)}
+.ai-tabel td{padding:5px 8px 5px 0;border-bottom:1px solid var(--lijn);vertical-align:top;overflow-wrap:anywhere}
+@media (max-width:600px){.ai-tabel .ai-model{display:none}.overlay .vel.breed{padding:18px 16px}}
+.ai-tabel td.n,.ai-tabel th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ai-tabel .meta{color:var(--t3,var(--zacht));font-size:12px}
+.ai-tabel .mislukt{color:var(--warn,var(--let))}
+.ai-waar{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ai-waar::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.ai-waar.lokaal::before{background:var(--ok)}
+.ai-waar.niemand::before{background:var(--t3,var(--zacht))}
+.ai-seg{display:inline-flex;gap:4px;margin:0 0 6px}
 .pk-palet{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px 10px 34px}
 .thema-menu .pk-palet .pk-kleur{width:22px;height:22px;flex:none;padding:0;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .thema-menu .pk-palet .pk-kleur:hover{filter:brightness(1.08)}
@@ -1624,6 +1660,15 @@ const PALET = [["Red", "#d13438"], ["Orange", "#f7630c"], ["Yellow", "#ffb900"],
 let pkOpen = null;   // het project waarvan het palet openstaat in Settings
 const PROJECTNAMEN = {onderwijs:"Teaching", onderzoek:"Research", istte:"ISTTE", overig:"Other", alles:"All"};
 const naamProject = p => PROJECTNAMEN[p] || p[0].toUpperCase() + p.slice(1);
+// categorieën zoals in Outlook (zie categorie.py): dezelfde namen en kleuren; een stip met de naam, geen gekleurd vlak
+const catLijst = () => (typeof D !== "undefined" && D && D.categorieen) || [];
+const catKleur = naam => (catLijst().find(c => c.naam === naam) || {}).kleur || "#8a8886";
+const CAT_DOOR = {jij: "You chose this category", afzender: "Your choice for earlier email from this sender",
+                  rooster: "Timetable code in the title", claude: "Chosen by Claude while sorting", project: "The category of the project"};
+const catChip = (naam, door, titel) => naam ? `<span class="chip cat" title="${esc(titel || CAT_DOOR[door] || "Category")}"><span class="stip" style="background:${esc(catKleur(naam))}"></span>${esc(naam)}</span>` : "";
+const catOpties = gekozen => `<option value=""${gekozen ? "" : " selected"}>No category</option>` + catLijst().map(c =>
+  `<option value="${esc(c.naam)}"${c.naam === gekozen ? " selected" : ""}>${esc(c.naam)}</option>`).join("")
+  + (gekozen && !catLijst().some(c => c.naam === gekozen) ? `<option value="${esc(gekozen)}" selected>${esc(gekozen)}</option>` : "");
 
 function afzender(van){
   const m = String(van||"").match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);
@@ -2886,6 +2931,12 @@ function tekenVandaagPlaats(){
   if (nOpgeborgen) deed.push(`<li>${ik("folder")}<span>attaché filed ${nOpgeborgen}: ${Object.entries(plekken).map(([k, n]) => `${esc(k)} ${n}`).join(" · ")}.</span></li>`);
   if (gelezenNu.length) deed.push(`<li>${ik("eye")}<span>Marked ${meervoud(gelezenNu.length, "email")} as read in Mail, after you opened ${gelezenNu.length === 1 ? "it" : "them"}.</span></li>`);
   if (apart) deed.push(`<li>${ik("bezem")}<span>Set ${meervoud(apart, "newsletter or advert", "newsletters and adverts")} aside in Just filing.</span></li>`);
+  const ai = D.ai_vandaag || {};
+  if (ai.claude || ai.lokaal){
+    const keer = n => n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
+    const wie = [ai.claude ? `Claude ${keer(ai.claude)}` : "", ai.lokaal ? `the model on this Mac ${keer(ai.lokaal)}` : ""].filter(Boolean).join(" and ");
+    deed.push(`<li>${ik("sparkle")}<span>Asked ${wie}: ${esc(aiKort(ai.taken))}.${ai.mislukt ? ` ${meervoud(ai.mislukt, "request")} failed.` : ""} <button class="link" data-ui="ai">See AI use</button></span></li>`);
+  }
   const ronde = D.ophalen.bezig ? "Claude is sorting your email and writing drafts…" : "";
   const deedKort = [nOpgeborgen ? `filed ${nOpgeborgen}` : "", gelezenNu.length ? `marked ${gelezenNu.length} read` : "", apart ? `set ${apart} aside` : ""].filter(Boolean);
   const deedRegel = deedKort.length ? `attaché ${deedKort.join(", ")} today` : "";
@@ -3036,7 +3087,8 @@ const SOORT_IK = {les: "les", afdeling: "afdeling", overleg: "mensen", eigen: "c
 function soortHTML(a){
   const huidig = a.soort || "eigen";
   const waarom = a.soort_waarom ? ` <span class="meta">· ${esc(a.soort_waarom)}${a.soort_door === "claude" ? " (Claude)" : ""}</span>` : "";
-  return `<div class="pop-r">${ik(SOORT_IK[huidig] || "calendar")}<span><b>${SOORT_NAAM[huidig] || "Event"}</b>${waarom}</span></div>
+  const cat = huidig === "les" && D.les_categorie ? ` ${catChip(D.les_categorie, null, "Classes get this category in attaché")}` : "";
+  return `<div class="pop-r">${ik(SOORT_IK[huidig] || "calendar")}<span><b>${SOORT_NAAM[huidig] || "Event"}</b>${cat}${waarom}</span></div>
     ${huidig === "overleg" || huidig === "afdeling" ? `<div class="pop-r meta-r">With others: reschedule it in Outlook</div>` : ""}
     <div class="pop-soort">${Object.keys(SOORT_NAAM).map(k => `<button class="knop klein${k === huidig ? " aan" : ""}" data-zetsoort="${k}" data-sleutel="${esc(a.sleutel || "")}"
         data-titel="${esc(a.titel)}" data-herhaalt="${a.herhaalt ? 1 : 0}" title="${k === huidig ? "Current type" : "Mark as " + SOORT_NAAM[k].toLowerCase()}">${ik(SOORT_IK[k])}${SOORT_NAAM[k]}</button>`).join("")}
@@ -3324,6 +3376,7 @@ function tekenBeoordelen(items){
     // één label: wat er van jou nodig is; deadline erbij als die er is
     const dl = it.deadline ? ` · ${new Date(it.deadline + "T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}` : "";
     const chips = [];
+    if (it.categorie) chips.push(catChip(it.categorie, it.categorie_door));
     if (it.status === "handmatig") chips.push(`<span class="chip">${ik("slot")}Private sender</span>`);
     else if (it.status === "fout") chips.push(`<span class="chip let">${ik("alert")}Claude could not handle this</span>`);
     if (it.deadline) chips.push(`<span class="chip${it.deadline < isoDag(new Date()) ? " let" : ""}">${ik("clock")}${dl.replace(" · ", "")}</span>`);
@@ -3375,7 +3428,7 @@ function tekenTaken(items){
       <button class="rondje" data-klaar="${t.id}" title="Tick off">${ik("check")}</button>
       <div class="midden"><div>${esc(t.omschrijving)}</div>
         ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-        <div class="chips">${staat.project==="alles" ? `<span class="chip project" style="background:${kleur(t.project)}">${esc(naamProject(t.project))}</span>` : ""}
+        <div class="chips">${t.categorie ? catChip(t.categorie, null, "Category") : staat.project==="alles" ? `<span class="chip project" style="background:${kleur(t.project)}">${esc(naamProject(t.project))}</span>` : ""}
         ${t.minuten ? `<span class="chip">${ik("clock")}${duurTekst(t.minuten)}</span>` : ""}
         ${t.gepland ? `<span class="chip let">${ik("calendar")}${momentTekst(t.gepland, t.minuten)}</span>` : ""}
         ${t.deadline ? `<span class="chip">deadline ${esc(dagKort(t.deadline))}</span>${t.deadline_in_agenda ? `<span class="chip">${ik("calendar")}in calendar</span>` : D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${t.id}" data-soort="taak" title="All-day event, marked private, with a reminder at 09:00 the day before">Deadline in calendar</button>` : ""}` : ""}</div>
@@ -3464,7 +3517,8 @@ function opruimGroep(titel, items, hoofd){
           <div class="regel1"><span class="van">${esc(a.naam)}</span><span class="datum">${datum(it.datum)}</span></div>
           <div class="opr-onder">${esc(it.onderwerp || "")}</div>
           ${it.samenvatting && it.samenvatting !== it.onderwerp ? `<div class="samenvatting">${esc(it.samenvatting)}</div>` : ""}
-          ${reden || gw || it.lijkt_beantwoord || it.plek ? `<div class="opr-meta">
+          ${reden || gw || it.lijkt_beantwoord || it.plek || it.categorie ? `<div class="opr-meta">
+            ${it.categorie ? `<span title="${esc(CAT_DOOR[it.categorie_door] || "Category")}"><span class="stip" style="background:${esc(catKleur(it.categorie))}"></span>${esc(it.categorie)}</span>` : ""}
             ${reden ? `<span class="opr-reden" title="${esc(it.reden || "")}">${ik("ban")}<span>${esc(reden)}</span></span>` : ""}
             ${it.lijkt_beantwoord ? `<span class="ok">${ik("reply")}${esc(antwoordKort(it))}</span>` : ""}
             ${it.plek ? `<span title="File all and Put in folders send it here">${ik("folder")}${esc(it.plek === "your archive" ? "Archive" : it.plek)}</span>` : gw ? `<span>${esc(gw.tekst)}</span>` : ""}
@@ -3625,6 +3679,7 @@ function tekenPaneel(it){
             title="${it.belangrijk ? "Important sender: click to remove" : "Mark as important sender: always in To do, with a notification on your Mac"}">${ik("ster")}</button></div>
         <div class="p-meta2"><select class="projectkies" data-projectkies="${it.id}" style="background-color:${kleur(it.project)}" aria-label="Project">
             ${D.projecten.map((pr, i) => `<option value="${esc(pr.naam)}"${pr.naam===it.project?" selected":""}>${esc(naamProject(pr.naam))}</option>`).join("")}</select>
+          <label class="catkies" title="${esc(CAT_DOOR[it.categorie_door] || "Category, as in Outlook")}"><span class="stip" style="background:${it.categorie ? esc(catKleur(it.categorie)) : "transparent"}"></span><select data-catkies="${it.id}" aria-label="Category">${catOpties(it.categorie)}</select></label>
           ${it.prioriteit==="hoog"?`<span class="chip hoog">High priority</span>`:""}
           ${it.deadline?`<span class="chip">${ik("clock")}${esc(dagKort(it.deadline))}</span>${it.deadline_in_agenda ? `<span class="chip">${ik("calendar")}in calendar</span>` : D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${it.id}" data-soort="mail" title="All-day event, marked private, with a reminder at 09:00 the day before">Add to calendar</button>` : ""}`:""}</div></div>
       <button class="ikoon sluit-mail" id="sluit" title="Close">${ik("x")}</button></div>
@@ -4637,6 +4692,163 @@ document.addEventListener("pointerup", ev => {
 });
 document.getElementById("dek").addEventListener("click", sluitPaneel);
 document.addEventListener("mousedown", ev => { if (ev.shiftKey && ev.target.closest && ev.target.closest(".rij[data-kies]")) ev.preventDefault(); });
+// ---------------- Settings: Categories en AI use, elk in een eigen venster ----------------
+function openVel(label, html){
+  document.querySelector(".overlay")?.remove();
+  overlayTerug = overlayTerug && overlayTerug.isConnected ? overlayTerug : document.getElementById("thema-knop");
+  const o = document.createElement("div");
+  o.className = "overlay";
+  o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", label);
+  o.innerHTML = `<div class="vel breed">${html}</div>`;
+  o.addEventListener("click", ev => { if (ev.target === o) sluitOverlay(); });
+  document.body.append(o);
+  return o;
+}
+const velSluit = `<button class="ikoon vel-sluit" data-velsluit="1" title="Close" aria-label="Close">${ik("x")}</button>`;
+document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-velsluit]")) sluitOverlay(); });
+
+const AI_KORT = {sorteer: "sorting", werk_uit: "drafts", chat: "chat", plan_taak: "task plans", plan_losse_taak: "task plans",
+                 verwacht_antwoord: "reply checks", afspraak_uit_mail: "meeting requests", concept_met_momenten: "drafts",
+                 deel_afspraken_in: "calendar", herinnering: "reminders", taken_gedaan: "task checks", deel_categorieen_in: "categories"};
+function aiKort(taken){
+  const tel = {};
+  Object.entries(taken || {}).forEach(([t, n]) => { const k = AI_KORT[t] || t; tel[k] = (tel[k] || 0) + n; });
+  return Object.entries(tel).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ");
+}
+const AI_WAAR = {claude: "Claude", lokaal: "This Mac", lokaal_eerst: "This Mac, then Claude if that fails", niemand: "No model: you read it yourself"};
+const AI_AANLEIDING = {ronde: "Mail round", "oude-mail": "Older email", agenda: "Calendar", chat: "Chat", "taak-voorstel": "New task",
+                       "antwoord-concept": "Reply", "afspraak-voorstel": "Meeting", "afspraak-concept": "Meeting",
+                       "taken-controleren": "Task check", "wacht-herinnering": "Reminder", dag: "Calendar"};
+let aiVel = {dagen: 7, data: null};
+async function toonAiVel(dagen){
+  overlayTerug = document.activeElement;
+  aiVel.dagen = dagen || aiVel.dagen;
+  if (!document.querySelector(".overlay")) openVel("AI use", `${velSluit}<h2 class="vel-kop">AI use</h2><p class="vel-intro">Loading…</p>`);
+  const j = await stil("ai-gebruik", {dagen: aiVel.dagen});
+  if (!j.ok) return toast(j.melding, true);
+  aiVel.data = j;
+  tekenAiVel();
+}
+function tekenAiVel(){
+  const o = document.querySelector(".overlay .vel"), j = aiVel.data;
+  if (!o || !j) return;
+  const ins = j.instellingen, t = j.totaal;
+  const claudeUitleg = ins.backend === "api"
+    ? `Claude through the Anthropic API, with an API key. Model: ${esc(ins.claude_model)}.`
+    : `Claude through Claude Code on this Mac, signed in with your own Claude account. Model setting: ${esc(ins.claude_model)}${ins.claude_model_gezien ? `; the latest answer came from ${esc(ins.claude_model_gezien)}` : ""}.`;
+  const lokaalUitleg = ins.lokaal
+    ? `Ollama on this Mac${ins.lokaal_model ? `, model ${esc(ins.lokaal_model)}` : ", the first model installed"}. Nothing it reads leaves your Mac.`
+    : `Off. Switch on Local model in Settings to run the simple tasks on this Mac.`;
+  const periode = {1: "the last 24 hours", 7: "the last 7 days", 30: "the last 30 days"}[j.dagen] || `the last ${j.dagen} days`;
+  const tijd = iso => { const d = new Date(iso); return isoDag(d) === isoDag(new Date()) ? tijdVan(d.getTime()) : `${d.toLocaleDateString("en-GB", {day: "numeric", month: "short"})} ${tijdVan(d.getTime())}`; };
+  o.innerHTML = `${velSluit}<h2 class="vel-kop">AI use</h2>
+    <p class="vel-intro">Each time attaché asks a model something, it notes when, what for, which model answered and how long it took. It never keeps the text of a request, and it removes entries after 90 days.</p>
+    <table class="ai-tabel"><tbody>
+      <tr><td><span class="ai-waar">Claude</span></td><td>${claudeUitleg}</td></tr>
+      <tr><td><span class="ai-waar lokaal">This Mac</span></td><td>${lokaalUitleg}</td></tr></tbody></table>
+    <h3 class="vel-sub">Where each task goes now</h3>
+    <table class="ai-tabel"><tbody>${j.routes.map(r => `<tr><td>${esc(r.naam)}</td><td><span class="ai-waar ${r.waar === "claude" ? "" : r.waar === "niemand" ? "niemand" : "lokaal"}">${esc(AI_WAAR[r.waar] || r.waar)}</span></td></tr>`).join("")}</tbody></table>
+    <h3 class="vel-sub">Requests in ${periode}</h3>
+    <span class="pl-seg ai-seg" role="group" aria-label="Period">${[[1, "24 hours"], [7, "7 days"], [30, "30 days"]].map(([d, n]) =>
+      `<button class="${d === j.dagen ? "on" : ""}" data-aidagen="${d}" aria-pressed="${d === j.dagen}">${n}</button>`).join("")}</span>
+    <p class="vel-noot">${t.claude + t.lokaal ? `Claude ${meervoud(t.claude, "request")}, this Mac ${meervoud(t.lokaal, "request")}${t.mislukt ? `, of which ${t.mislukt} failed` : ""}.` : "No requests in this period."}</p>
+    ${j.per_taak.length ? `<table class="ai-tabel"><thead><tr><th>Task</th><th class="n">Claude</th><th class="n">This Mac</th><th class="n">Average</th></tr></thead><tbody>
+      ${j.per_taak.map(r => `<tr><td>${esc(r.naam)}${r.mislukt ? ` <span class="meta mislukt">${r.mislukt} failed</span>` : ""}</td><td class="n">${r.claude || ""}</td><td class="n">${r.lokaal || ""}</td><td class="n">${r.gemiddeld != null ? r.gemiddeld + " s" : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${j.per_model.length ? `<h3 class="vel-sub">Models that answered</h3><table class="ai-tabel"><tbody>${j.per_model.map(m =>
+      `<tr><td><span class="ai-waar ${m.waar === "lokaal" ? "lokaal" : ""}">${m.waar === "lokaal" ? "This Mac" : "Claude"}</span></td><td>${esc(m.model || "unknown")} <span class="meta">${esc(m.backend === "claude-code" ? "via Claude Code" : m.backend === "api" ? "via the API" : m.backend === "ollama" ? "via Ollama" : "")}</span></td><td class="n">${meervoud(m.n, "request")}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${j.recent.length ? `<h3 class="vel-sub">Latest requests</h3><table class="ai-tabel"><thead><tr><th>When</th><th>Task</th><th class="ai-model">Model</th><th class="n">Time</th></tr></thead><tbody>
+      ${j.recent.map(r => `<tr><td class="meta">${tijd(r.tijd)}</td><td>${esc(r.naam)}<div class="meta">${esc([AI_AANLEIDING[r.aanleiding] || r.aanleiding || "", r.onderwerp || ""].filter(Boolean).join(" · "))}</div>${r.ok ? "" : `<div class="meta mislukt">Failed: ${esc(r.fout || "")}</div>`}</td>
+        <td class="ai-model"><span class="ai-waar ${r.waar === "lokaal" ? "lokaal" : ""}">${esc(r.model || (r.waar === "lokaal" ? "This Mac" : "Claude"))}</span></td><td class="n">${r.seconden != null ? r.seconden.toFixed(1) + " s" : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-aidagen]");
+  if (b) toonAiVel(Number(b.dataset.aidagen));
+});
+
+let catVel = {data: null, kleurOpen: null};
+async function toonCategorieVel(){
+  overlayTerug = document.activeElement;
+  if (!document.querySelector(".overlay")) openVel("Categories", `${velSluit}<h2 class="vel-kop">Categories</h2><p class="vel-intro">Loading…</p>`);
+  const j = await stil("categorie-overzicht", {});
+  if (!j.ok) return toast(j.melding, true);
+  catVel.data = j;
+  tekenCategorieVel();
+}
+function tekenCategorieVel(focusOp){
+  const o = document.querySelector(".overlay .vel"), j = catVel.data;
+  if (!o || !j) return;
+  const nieuw = o.querySelector("#cat-nieuw")?.value || "";
+  o.innerHTML = `${velSluit}<h2 class="vel-kop">Categories</h2>
+    <p class="vel-intro">The same names and colours as your categories in Outlook. attaché gives each email one: Claude picks it while sorting, a timetable code in the title means ${esc(D.les_categorie || "Teaching")}, and otherwise the project decides. If it is wrong, change it in the email. When you choose the same category twice for a sender, all their new email gets it.</p>
+    <div class="cat-lijst">${j.categorieen.map(c => `<div class="cat-rij">
+        <button class="pk-stip" style="background:${esc(c.kleur)}" data-catkleur="${esc(c.naam)}" aria-expanded="${catVel.kleurOpen === c.naam}" title="Change the colour" aria-label="Colour of ${esc(c.naam)}"></button>
+        <span class="cat-naam">${esc(c.naam)}</span>
+        <button class="knop klein stil" data-catweg="${esc(c.naam)}" title="attaché stops choosing this category; email that has it keeps it">Remove</button></div>
+      ${catVel.kleurOpen === c.naam ? `<div class="cat-palet" role="group" aria-label="Colour for ${esc(c.naam)}">${PALET.map(([naam, hex]) =>
+        `<button class="pk-kleur${c.kleur === hex ? " aan" : ""}" data-catzet="${esc(c.naam)}" data-kleur="${hex}" title="${naam}" aria-label="${naam}" style="background:${hex}"></button>`).join("")}
+        <label class="pk-eigen" title="Other colour"><input type="color" data-cateigen="${esc(c.naam)}" value="${esc(c.kleur)}" aria-label="Other colour for ${esc(c.naam)}"><span>Other colour</span></label></div>` : ""}`).join("")}</div>
+    <div class="cat-nieuw"><input id="cat-nieuw" maxlength="40" placeholder="New category, named as in Outlook" value="${esc(nieuw)}" aria-label="New category"><button class="knop klein" data-catnieuw="1">Add</button></div>
+    ${j.regels.length ? `<h3 class="vel-sub">What attaché learned from you</h3>${j.regels.map(r => `<div class="olt-rij"><span><code>${esc(r.adres)}</code></span>
+        <span>${r.categorie ? catChip(r.categorie, null, "Your choice for this sender") : "No category"}</span><button class="knop klein stil" data-catregelweg="${esc(r.adres)}">Forget</button></div>`).join("")}` : ""}
+    <h3 class="vel-sub">Rules for Outlook</h3>
+    <p class="vel-noot">attaché cannot set categories in Outlook itself. For senders whose email nearly always gets the same category, make a rule in Outlook on the web: Settings, Mail, Rules, Add new rule. Choose the condition <b>Sender address includes</b>, paste the address or domain, and choose the action <b>Categorize</b>.</p>
+    ${j.outlook.length ? j.outlook.map(r => `<div class="olt-rij${r.klaar ? " klaar" : ""}">
+        <span><code>${esc(r.waarde)}</code> <span class="meta">${esc(r.soort === "domein" ? r.naam : r.naam !== r.waarde ? r.naam : "")}${r.soort === "domein" || r.naam !== r.waarde ? " · " : ""}${meervoud(r.aantal, "email")}</span></span>
+        ${catChip(r.categorie, null, "Categorize as")}
+        <span><button class="knop klein" data-oltkopie="${esc(r.waarde)}">Copy</button> <button class="knop klein stil" data-oltklaar="${esc(r.waarde)}" data-categorie="${esc(r.categorie)}" data-aan="${r.klaar ? 0 : 1}">${r.klaar ? "Undo" : "Done"}</button></span></div>`).join("")
+      : `<p class="vel-noot">No suggestions yet. They appear once a sender has sent at least three emails that all got the same category.</p>`}`;
+  if (focusOp) o.querySelector(focusOp)?.focus();
+}
+async function bewaarCategorieen(lijst, melding, terug){
+  const j = await stil("instelling", {sleutel: "categorieen", waarde: lijst});
+  if (!j.ok) return toast(j.melding, true);
+  catVel.data.categorieen = j.categorieen;
+  D.categorieen = j.categorieen.map(c => ({naam: c.naam, kleur: c.kleur}));
+  tekenCategorieVel(); teken();
+  if (melding) toast(melding, false, terug ? {label: "Undo", doe: () => bewaarCategorieen(terug)} : null);
+}
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest && ev.target.closest("[data-catkleur], [data-catzet], [data-catweg], [data-catnieuw], [data-catregelweg], [data-oltkopie], [data-oltklaar]");
+  if (!t || !catVel.data) return;
+  const lijst = catVel.data.categorieen.map(c => ({...c}));
+  if (t.dataset.catkleur){ catVel.kleurOpen = catVel.kleurOpen === t.dataset.catkleur ? null : t.dataset.catkleur; return tekenCategorieVel(`[data-catkleur="${CSS.escape(t.dataset.catkleur)}"]`); }
+  if (t.dataset.catzet){ lijst.find(c => c.naam === t.dataset.catzet).kleur = t.dataset.kleur; catVel.kleurOpen = null; return bewaarCategorieen(lijst); }
+  if (t.dataset.catweg){
+    const oud = catVel.data.categorieen.map(c => ({...c}));
+    return bewaarCategorieen(lijst.filter(c => c.naam !== t.dataset.catweg), `${t.dataset.catweg} removed`, oud);
+  }
+  if (t.dataset.catnieuw){
+    const veld = document.getElementById("cat-nieuw"), naam = (veld.value || "").trim();
+    if (!naam) return veld.focus();
+    if (lijst.some(c => c.naam.toLowerCase() === naam.toLowerCase())) return toast(`${naam} is already on the list`, true);
+    veld.value = "";
+    return bewaarCategorieen([...lijst, {naam, kleur: PALET[lijst.length % PALET.length][1]}], `${naam} added. Give it the colour it has in Outlook.`);
+  }
+  if (t.dataset.catregelweg){
+    const j = await stil("categorie-regel-weg", {adres: t.dataset.catregelweg});
+    toast(j.melding, !j.ok);
+    return toonCategorieVel();
+  }
+  if (t.dataset.oltkopie){
+    try { await navigator.clipboard.writeText(t.dataset.oltkopie); toast("Copied. Paste it under Sender address includes."); }
+    catch(e){ toast("Could not copy; select the address and copy it yourself", true); }
+    return;
+  }
+  if (t.dataset.oltklaar){
+    await stil("outlook-regel-klaar", {waarde: t.dataset.oltklaar, categorie: t.dataset.categorie, klaar: t.dataset.aan === "1"});
+    return toonCategorieVel();
+  }
+});
+document.addEventListener("change", ev => {
+  if (!ev.target.dataset || !ev.target.dataset.cateigen || !catVel.data) return;
+  const lijst = catVel.data.categorieen.map(c => ({...c}));
+  lijst.find(c => c.naam === ev.target.dataset.cateigen).kleur = ev.target.value;
+  bewaarCategorieen(lijst);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.id === "cat-nieuw"){ ev.preventDefault(); document.querySelector("[data-catnieuw]")?.click(); }
+});
+
 let overlayTerug = null;
 function sluitOverlay(){
   document.querySelector(".overlay")?.remove();
@@ -4756,8 +4968,23 @@ async function zetProject(id, project){
   toast(j.melding, !j.ok);
   laad();
 }
+async function zetCategorie(id, cat){
+  const it = [...D.zelf, ...D.wacht, ...D.info, ...D.overgeslagen, ...(D.oud || [])].find(x => x.id === id);
+  if (it){ it.categorie = cat || null; it.categorie_door = "jij"; teken(); }
+  const j = await stil("categorie", {id, categorie: cat || null});
+  toast(j.melding, !j.ok, null, j.regel ? {duur: 8000} : {});
+  laad();
+}
+async function zetTaakCategorie(id, cat){
+  const t = D.taken.find(x => x.id === id);
+  if (t){ t.categorie = cat || null; teken(); }
+  const j = await stil("taak-categorie", {id, categorie: cat || null});
+  toast(j.melding, !j.ok);
+}
 document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.projectkies) zetProject(Number(ev.target.dataset.projectkies), ev.target.value);
+  if (ev.target.dataset && ev.target.dataset.catkies) zetCategorie(Number(ev.target.dataset.catkies), ev.target.value);
+  if (ev.target.dataset && ev.target.dataset.taakcat) zetTaakCategorie(Number(ev.target.dataset.taakcat), ev.target.value);
 });
 window.addEventListener("resize", () => { if (D) teken(); });
 
@@ -4778,7 +5005,7 @@ const normaalTekst = s => String(s || "").normalize("NFD").replace(/[\u0300-\u03
 const zoekWoordenVan = q => [...new Set(normaalTekst(q).split(/\s+/).filter(Boolean))];
 function taakScore(t, woorden){
   const mail = t.mail ? `${t.mail.onderwerp || ""} ${afzender(t.mail.van || "").naam} ${t.mail.van || ""}` : "";
-  const velden = [[t.omschrijving, 10], [mail, 4], [(t.stappen || []).join(" "), 3], [naamProject(t.project || ""), 2],
+  const velden = [[t.omschrijving, 10], [mail, 4], [(t.stappen || []).join(" "), 3], [naamProject(t.project || ""), 2], [t.categorie || "", 2],
                   [t.deadline ? `deadline ${dagKort(t.deadline)}` : "", 1]].map(([x, g]) => [normaalTekst(x), g]);
   let totaal = 0;
   for (const w of woorden){
@@ -4813,7 +5040,7 @@ function tekenPlanning(){
     return `
     <div class="kaart${plan ? " ingepland" : ""}${eerst ? " eerst" : ""}${gekozenKaart === t.id || (plaatsing && plaatsing.id === t.id) ? " gekozen" : ""}" ${plan ? `data-gepland="${t.id}"` : `data-kaart="${t.id}" tabindex="0" role="group" aria-roledescription="task" aria-label="${esc(t.omschrijving)}, ${duurTekst(t.minuten || 30)}. Press Enter to pick a time" title="Drag to a time, or press Enter to pick one"`}>
       <div class="r"><button class="rondje" data-klaar="${t.id}" title="Tick off">${ik("check")}</button><span class="titel">${markeer(t.omschrijving, zw)}</span></div>
-      <div class="kaart-feiten"><span><span class="stip" style="background:${kleur(t.project)}"></span>${esc(naamProject(t.project))}</span><span>${duurTekst(duur)}</span>
+      <div class="kaart-feiten">${t.categorie ? `<span title="Category"><span class="stip" style="background:${esc(catKleur(t.categorie))}"></span>${markeer(t.categorie, zw)}</span>` : `<span><span class="stip" style="background:${kleur(t.project)}"></span>${esc(naamProject(t.project))}</span>`}<span>${duurTekst(duur)}</span>
         ${t.deadline ? `<span class="${t.deadline.slice(0, 10) < vandaagIso ? "laat" : ""}">due ${esc(dagKort(t.deadline))}</span>` : ""}
         ${plan ? `<span class="kf-moment">${ik("calendar")}${momentTekst(t.gepland, t.minuten)}</span>` : ""}
         ${zw.length ? `<span>${t.gepland ? "Scheduled" : t.later ? "Later" : "To schedule"}</span>` : ""}
@@ -4827,6 +5054,7 @@ function tekenPlanning(){
         ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${markeer(x, zw)}</li>`).join("")}</ul>` : ""}
         ${taakMail(t)}
         <div class="acties">
+          <label class="catkies" title="Category of this task"><span class="stip" style="background:${t.categorie ? esc(catKleur(t.categorie)) : "transparent"}"></span><select data-taakcat="${t.id}" aria-label="Category">${catOpties(t.categorie)}</select></label>
           ${t.deadline && !t.deadline_in_agenda && D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${t.id}" data-soort="taak" title="All-day event, marked private, with a reminder at 09:00 the day before">Deadline in calendar</button>` : ""}
           ${plan && D.agenda_aan ? `<button class="knop klein" data-herplan="${t.id}" title="Pick another time; the event stays where it is until you click Schedule">${ik("clock")}Reschedule</button>
             <button class="knop klein" data-kaartweg="${t.id}" title="Remove the event from your calendar; the task goes back to To schedule">${ik("x")}Remove from calendar</button>`
@@ -5712,6 +5940,9 @@ function tekenMenu(focusOp){
             `<button role="menuitemradio" aria-checked="${eigen === hex}" class="pk-kleur${eigen === hex ? " aan" : ""}" data-pkzet="${esc(p)}" data-kleur="${hex}" title="${naam}" aria-label="${naam}" style="background:${hex}"></button>`).join("")}
           <label class="pk-eigen" title="Other colour"><input type="color" data-pkeigen="${esc(p)}" value="${eigen || "#888888"}" aria-label="Other colour for ${esc(naamProject(p))}"><span>Other colour</span></label>
           ${eigen ? `<button role="menuitem" class="link" data-pkzet="${esc(p)}" data-kleur="">Default</button>` : ""}</div>` : ""}</div>`; }).join("")}
+    <div class="menu-streep"></div><div class="menu-kop">Categories and AI</div>
+    <button role="menuitem" class="menu-actie" data-ui="categorieen"><span class="ms-tekst"><span>Categories</span><span class="meta">As in Outlook, with rules to set up there</span></span>${ik("chevron")}</button>
+    <button role="menuitem" class="menu-actie" data-ui="ai"><span class="ms-tekst"><span>AI use</span><span class="meta">Which model did what, and when</span></span>${ik("chevron")}</button>
     <div class="menu-streep"></div><div class="menu-kop">Privacy and models</div>
     ${schakel('data-instelling="anonimiseren" data-waarde="' + (ins.anonimiseren ? 0 : 1) + '"', ins.anonimiseren, "Anonymise numbers", "Student numbers and IBANs become codes before Claude sees them")}
     ${schakel('data-instelling="lokaal" data-waarde="' + (ins.lokaal ? 0 : 1) + '"', ins.lokaal, "Local model", "Simple tasks run on this Mac")}
@@ -5772,6 +6003,8 @@ document.addEventListener("change", async ev => {
 document.addEventListener("click", async ev => {
   if (ev.target.closest(".thema-menu") && !ev.target.closest("[data-thema], [data-instelling], [data-ui]")) return;   // in het menu zelf
   if (ev.target.closest("[data-ui='intro']")){ sluitMenu(); return startIntro(); }
+  if (ev.target.closest("[data-ui='categorieen']")){ sluitMenu(); return toonCategorieVel(); }
+  if (ev.target.closest("[data-ui='ai']")){ sluitMenu(); return toonAiVel(); }
   if (ev.target.closest("[data-ui='vandaagkolom']")){
     try { localStorage.setItem("attache-vandaag", vandaagKolom() ? "regel" : "kolom"); } catch(e){}
     staat.dagOpen = false; teken(); tekenMenu('[data-ui="vandaagkolom"]');

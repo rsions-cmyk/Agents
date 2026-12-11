@@ -39,6 +39,7 @@ class Sortering(BaseModel):
     deadline: Optional[str]
     samenvatting: str
     reden: str
+    categorie: Optional[str] = None   # zoals in Outlook (categorie.py); None als Claude er geen koos
 
 
 class Taak(BaseModel):
@@ -100,8 +101,8 @@ SCHEMA_TAAKPLAN = {
 }
 
 
-def schema_sortering(projecten: list[str]) -> dict:
-    return {
+def schema_sortering(projecten: list[str], categorieen: list[str] | None = None) -> dict:
+    schema = {
         "type": "object",
         "properties": {
             "project": {"type": "string", "enum": projecten},
@@ -114,6 +115,11 @@ def schema_sortering(projecten: list[str]) -> dict:
         "required": ["project", "actie", "prioriteit", "deadline", "samenvatting", "reden"],
         "additionalProperties": False,
     }
+    if categorieen:
+        schema["properties"]["categorie"] = {"type": ["string", "null"], "enum": [*categorieen, None],
+                                             "description": "Categorie zoals in Outlook, of null"}
+        schema["required"].append("categorie")
+    return schema
 
 
 SCHEMA_UITWERKING = {

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -134,6 +134,28 @@ CREATE TABLE IF NOT EXISTS log (
     item_id INTEGER,
     gebeurtenis TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS categorie_keuzes (   -- hoe vaak je mail van deze afzender zelf in een categorie zette
+    adres TEXT NOT NULL,
+    categorie TEXT NOT NULL,         -- '' voor 'geen categorie'
+    aantal INTEGER NOT NULL DEFAULT 0,
+    laatst TEXT NOT NULL,
+    PRIMARY KEY (adres, categorie)
+);
+CREATE TABLE IF NOT EXISTS ai_gebruik (   -- elke vraag aan een model: alleen wanneer, waarvoor en welk model, nooit de tekst
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tijd TEXT NOT NULL,
+    taak TEXT NOT NULL,              -- de methode in llm.py, zoals 'sorteer' of 'chat'
+    waar TEXT NOT NULL,              -- claude | lokaal
+    backend TEXT,                    -- claude-code | api | ollama
+    model TEXT,                      -- het model dat antwoordde, als dat bekend is
+    seconden REAL,
+    ok INTEGER NOT NULL,
+    fout TEXT,
+    sleutel TEXT,                    -- de mail waar het om ging, als die er was
+    aanleiding TEXT,                 -- 'ronde' of de knop in de app, zoals 'chat'
+    tekens_in INTEGER,
+    tekens_uit INTEGER
+);
 """
 
 PRIO_VOLGORDE = "CASE prioriteit WHEN 'hoog' THEN 0 WHEN 'normaal' THEN 1 ELSE 2 END"
@@ -166,7 +188,8 @@ class Store:
                              ("lijkt_klaar", "TEXT"),     # waarom de app denkt dat de taak al gedaan is
                              ("bewijs", "TEXT"),          # Message-ID van het verstuurde antwoord dat is bekeken
                              ("deadline_in_agenda", "TEXT"),    # datum van de deadline-afspraak in je agenda
-                             ("afspraak_id", "TEXT")):          # de afspraak in je agenda (EventKit-id)
+                             ("afspraak_id", "TEXT"),           # de afspraak in je agenda (EventKit-id)
+                             ("categorie", "TEXT")):            # zoals in Outlook; van de mail of het project
             if kolom not in kolommen:
                 self.db.execute(f"ALTER TABLE taken ADD COLUMN {kolom} {soort}")
         self.db.execute("UPDATE taken SET soort='antwoord' WHERE soort IS NULL "
@@ -184,7 +207,9 @@ class Store:
                       "niet_in_inbox",    # sinds wanneer de mail niet meer in je inbox staat (fout 9)
                       "opgeborgen_in",    # waar de app de mail na afhandelen neerzette: 'archief' of 'map:<pad>'
                       "gelezen",          # wanneer je hem in attaché opende (en Mail hem op gelezen zette)
-                      "uitnodiging"):     # de afspraak uit een uitnodiging (JSON, zie uitnodiging.py)
+                      "uitnodiging",      # de afspraak uit een uitnodiging (JSON, zie uitnodiging.py)
+                      "categorie",        # zoals in Outlook (zie categorie.py); leeg is geen categorie
+                      "categorie_door"):  # jij | afzender | rooster | claude | project; leeg: nog niet bepaald
             if kolom not in itemkolommen:
                 self.db.execute(f"ALTER TABLE items ADD COLUMN {kolom} TEXT")
         wachtkolommen = {r["name"] for r in self.db.execute("PRAGMA table_info(wacht_op)")}
@@ -318,15 +343,16 @@ class Store:
                 self._bewaar_mail(mail)
                 cur = self.db.execute(
                     "INSERT INTO items(sleutel, project, actie, prioriteit, deadline, samenvatting, reden, "
-                    "concept, taken, agenda, vragen, open_punten, status, opmerking, aangemaakt) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "concept, taken, agenda, vragen, open_punten, status, opmerking, aangemaakt, categorie, categorie_door) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (mail.sleutel, s.project, s.actie, s.prioriteit, s.deadline, s.samenvatting, s.reden,
                      u.concept_antwoord if u else None,
                      json.dumps([t.model_dump() for t in u.taken], ensure_ascii=False) if u else "[]",
                      u.agenda_voorstel if u else None,
                      u.vragen_aan_jou if u else None,
                      json.dumps([p.model_dump() for p in u.open_punten], ensure_ascii=False) if u and u.open_punten else None,
-                     status, opmerking, nu()),
+                     status, opmerking, nu(), getattr(s, "categorie", None),
+                     "claude" if getattr(s, "categorie", None) else None),
                 )
         except sqlite3.IntegrityError:
             bestaand = self.db.execute("SELECT id FROM items WHERE sleutel=? ORDER BY id LIMIT 1",
@@ -663,11 +689,13 @@ class Store:
         return n
 
     def nieuwe_taak(self, item_id: Optional[int], project: str, titel: str, deadline: Optional[str],
-                    minuten: Optional[int], stappen: list[str], gepland: Optional[str]) -> int:
+                    minuten: Optional[int], stappen: list[str], gepland: Optional[str],
+                    categorie: Optional[str] = None) -> int:
         cur = self.db.execute(
-            "INSERT INTO taken(item_id, project, omschrijving, deadline, aangemaakt, minuten, stappen, gepland) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (item_id, project, titel, deadline, nu(), minuten, json.dumps(stappen, ensure_ascii=False), gepland))
+            "INSERT INTO taken(item_id, project, omschrijving, deadline, aangemaakt, minuten, stappen, gepland, categorie) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (item_id, project, titel, deadline, nu(), minuten, json.dumps(stappen, ensure_ascii=False), gepland,
+             categorie))
         self.db.commit()
         self.log(item_id, f"taak gemaakt: {titel}" + (f" (gepland {gepland})" if gepland else ""))
         return cur.lastrowid
@@ -701,6 +729,50 @@ class Store:
         self.db.execute("UPDATE taken SET project=? WHERE item_id=?", (project, item_id))
         self.db.commit()
         self.log(item_id, f"project gecorrigeerd naar {project}")
+
+    # --- categorieën (zie categorie.py) ---------------------------------------------
+    def zet_categorie(self, item_id: int, categorie: Optional[str], door: Optional[str], taken: bool = True) -> None:
+        """De categorie van een mail; zijn open taken gaan mee. door: jij | afzender | rooster | claude | project."""
+        self.db.execute("UPDATE items SET categorie=?, categorie_door=? WHERE id=?", (categorie, door or "geen", item_id))
+        if taken:
+            self.db.execute("UPDATE taken SET categorie=? WHERE item_id=? AND klaar=0", (categorie, item_id))
+        self.db.commit()
+
+    def zet_taak_categorie(self, taak_id: int, categorie: Optional[str]) -> None:
+        self.db.execute("UPDATE taken SET categorie=? WHERE id=?", (categorie, taak_id))
+        self.db.commit()
+
+    def leer_categorie(self, adres: str, categorie: Optional[str]) -> None:
+        """Je zette mail van deze afzender zelf in een categorie (of in geen)."""
+        if not adres:
+            return
+        self.db.execute("INSERT INTO categorie_keuzes(adres, categorie, aantal, laatst) VALUES (?,?,1,?) "
+                        "ON CONFLICT(adres, categorie) DO UPDATE SET aantal=aantal+1, laatst=excluded.laatst",
+                        (adres.lower(), categorie or "", nu()))
+        self.db.commit()
+
+    def categorie_regel(self, adres: str) -> Optional[str]:
+        """De categorie die voortaan geldt voor deze afzender: twee keer dezelfde gekozen en nooit een andere.
+        '' betekent geen categorie; None: er is (nog) geen regel."""
+        rijen = self.db.execute("SELECT categorie, aantal FROM categorie_keuzes WHERE adres=?",
+                                ((adres or "").lower(),)).fetchall()
+        if len(rijen) == 1 and rijen[0]["aantal"] >= 2:
+            return rijen[0]["categorie"]
+        return None
+
+    def vergeet_categorie_regel(self, adres: str) -> None:
+        self.db.execute("DELETE FROM categorie_keuzes WHERE adres=?", ((adres or "").lower(),))
+        self.db.commit()
+
+    def categorie_regels(self) -> list[sqlite3.Row]:
+        return self.db.execute("SELECT adres, categorie, aantal FROM categorie_keuzes WHERE adres IN "
+                               "(SELECT adres FROM categorie_keuzes GROUP BY adres HAVING COUNT(*)=1 AND MAX(aantal)>=2) "
+                               "ORDER BY adres").fetchall()
+
+    # --- gebruik van modellen (zie llm.py) ---------------------------------------------
+    def ai_gebruik(self, sinds: str, limiet: int = 2000) -> list[sqlite3.Row]:
+        return self.db.execute("SELECT g.*, m.onderwerp FROM ai_gebruik g LEFT JOIN mails m USING(sleutel) "
+                               "WHERE g.tijd >= ? ORDER BY g.id DESC LIMIT ?", (sinds, limiet)).fetchall()
 
     def taak_oordeel(self, taak_id: int, oordeel: int) -> None:
         self.db.execute("UPDATE taken SET oordeel=? WHERE id=?", (oordeel, taak_id))
@@ -834,3 +906,19 @@ class Store:
     def log(self, item_id: Optional[int], gebeurtenis: str) -> None:
         self.db.execute("INSERT INTO log VALUES (?,?,?)", (nu(), item_id, gebeurtenis))
         self.db.commit()
+
+
+def schrijf_ai_gebruik(pad: str, rij: dict, bewaar_dagen: int = 90) -> None:
+    """Eén regel in het logboek van modelgebruik, met een eigen verbinding: vragen aan een model komen uit
+    verschillende draden (de ronde, de knoppen in de app). Oude regels (na 90 dagen) gaan weg."""
+    kolommen = ("tijd", "taak", "waar", "backend", "model", "seconden", "ok", "fout", "sleutel", "aanleiding",
+                "tekens_in", "tekens_uit")
+    db = sqlite3.connect(pad, timeout=30)
+    try:
+        db.execute(f"INSERT INTO ai_gebruik({', '.join(kolommen)}) VALUES ({', '.join('?' * len(kolommen))})",
+                   tuple(rij.get(k) for k in kolommen))
+        grens = (datetime.now().astimezone() - timedelta(days=bewaar_dagen)).isoformat(timespec="seconds")
+        db.execute("DELETE FROM ai_gebruik WHERE tijd < ?", (grens,))
+        db.commit()
+    finally:
+        db.close()

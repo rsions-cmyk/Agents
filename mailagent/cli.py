@@ -180,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg.claude_code_model = cfg.model = args.model
         rest: dict = {}
         try:
-            res = run(cfg, store, bronnen, maak_llm(cfg), dagen=args.dagen, maximum=args.max, voortgang=rest)
+            res = run(cfg, store, bronnen, maak_llm(cfg, store), dagen=args.dagen, maximum=args.max, voortgang=rest)
         except RondeBezig as e:
             print(e)
             return 0
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.opdracht == "inbox":
         from .web import serveer
-        serveer(cfg, store, bronnen, lambda: maak_llm(cfg))
+        serveer(cfg, store, bronnen, lambda: maak_llm(cfg, store))
         return 0
     return 0
 

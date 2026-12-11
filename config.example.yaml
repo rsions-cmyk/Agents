@@ -81,6 +81,21 @@ regels:
   #   project: overig
   #   actie: ter_info
 
+# Categories as in Outlook (Settings, Categories in the app changes colours and the list). Without this
+# section attaché uses this list. 'wanneer' tells Claude when to choose a category.
+# categorieen:
+#   - {naam: Graduation process, kleur: "#038387"}
+#   - {naam: Placement, kleur: "#f7630c"}
+#   - {naam: Teaching, kleur: "#0078d4", wanneer: "courses, classes, marking, exams, timetables"}
+#   - {naam: Research, kleur: "#8764b8"}
+#   - {naam: ISTTE, kleur: "#d13438"}
+#   - {naam: Personal, kleur: "#107c10"}
+#   - {naam: Holiday, kleur: "#8cbd18"}
+#   - {naam: Travel itinary, kleur: "#ff9d5c"}
+#   - {naam: Notitie, kleur: "#8a8886"}
+# categorie_lessen: Teaching            # classes from the timetable
+# categorie_per_project: {onderwijs: Teaching, onderzoek: Research, istte: ISTTE}   # when nothing else fits
+
 # This email never goes to Claude. It only appears under "Check it yourself".
 nooit_naar_claude:
   van:

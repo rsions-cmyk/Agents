@@ -27,6 +27,9 @@ from datetime import date, datetime, timedelta
 
 from .agenda import SOORTEN, afspraak_sleutel, mag_agenda_naar_claude, les_regel_bij, lees_werktijd, maak_agenda, soort_bepalen, vrije_momenten
 from .config import anonimiseer, mag_naar_claude
+from .categorie import lijst as categorie_lijst, namen as categorie_namen
+from .llm import AI_AANLEIDING, aanleiding
+from .agenda import ROOSTER_WAAROM
 from .models import Email
 from .models import Sortering
 from .opmaak import externe_afbeeldingen, html_uit_bron, veilig
@@ -56,6 +59,8 @@ def item_dict(rij, volledig: bool = False) -> dict:
     d["opgeruimd"] = bool(rij["opgeruimd"]) and rij["opgeruimd"] != "weg" if "opgeruimd" in rij.keys() else False
     d["opgeborgen_in"] = plek_naam(rij["opgeborgen_in"]) if d["opgeruimd"] and "opgeborgen_in" in rij.keys() else None
     d["gelezen"] = bool(rij["gelezen"]) if "gelezen" in rij.keys() else False
+    d["categorie"] = rij["categorie"] if "categorie" in rij.keys() else None
+    d["categorie_door"] = rij["categorie_door"] if "categorie_door" in rij.keys() else None
     try:
         d["uitnodiging"] = json.loads(rij["uitnodiging"]) if "uitnodiging" in rij.keys() and rij["uitnodiging"] else None
     except ValueError:
@@ -195,6 +200,58 @@ def projectkleuren(store: Store) -> dict:
         return {}
 
 
+def ai_vandaag(store: Store) -> dict:
+    """Hoe vaak attaché vandaag een model iets vroeg: per plek (Claude of deze Mac) en per taak."""
+    begin = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0).isoformat(timespec="seconds")
+    uit: dict = {"claude": 0, "lokaal": 0, "mislukt": 0, "taken": {}}
+    for r in store.db.execute("SELECT waar, taak, ok, COUNT(*) AS n FROM ai_gebruik WHERE tijd >= ? "
+                              "GROUP BY waar, taak, ok", (begin,)):
+        uit[r["waar"]] = uit.get(r["waar"], 0) + r["n"]
+        if not r["ok"]:
+            uit["mislukt"] += r["n"]
+        uit["taken"][r["taak"]] = uit["taken"].get(r["taak"], 0) + r["n"]
+    return uit
+
+
+def ai_overzicht(cfg: Config, store: Store, dagen: int = 7) -> dict:
+    """Het logboek van modelgebruik voor Settings: wat er nu waarheen gaat, totalen per taak en model, en de laatste
+    vragen. Alleen tijden, taken en modellen: de tekst van een vraag bewaart attaché nooit."""
+    from .llm import TAAK_NAMEN, routes
+    sinds = (datetime.now().astimezone() - timedelta(days=dagen)).isoformat(timespec="seconds")
+    rijen = store.ai_gebruik(sinds)
+    per_taak: dict = {}
+    per_model: dict = {}
+    for r in rijen:
+        t = per_taak.setdefault(r["taak"], {"taak": r["taak"], "naam": TAAK_NAMEN.get(r["taak"], r["taak"]),
+                                            "claude": 0, "lokaal": 0, "mislukt": 0, "seconden": 0.0})
+        t[r["waar"]] = t.get(r["waar"], 0) + 1
+        t["mislukt"] += 0 if r["ok"] else 1
+        t["seconden"] += r["seconden"] or 0
+        m = per_model.setdefault((r["waar"], r["model"] or ""), {"waar": r["waar"], "model": r["model"] or "",
+                                                                  "backend": r["backend"], "n": 0, "laatst": r["tijd"]})
+        m["n"] += 1
+    for t in per_taak.values():
+        n = t["claude"] + t["lokaal"]
+        t["gemiddeld"] = round(t["seconden"] / n, 1) if n else None
+    laatste_claude = next((r["model"] for r in rijen if r["waar"] == "claude" and r["model"]), None)
+    return {
+        "dagen": dagen,
+        "instellingen": {"backend": cfg.backend,
+                         "claude_model": cfg.claude_code_model if cfg.backend != "api" else cfg.model,
+                         "claude_model_gezien": laatste_claude, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model},
+        "routes": routes(cfg),
+        "per_taak": sorted(per_taak.values(), key=lambda t: -(t["claude"] + t["lokaal"])),
+        "per_model": sorted(per_model.values(), key=lambda m: -m["n"]),
+        "totaal": {"claude": sum(1 for r in rijen if r["waar"] == "claude"),
+                   "lokaal": sum(1 for r in rijen if r["waar"] == "lokaal"),
+                   "mislukt": sum(1 for r in rijen if not r["ok"])},
+        "recent": [{"tijd": r["tijd"], "taak": r["taak"], "naam": TAAK_NAMEN.get(r["taak"], r["taak"]), "waar": r["waar"],
+                    "model": r["model"], "backend": r["backend"], "seconden": r["seconden"], "ok": bool(r["ok"]),
+                    "fout": r["fout"], "aanleiding": r["aanleiding"], "onderwerp": r["onderwerp"]}
+                   for r in rijen[:80]],
+    }
+
+
 def cfg_bronnen(cfg: Config) -> list[str]:
     return [b.get("naam") for b in (cfg.bronnen or []) if b.get("naam")]
 
@@ -221,6 +278,9 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "oud_ophalen": dict(oud_ophalen or {"bezig": False, "laatste": "", "voortgang": ""}),
         "instellingen": {"anonimiseren": cfg.anonimiseren_aan, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model,
                          "projectkleuren": projectkleuren(store)},
+        "categorieen": [{"naam": c["naam"], "kleur": c["kleur"]} for c in categorie_lijst(cfg)],
+        "les_categorie": cfg.les_categorie if cfg.les_categorie in categorie_namen(cfg) else None,
+        "ai_vandaag": ai_vandaag(store),
         "werktijd": {"begin": werk.begin.strftime("%H:%M"), "eind": werk.eind.strftime("%H:%M"), "dagen": sorted(werk.dagen)},
         "agenda_aan": bool((cfg.agenda or {}).get("kalender")),
         # per account: kan attaché zelf versturen (alleen Apple Mail), en gaat een antwoord naar iedereen of alleen de afzender
@@ -236,6 +296,10 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "belangrijk": [{"adres": a, "vast": True} for a in cfg.belangrijk]
                       + [{"adres": r["adres"], "naam": r["naam"], "vast": False} for r in store.belangrijke()],
     }
+
+
+# knoppen waarvan 'id' een mail is (en geen taak): het logboek van modelgebruik noemt dan die mail
+MAIL_ACTIES = {"chat", "antwoord-concept", "afspraak-voorstel", "afspraak-concept", "taak-voorstel", "taken-controleren"}
 
 
 def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
@@ -343,8 +407,9 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     oud_ophalen["voortgang"] = ", ".join(voortgang.values())
                     time.sleep(1)
             threading.Thread(target=toon, daemon=True).start()
-            res = haal_oude_mail(cfg, Store(db_pad), bronnen, dagen=dagen, llm=llm_factory() if met_claude else None,
-                                 voortgang=voortgang, alles=alles, maximum=400 if alles else 150)
+            with aanleiding("oude-mail"):
+                res = haal_oude_mail(cfg, Store(db_pad), bronnen, dagen=dagen, llm=llm_factory() if met_claude else None,
+                                     voortgang=voortgang, alles=alles, maximum=400 if alles else 150)
             delen = []
             dag = lambda d: f"{d.day} {d:%b}"
             for naam, r in res.items():
@@ -385,6 +450,7 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
 
         def werk():
             st = Store(db_pad)
+            AI_AANLEIDING.set({"aanleiding": "agenda", "sleutel": None})   # eigen draad: eigen aanleiding
             try:
                 gezien, stukken = set(), []
                 for a in afspraken:
@@ -554,6 +620,12 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                 return self._json({"ok": False, "melding": "Invalid request"}, 400)
             actie = urlparse(self.path).path.removeprefix("/api/")
             store = Store(db_pad)
+            # voor het logboek van modelgebruik: welke knop, en over welke mail (elk verzoek heeft een eigen draad)
+            sleutel_ = None
+            if actie in MAIL_ACTIES and str(v.get("id") or "").isdigit():
+                r_ = store.db.execute("SELECT sleutel FROM items WHERE id=?", (int(v["id"]),)).fetchone()
+                sleutel_ = r_["sleutel"] if r_ else None
+            AI_AANLEIDING.set({"aanleiding": actie, "sleutel": sleutel_})
             try:
                 if actie == "goedkeuren":
                     with mail_slot:
@@ -818,7 +890,8 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                         uit.append({**a, "start": a["start"].isoformat(timespec="minutes"),
                                     "eind": a["eind"].isoformat(timespec="minutes"), "sleutel": sleutel,
                                     "voorlopig": bool(a.get("id")) and store.voorlopig(a["id"]) is not None,
-                                    "soort": soort, "soort_waarom": waarom, "soort_door": (g or {}).get("door", ""),
+                                    "soort": soort, "soort_waarom": waarom,
+                                    "soort_door": "rooster" if waarom == ROOSTER_WAAROM else (g or {}).get("door", ""),
                                     "les_regel": les_regel_bij(a, regels)})
                     bezig = deel_in_op_achtergrond(onbekend) if onbekend else indelen["bezig"]
                     return self._json({"ok": True, "afspraken": uit, "bezig": bool(bezig)})
@@ -944,8 +1017,12 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     start = datetime.fromisoformat(v["start"]).astimezone() if v.get("start") else None
                     stappen = [s.strip() for s in v.get("stappen", []) if s.strip()]
                     project = v.get("project") if v.get("project") in cfg.projecten else "overig"
+                    from .categorie import taak_categorie
+                    categorie = v.get("categorie") if v.get("categorie") in categorie_namen(cfg) \
+                        else taak_categorie(cfg, store, None, project)
                     melding = maak_losse_taak(store, agenda()[0] if start else None, (v.get("titel") or "").strip() or "Task",
-                                              stappen, int(v.get("minuten") or 30), v.get("deadline") or None, start, project)
+                                              stappen, int(v.get("minuten") or 30), v.get("deadline") or None, start, project,
+                                              categorie)
                 elif actie == "taak-maak":
                     start = datetime.fromisoformat(v["start"]).astimezone() if v.get("start") else None
                     stappen = [s.strip() for s in v.get("stappen", []) if s.strip()]
@@ -976,6 +1053,45 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     start = datetime.fromisoformat(v["start"]).astimezone()
                     with mail_slot:
                         melding = plan_bestaande_taak(store, ag, int(v["id"]), start, int(v.get("minuten") or 30))
+                elif actie == "categorie":   # je kiest zelf de categorie van een mail (en zijn open taken)
+                    from .categorie import adres_van
+                    it = store.item(int(v["id"]))
+                    cat = v.get("categorie") or None
+                    if it is None or (cat is not None and cat not in categorie_namen(cfg)):
+                        return self._json({"ok": False, "melding": "Unknown email or category"})
+                    store.zet_categorie(it["id"], cat, "jij")
+                    adres = adres_van(it["van"] or "")
+                    regel_was = store.categorie_regel(adres)
+                    store.leer_categorie(adres, cat)
+                    regel = store.categorie_regel(adres)
+                    store.log(it["id"], f"categorie: {cat or 'geen'}")
+                    melding = f"Category: {cat}" if cat else "No category"
+                    if regel is not None and regel != regel_was:
+                        melding += (f"; from now on, new email from {adres} gets {regel}" if regel
+                                    else f"; from now on, new email from {adres} gets no category")
+                    return self._json({"ok": True, "melding": melding, "regel": regel is not None and regel != regel_was})
+                elif actie == "taak-categorie":
+                    cat = v.get("categorie") or None
+                    if store.taak(int(v["id"])) is None or (cat is not None and cat not in categorie_namen(cfg)):
+                        return self._json({"ok": False, "melding": "Unknown task or category"})
+                    store.zet_taak_categorie(int(v["id"]), cat)
+                    melding = f"Category: {cat}" if cat else "No category"
+                elif actie == "categorie-overzicht":   # Settings: je categorieën, wat attaché leerde, regels voor Outlook
+                    from .categorie import outlook_regels
+                    return self._json({"ok": True, "categorieen": categorie_lijst(cfg),
+                                       "regels": [dict(r) for r in store.categorie_regels()],
+                                       "outlook": outlook_regels(cfg, store)})
+                elif actie == "categorie-regel-weg":
+                    store.vergeet_categorie_regel(str(v.get("adres") or ""))
+                    melding = "attaché forgets your choices for this sender"
+                elif actie == "outlook-regel-klaar":   # je maakte deze regel in Outlook (of wilt hem niet)
+                    sleutel_r = f"{v.get('waarde')}|{v.get('categorie')}"
+                    klaar = set(json.loads(store.instelling("outlook_regels_klaar") or "[]"))
+                    (klaar.add if v.get("klaar", True) else klaar.discard)(sleutel_r)
+                    store.zet_instelling("outlook_regels_klaar", json.dumps(sorted(klaar)))
+                    melding = ""
+                elif actie == "ai-gebruik":   # Settings: welk model wanneer en waarvoor
+                    return self._json({"ok": True, **ai_overzicht(cfg, store, int(v.get("dagen") or 7))})
                 elif actie == "project":
                     if v.get("project") not in cfg.projecten:
                         return self._json({"ok": False, "melding": "Unknown project"})
@@ -1116,6 +1232,14 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                         store.zet_instelling(sleutel, "aan" if aan else "uit")
                     elif sleutel == "lokaal_model":
                         store.zet_instelling("lokaal_model", str(aan or "") or None)
+                    elif sleutel == "categorieen":   # je lijst categorieën: kleur, toevoegen, weghalen
+                        from .categorie import schoon
+                        lijst_ = schoon(aan if isinstance(aan, list) else [])
+                        if not lijst_:
+                            return self._json({"ok": False, "melding": "Keep at least one category"})
+                        store.zet_instelling("categorieen", json.dumps(lijst_, ensure_ascii=False))
+                        pas_instellingen_toe(cfg, store)
+                        return self._json({"ok": True, "melding": "", "categorieen": categorie_lijst(cfg)})
                     elif sleutel == "projectkleur":   # een eigen kleur voor een project, of terug naar de standaard
                         import re as _re
                         project, kleur_ = str(v.get("project") or ""), str(aan or "").strip().lower()

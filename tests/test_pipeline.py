@@ -2603,3 +2603,233 @@ def test_roostercode_is_een_les():
     assert soort_bepalen(a, {}, [], {"soort": "overleg", "door": "claude", "reden": "project meeting"}) == ("les", "timetable code in the title")
     assert soort_bepalen(a, {}, [], {"soort": "eigen", "door": "jij"})[0] == "eigen"
     assert heeft_roostercode({"titel": "Blok 2 groep 4"}, {"codes": [r"\bgroep \d\b"]})
+
+
+class NepLLMCategorie(NepLLM):
+    """Als NepLLM, maar kiest bij een stagemail de categorie Placement, zoals Claude dat bij het sorteren doet."""
+
+    def sorteer(self, mail, tekst, vast_project):
+        s = super().sorteer(mail, tekst, vast_project)
+        if "stage" in mail.onderwerp.lower():
+            s.categorie = "Placement"
+        return s
+
+    def deel_categorieen_in(self, items):
+        self.ingedeeld = items
+        return [{"nr": i["nr"], "categorie": "Graduation process" if "stage" in i["onderwerp"].lower() else None}
+                for i in items]
+
+
+def test_categorieen_bij_sorteren_en_taken(omgeving):
+    """Volgorde: je eigen keuze, je keuzes voor de afzender, een roostercode, Claude, het project. Taken nemen de
+    categorie van hun mail over, en veranderen mee."""
+    from mailagent.categorie import kies, namen
+    from mailagent.pipeline import maak_taak
+    cfg, store, bronnen = omgeving
+    assert "Teaching" in namen(cfg) and "Travel itinary" in namen(cfg) and len(namen(cfg)) == 9
+    run(cfg, store, bronnen, NepLLMCategorie())
+    per = {r["onderwerp"]: store.item(r["id"]) for r in store.db.execute(
+        "SELECT i.id, m.onderwerp FROM items i JOIN mails m USING(sleutel)")}
+    stage = per["Uitstel portfolio stage"]
+    assert (stage["categorie"], stage["categorie_door"]) == ("Placement", "claude")
+    review = next(v for k, v in per.items() if k.startswith("Invitation to review"))
+    assert (review["categorie"], review["categorie_door"]) == ("Research", "project")      # Claude koos er geen
+    assert per["Agenda board meeting December"]["categorie"] == "ISTTE"                    # vaste regel: project istte
+    assert per["Nieuwsbrief week 47"]["categorie"] is None                                 # overig: geen categorie
+    assert per["Uw rekeningoverzicht"]["categorie"] is None and per["Uw rekeningoverzicht"]["categorie_door"] == "geen"
+    # een roostercode wint van Claude; twee keer dezelfde keuze voor een afzender wint van allebei
+    assert kies(cfg, store, "rooster@buas.nl", "Research", "onderzoek", "TM DDE Y1 Project time") == ("Teaching", "rooster")
+    store.leer_categorie("eo@tourism-journal.example", "Teaching")
+    assert kies(cfg, store, "eo@tourism-journal.example", "Research", "onderzoek")[1] == "claude"   # één keer is geen regel
+    store.leer_categorie("eo@tourism-journal.example", "Teaching")
+    assert kies(cfg, store, "eo@tourism-journal.example", "Research", "onderzoek") == ("Teaching", "afzender")
+    store.leer_categorie("eo@tourism-journal.example", "Research")                          # nu twee verschillende
+    assert kies(cfg, store, "eo@tourism-journal.example", None, "onderzoek") == ("Research", "project")
+    # taken
+    maak_taak(store, bronnen, None, stage["id"], "Reply about the extension", [], 30, None, None, False, vlag=None)
+    t = next(t for t in store.open_taken() if t["item_id"] == stage["id"])
+    assert t["categorie"] == "Placement"
+    store.zet_categorie(stage["id"], "Graduation process", "jij")
+    assert store.taak(t["id"])["categorie"] == "Graduation process"
+    from mailagent.categorie import categoriseer_item
+    assert categoriseer_item(cfg, store, stage["id"]) == "Graduation process"              # jouw keuze blijft staan
+
+
+def test_categorie_in_het_schema_van_claude(omgeving):
+    """Claude kiest de categorie in dezelfde aanroep als het sorteren, uit jouw lijst; een onbekende naam telt niet."""
+    from mailagent.llm import ClaudeCodeLLM
+    from mailagent.models import schema_sortering
+    cfg, store, bronnen = omgeving
+    assert schema_sortering(["overig"], ["A", "B"])["properties"]["categorie"]["enum"] == ["A", "B", None]
+    assert "categorie" not in schema_sortering(["overig"])["properties"]
+    antwoord = {"categorie": "Teaching"}
+
+    def nep_run(cmd, **kw):
+        nep_run.cmd = cmd
+        data = {"project": "onderwijs", "actie": "antwoorden", "prioriteit": "normaal", "deadline": None,
+                "samenvatting": "x", "reden": "y", **antwoord}
+        return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"is_error": False, "structured_output": data}))
+    llm = ClaudeCodeLLM(cfg, uitvoerder=nep_run)
+    mail = bronnen["test"].haal_op(None, 10)[0]
+    assert llm.sorteer(mail, mail.tekst, None).categorie == "Teaching"
+    systeem = nep_run.cmd[nep_run.cmd.index("--system-prompt") + 1]
+    assert "Graduation process" in systeem and "Categorie" in systeem
+    assert json.loads(nep_run.cmd[nep_run.cmd.index("--json-schema") + 1])["properties"]["categorie"]["enum"][-1] is None
+    antwoord["categorie"] = "Something else"
+    assert llm.sorteer(mail, mail.tekst, None).categorie is None
+
+
+def test_categorieen_achteraf_en_privé(omgeving):
+    """Eenmalig voor mail van vóór de categorieën: open mail via Claude (zonder de mail zelf), afzenders op 'nooit
+    naar Claude' en nieuwsbrieven alleen via het project."""
+    from mailagent.categorie import deel_bestaande_in
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    store.db.execute("UPDATE items SET categorie=NULL, categorie_door=NULL")
+    store.db.execute("UPDATE items SET status='genegeerd' WHERE sleutel IN (SELECT sleutel FROM mails WHERE onderwerp LIKE 'Nieuwsbrief%')")
+    store.nieuwe_taak(None, "istte", "Book train to Lisbon", None, 30, [], None)
+    store.db.commit()
+    llm = NepLLMCategorie()
+    n = deel_bestaande_in(cfg, store, llm)
+    assert n == 5
+    onderwerpen = [i["onderwerp"] for i in llm.ingedeeld]
+    assert "Uw rekeningoverzicht" not in onderwerpen                                       # nooit naar Claude
+    assert "Nieuwsbrief week 47" not in onderwerpen                                        # nieuwsbrieven niet
+    assert all("tekst" not in i for i in llm.ingedeeld)                                    # alleen de kop en de samenvatting
+    stage = store.db.execute("SELECT i.categorie, i.categorie_door FROM items i JOIN mails m USING(sleutel) "
+                             "WHERE m.onderwerp='Uitstel portfolio stage'").fetchone()
+    assert tuple(stage) == ("Graduation process", "claude")
+    assert next(t for t in store.open_taken() if t["omschrijving"] == "Book train to Lisbon")["categorie"] == "ISTTE"
+    assert store.db.execute("SELECT COUNT(*) FROM items WHERE categorie_door IS NULL").fetchone()[0] == 0
+
+
+def test_outlook_regels_voorstellen(omgeving):
+    """Afzenders en domeinen waarvan (bijna) alle mail in één categorie valt; gemengde afzenders en je eigen domein niet."""
+    from datetime import datetime as _dt
+    from mailagent.categorie import outlook_regels
+    from mailagent.models import Email
+    cfg, store, bronnen = omgeving
+    nr = [0]
+
+    def mail(van, cat, aan="ruud@buas.nl"):
+        nr[0] += 1
+        m = Email(bron="test", bron_id=f"x{nr[0]}", van=van, aan=aan, onderwerp=f"Mail {nr[0]}", datum=_dt.now().astimezone(),
+                  tekst="", thread_id=f"<x{nr[0]}@t>")
+        i = store.nieuw_item(m, Sortering(project="overig", actie="ter_info", prioriteit="laag", deadline=None,
+                                          samenvatting="", reden=""), None, "ter_info")
+        store.zet_categorie(i, cat, "claude")
+    for _ in range(3):
+        mail("Editor <eo@journal.example>", "Research")
+    for wie in ("chair", "treasurer", "secretary"):
+        for _ in range(2):
+            mail(f"{wie.title()} <{wie}@istte.org>", "ISTTE")
+    for cat in ("Teaching", "Research", "Teaching", "Research"):
+        mail("Collega <collega@buas.nl>", cat)
+    for wie in ("a", "b", "c"):
+        for _ in range(2):
+            mail(f"{wie}@buas.nl", "Teaching")                       # je eigen domein: geen regel voor @buas.nl
+    for _ in range(3):
+        mail("Mum <mum@gmail.com>", "Personal")
+    regels = {(r["soort"], r["waarde"]): r["categorie"] for r in outlook_regels(cfg, store)}
+    assert regels[("domein", "@istte.org")] == "ISTTE"
+    assert ("adres", "chair@istte.org") not in regels                                     # al gedekt door het domein
+    assert regels[("adres", "eo@journal.example")] == "Research"
+    assert regels[("adres", "mum@gmail.com")] == "Personal" and ("domein", "@gmail.com") not in regels
+    assert ("adres", "collega@buas.nl") not in regels and ("domein", "@buas.nl") not in regels
+    store.zet_instelling("outlook_regels_klaar", json.dumps(["@istte.org|ISTTE"]))
+    assert outlook_regels(cfg, store)[-1]["klaar"]                                         # gedaan: onderaan
+
+
+def test_logboek_van_modelgebruik(omgeving):
+    """Elke vraag aan een model: wanneer, waarvoor, welk model, hoe lang en of het lukte. Nooit de tekst."""
+    from mailagent.llm import ClaudeCodeLLM, GemengdLLM, LLMFout, OllamaLLM, aanleiding, maak_llm
+    from mailagent.store import schrijf_ai_gebruik
+    cfg, store, bronnen = omgeving
+
+    def nep_run(cmd, **kw):
+        schema = json.loads(cmd[cmd.index("--json-schema") + 1])
+        data = ({"mails": []} if "mails" in schema["properties"] else
+                {"project": "onderwijs", "actie": "ter_info", "prioriteit": "laag", "deadline": None, "samenvatting": "geheim",
+                 "reden": "y", "categorie": None})
+        return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({
+            "is_error": False, "structured_output": data,
+            "modelUsage": {"klein-model": {"outputTokens": 3}, "groot-model": {"outputTokens": 40}}}))
+    llm = ClaudeCodeLLM(cfg, uitvoerder=nep_run)
+    llm.logboek = lambda r: schrijf_ai_gebruik(store.pad, r)
+    mail = bronnen["test"].haal_op(None, 10)[0]
+    with aanleiding("chat", sleutel="test:01"):
+        llm.sorteer(mail, mail.tekst, None)
+    r = store.db.execute("SELECT * FROM ai_gebruik").fetchone()
+    assert (r["taak"], r["waar"], r["backend"], r["model"], r["ok"], r["aanleiding"], r["sleutel"]) == \
+        ("sorteer", "claude", "claude-code", "groot-model", 1, "chat", "test:01")
+    assert r["tekens_in"] > 0 and r["seconden"] >= 0
+    assert all(mail.onderwerp not in str(v) and "geheim" not in str(v) for v in dict(r).values())   # geen tekst
+    kapot = ClaudeCodeLLM(cfg, uitvoerder=lambda cmd, **kw: SimpleNamespace(
+        returncode=1, stderr="", stdout=json.dumps({"is_error": True, "result": "Not logged in"})))
+    kapot.logboek = llm.logboek
+    with pytest.raises(LLMFout):
+        kapot.sorteer(mail, mail.tekst, None)
+    r = store.db.execute("SELECT * FROM ai_gebruik ORDER BY id DESC").fetchone()
+    assert r["ok"] == 0 and "Not logged in" in r["fout"] and r["model"] == cfg.claude_code_model and r["aanleiding"] is None
+    # lokaal eerst: lukt het lokale model niet, dan staan beide pogingen in het logboek
+    def geen_ollama(pad, data, timeout=120):
+        raise OSError("connection refused")
+    cfg.lokaal_model = "qwen-test"
+    lokaal = OllamaLLM(cfg, verstuur=geen_ollama)
+    lokaal.logboek = llm.logboek
+    GemengdLLM(llm, lokaal).verwacht_antwoord([{"nr": 1, "aan": "a@b.nl", "onderwerp": "x", "tekst": "Kun je?"}])
+    laatste = store.db.execute("SELECT taak, waar, model, ok FROM ai_gebruik ORDER BY id DESC LIMIT 2").fetchall()
+    assert [tuple(x) for x in laatste] == [("verwacht_antwoord", "claude", "groot-model", 1),
+                                           ("verwacht_antwoord", "lokaal", "qwen-test", 0)]
+    assert maak_llm(cfg, store).logboek is not None and maak_llm(cfg).logboek is None
+
+
+def test_categorieen_en_modelgebruik_in_de_app(omgeving):
+    """Categorie kiezen (en wat attaché daarvan leert), je lijst aanpassen, en het overzicht van modelgebruik."""
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.store import schrijf_ai_gebruik
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLMCategorie())
+    stage = next(r for r in store.items() if r["onderwerp"] == "Uitstel portfolio stage")
+    schrijf_ai_gebruik(store.pad, {"tijd": __import__("datetime").datetime.now().astimezone().isoformat(timespec="seconds"),
+                                   "taak": "sorteer", "waar": "claude", "backend": "claude-code", "model": "groot-model",
+                                   "seconden": 2.5, "ok": 1, "sleutel": stage["sleutel"], "aanleiding": "ronde"})
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        data = json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
+        assert data["les_categorie"] == "Teaching" and data["categorieen"][2] == {"naam": "Teaching", "kleur": "#0078d4"}
+        rij = next(i for i in data["zelf"] + data["wacht"] if i["id"] == stage["id"])
+        assert (rij["categorie"], rij["categorie_door"]) == ("Placement", "claude")
+        assert data["ai_vandaag"]["claude"] == 1 and data["ai_vandaag"]["taken"] == {"sorteer": 1}
+        assert not post("categorie", {"id": stage["id"], "categorie": "Nonsense"})["ok"]
+        eerste = post("categorie", {"id": stage["id"], "categorie": "Graduation process"})
+        assert eerste["ok"] and not eerste["regel"]
+        tweede = post("categorie", {"id": stage["id"], "categorie": "Graduation process"})
+        assert tweede["regel"] and "from now on" in tweede["melding"]
+        overzicht = post("categorie-overzicht", {})
+        assert overzicht["regels"] == [{"adres": "123456@students.buas.nl", "categorie": "Graduation process", "aantal": 2}]
+        assert post("categorie-regel-weg", {"adres": "123456@students.buas.nl"})["ok"]
+        assert post("categorie-overzicht", {})["regels"] == []
+        lijst = [{"naam": c["naam"], "kleur": c["kleur"]} for c in overzicht["categorieen"] if c["naam"] != "Notitie"]
+        uit = post("instelling", {"sleutel": "categorieen", "waarde": lijst + [{"naam": "Reviews", "kleur": "#C30052"}]})
+        assert [c["naam"] for c in uit["categorieen"]][-1] == "Reviews" and uit["categorieen"][-1]["kleur"] == "#c30052"
+        assert "Notitie" not in [c["naam"] for c in uit["categorieen"]]
+        assert not post("instelling", {"sleutel": "categorieen", "waarde": []})["ok"]
+        ai = post("ai-gebruik", {})
+        assert ai["totaal"] == {"claude": 1, "lokaal": 0, "mislukt": 0}
+        assert ai["recent"][0]["onderwerp"] == "Uitstel portfolio stage" and ai["recent"][0]["naam"] == "Sorting new email"
+        assert ai["per_model"][0]["model"] == "groot-model"
+        assert {r["taak"]: r["waar"] for r in ai["routes"]}["deel_afspraken_in"] == "claude"
+        cfg.lokaal_aan = True
+        assert {r["taak"]: r["waar"] for r in post("ai-gebruik", {})["routes"]}["deel_afspraken_in"] == "lokaal_eerst"
+    finally:
+        server.shutdown()

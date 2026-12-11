@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .config import Config, anonimiseer, mag_naar_claude, pas_instellingen_toe, sorteer_met_regels
-from .llm import LLM, LLMFout
+from .llm import LLM, LLMFout, aanleiding
 from .models import UITWERK_ACTIES, Email, OpenPunt, Sortering
 from .store import OPEN_STATUSSEN, Store, normaal_message_id
 
@@ -133,9 +133,20 @@ def stijlvoorbeelden(cfg: Config, store: Store, mail: Email, project: str, aanta
 
 
 def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) -> int:
-    """Verwerkt één mail en geeft het id van het item in de wachtrij terug.
+    """Verwerkt één mail en geeft het id van het item in de wachtrij terug, met zijn categorie (categorie.py).
 
     De mail wordt pas als verwerkt opgeslagen samen met zijn item (zie Store.nieuw_item)."""
+    from .categorie import categoriseer_item
+    with aanleiding(sleutel=mail.sleutel):
+        item_id = _verwerk_mail(cfg, store, llm, mail, agenda)
+    try:
+        categoriseer_item(cfg, store, item_id)
+    except Exception as e:   # zonder categorie is de mail er wel
+        log.warning("categorie voor %s: %s", mail.sleutel, e)
+    return item_id
+
+
+def _verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) -> int:
     vast_project, sortering = sorteer_met_regels(cfg, mail)
     belangrijk = is_belangrijk(cfg, store, mail.van)
 
@@ -160,7 +171,7 @@ def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) 
             try:
                 l = lokaal.sorteer(mail, mail.tekst, vast_project)
                 s = s.model_copy(update={"project": vast_project or l.project, "samenvatting": l.samenvatting,
-                                         "deadline": l.deadline,
+                                         "deadline": l.deadline, "categorie": l.categorie,
                                          "reden": "never sent to Claude; summarised by the local model on your Mac"})
             except Exception as e:
                 log.warning("lokaal model: %s", e)
@@ -336,6 +347,10 @@ def herken_uitnodigingen(cfg: Config, store: Store, bronnen: dict, agenda=None) 
             s, nieuwe_status, u = sorteer_uitnodiging(cfg, store, mail, u, agenda, vast_project,
                                                       is_belangrijk(cfg, store, mail.van))
             store.zet_als_uitnodiging(it["id"], s, nieuwe_status, u)
+            if it["categorie_door"] != "jij":   # een les uit het rooster wordt Teaching
+                from .categorie import categoriseer_item
+                store.zet_categorie(it["id"], None, None)
+                categoriseer_item(cfg, store, it["id"])
             aantal += 1
     return aantal
 
@@ -626,14 +641,21 @@ def verwerk_oude_mail(cfg: Config, store: Store, llm, mail: Email) -> int:
     geleerd = store.afzender_regel(afzender_adres(mail.van))
     if sortering is None and llm is not None and mag_naar_claude(cfg, mail) and not mail.extra.get("bulk"):
         try:
-            sortering = llm.sorteer(mail, anonimiseer(cfg, mail.tekst), vast_project)
+            with aanleiding(sleutel=mail.sleutel):
+                sortering = llm.sorteer(mail, anonimiseer(cfg, mail.tekst), vast_project)
         except Exception as e:   # Claude kan even niet: dan zonder, de mail is er wel
             log.warning("oudere mail %s zonder Claude: %s", mail.sleutel, e)
     if sortering is None:
         project = vast_project or (geleerd["project"] if geleerd is not None else None) or "overig"
         sortering = Sortering(project=project, actie="ter_info", prioriteit="laag", deadline=None,
                               samenvatting=mail.onderwerp, reden="older email, brought in to tidy up")
-    return store.nieuw_item(mail, sortering, None, "oud")
+    item_id = store.nieuw_item(mail, sortering, None, "oud")
+    try:
+        from .categorie import categoriseer_item
+        categoriseer_item(cfg, store, item_id)
+    except Exception as e:
+        log.warning("categorie voor %s: %s", mail.sleutel, e)
+    return item_id
 
 
 MAANDEN_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -816,7 +838,9 @@ def maak_taak(store: Store, bronnen: dict, agenda, item_id: int, titel: str, sta
         notities = "\n".join(f"- {s}" for s in stappen) + f"\n\nRegarding: {item['onderwerp']} ({item['van']})"
         meldingen.append(agenda.maak_afspraak(afspraak_titel(titel, stappen), start, start + timedelta(minutes=minuten), notities))
         gepland = start.isoformat(timespec="minutes")
-    taak_id = store.nieuwe_taak(item_id, item["project"], titel, deadline, minuten, stappen, gepland)
+    from .categorie import PROJECT_CATEGORIE
+    categorie = item["categorie"] if item["categorie_door"] else PROJECT_CATEGORIE.get(item["project"])
+    taak_id = store.nieuwe_taak(item_id, item["project"], titel, deadline, minuten, stappen, gepland, categorie)
     if gepland:
         store.zet_afspraak_id(taak_id, getattr(agenda, "laatste_id", None))
     meldingen.insert(0, "Task created and linked to the email")
@@ -879,7 +903,7 @@ def mail_bij_taak(store: Store, tekst: str, maximum: int = 5, dagen: int = 180) 
 
 
 def maak_losse_taak(store: Store, agenda, titel: str, stappen: list[str], minuten: int, deadline: str | None,
-                    start: datetime | None, project: str) -> str:
+                    start: datetime | None, project: str, categorie: str | None = None) -> str:
     """Een taak zonder mail, die je zelf intypte; eventueel meteen ingepland. Alleen na een klik."""
     gepland = None
     meldingen = ["Task created"]
@@ -889,7 +913,7 @@ def maak_losse_taak(store: Store, agenda, titel: str, stappen: list[str], minute
         notities = "\n".join(f"- {s}" for s in stappen)
         meldingen.append(agenda.maak_afspraak(afspraak_titel(titel, stappen), start, start + timedelta(minutes=minuten), notities))
         gepland = start.isoformat(timespec="minutes")
-    taak_id = store.nieuwe_taak(None, project, titel, deadline, minuten, stappen, gepland)
+    taak_id = store.nieuwe_taak(None, project, titel, deadline, minuten, stappen, gepland, categorie)
     if gepland:
         store.zet_afspraak_id(taak_id, getattr(agenda, "laatste_id", None))
     return "; ".join(meldingen)
@@ -1127,8 +1151,16 @@ def run(cfg: Config, store: Store, bronnen: dict, llm: LLM, dagen: int | None = 
                 from .agenda import maak_agenda
                 cache["ag"] = maak_agenda(cfg)[0] if (cfg.agenda or {}).get("kalender") else None
             return cache["ag"]
-    with ronde_slot(store):
+    with ronde_slot(store), aanleiding("ronde"):
         pas_instellingen_toe(cfg, store)
+        if not store.instelling("categorieen_ingedeeld"):   # eenmalig: mail en taken van vóór de categorieën
+            try:
+                from .categorie import deel_bestaande_in
+                n = deel_bestaande_in(cfg, store, llm)
+                log.info("%d mail(s) van vóór de categorieën ingedeeld", n)
+                store.zet_instelling("categorieen_ingedeeld", datetime.now().astimezone().isoformat(timespec="seconds"))
+            except Exception as e:
+                log.warning("categorieën indelen mislukt: %s", e)
         if not store.instelling("uitnodigingen_nagekeken"):   # eenmalig: uitnodigingen van vóór deze versie
             try:
                 n = herken_uitnodigingen(cfg, store, bronnen, agenda)
