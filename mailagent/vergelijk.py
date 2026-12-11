@@ -79,8 +79,10 @@ def vergelijk_sortering(cfg: Config, store: Store, it, s: Sortering) -> dict:
     lokaal = {"project": s.project, "actie": s.actie, "prioriteit": prioriteit, "categorie": cat,
               "deadline": (s.deadline or None)}
     ref = {v: (it[v] or None) for v in VELDEN}
-    return {"lokaal": lokaal, "ref": ref, "zelfde": {v: lokaal[v] == ref[v] for v in VELDEN},
-            "samenvatting": s.samenvatting}
+    zelfde = {v: lokaal[v] == ref[v] for v in VELDEN}
+    if it["categorie_door"] is None:   # deze mail kreeg nog nooit een categorie: niets om mee te vergelijken
+        zelfde["categorie"] = None
+    return {"lokaal": lokaal, "ref": ref, "zelfde": zelfde, "samenvatting": s.samenvatting}
 
 
 def _reden(e: Exception) -> str:
@@ -179,11 +181,13 @@ def vergelijk(cfg: Config, store: Store, modellen: list[str] | None = None, aant
 def samenvatting(res: dict) -> dict:
     gelukt = [m for m in res["mails"] if not m["fout"]]
     per_veld = {v: sum(1 for m in gelukt if m["zelfde"][v]) for v in VELDEN}
+    per_veld_n = {v: sum(1 for m in gelukt if m["zelfde"][v] is not None) for v in VELDEN}
     gemist = sum(1 for m in gelukt if m["ref"]["actie"] in UITWERK_ACTIES and m["lokaal"]["actie"] not in UITWERK_ACTIES)
     extra = sum(1 for m in gelukt if m["ref"]["actie"] not in UITWERK_ACTIES and m["lokaal"]["actie"] in UITWERK_ACTIES)
     jouw = [(m, v) for m in gelukt for v in m["door_jou"]]
     concepten = [c for c in res["concepten"] if not c["fout"]]
     return {"mails": len(res["mails"]), "mislukt": len(res["mails"]) - len(gelukt), "per_veld": per_veld,
+            "per_veld_n": per_veld_n,
             "vergeleken": len(gelukt), "gemist": gemist, "extra": extra,
             "jouw_correcties": len(jouw), "jouw_goed": sum(1 for m, v in jouw if m["zelfde"][v]),
             "sec_sorteren": _mediaan([m["seconden"] for m in gelukt]),
@@ -203,7 +207,11 @@ def regels(res: dict) -> list[str]:
            + (f", {s['sec_sorteren']:.0f} s per email (median)" if s["sec_sorteren"] is not None else "")]
     if s["vergeleken"]:
         n = s["vergeleken"]
-        uit.append("same answer as Claude or you: " + ", ".join(f"{VELD_NAAM[v]} {s['per_veld'][v]} of {n}" for v in VELDEN))
+        delen = [f"{VELD_NAAM[v]} {s['per_veld'][v]} of {s['per_veld_n'][v]}" for v in VELDEN if s["per_veld_n"][v]]
+        uit.append("same answer as Claude or you: " + ", ".join(delen))
+        if s["per_veld_n"]["categorie"] < n:
+            uit.append(f"category compared for {s['per_veld_n']['categorie']} of {n}: the others have no category yet "
+                       f"(they get one at the next mail round)")
         uit.append(f"emails that need you (reply, task, meeting or delegate): the model missed {s['gemist']} that Claude "
                    f"flagged, and flagged {s['extra']} that Claude didn't")
         if s["jouw_correcties"]:
@@ -229,7 +237,9 @@ def verslag_html(resultaten: list[dict]) -> str:
             cellen = []
             for v in VELDEN:
                 jij = " (you)" if v in m["door_jou"] else ""
-                if m["zelfde"][v]:
+                if m["zelfde"][v] is None:   # niets om mee te vergelijken
+                    cellen.append(f"<td>{e(m['lokaal'][v])}<div class='klein'>not compared</div></td>")
+                elif m["zelfde"][v]:
                     cellen.append(f"<td>{e(m['ref'][v])}</td>")
                 else:
                     cellen.append(f"<td class='anders'><span class='ref'>{e(m['ref'][v])}{jij}</span>"

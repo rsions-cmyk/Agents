@@ -3024,6 +3024,9 @@ def test_lokaal_model_vergelijken_met_claude(omgeving, tmp_path, monkeypatch):
     run(cfg, store, bronnen, NepLLM())
     review = next(it for it in store.items() if "review" in (it["onderwerp"] or "").lower())
     store.zet_project(review["id"], "istte")                                      # jouw correctie
+    from mailagent.vergelijk import kandidaten as _k
+    eerste = _k(cfg, store, 1)[0]["id"]
+    store.db.execute("UPDATE items SET categorie=NULL, categorie_door=NULL WHERE id=?", (eerste,)); store.db.commit()
     voor = [tuple(r) for r in store.db.execute("SELECT id, project, actie, prioriteit, categorie, concept, status FROM items")]
 
     gezien = []
@@ -3066,6 +3069,9 @@ def test_lokaal_model_vergelijken_met_claude(omgeving, tmp_path, monkeypatch):
         assert s["gemist"] >= 1                                                     # de review vroeg om een taak
         assert s["jouw_correcties"] == 1 and s["jouw_goed"] == 1                    # het model koos ook istte
         assert s["concepten"] == 1 and res[0]["concepten"][0]["lokaal"] == "Dear Editor, thank you."
+        zonder = [m for m in res[0]["mails"] if store.item(m["id"])["categorie_door"] is None]
+        assert zonder and all(m["zelfde"]["categorie"] is None for m in zonder)
+        assert s["per_veld_n"]["categorie"] == s["vergeleken"] - len(zonder)
         assert all(v["model"] == "klein-model" for v in gezien)
         tekst = r["pad"].read_text()
         assert "Local model comparison" in tekst and "Dear Editor, thank you." in tekst and "missed" in tekst
