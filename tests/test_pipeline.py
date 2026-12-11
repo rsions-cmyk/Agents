@@ -2129,7 +2129,7 @@ def test_menu_instellingen_via_de_app(omgeving):
             basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
         assert "Anonymising is off" in post("instelling", {"sleutel": "anonimiseren", "waarde": False})["melding"]
         data = json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
-        assert data["instellingen"] == {"anonimiseren": False, "lokaal": False, "lokaal_model": None}
+        assert data["instellingen"] == {"anonimiseren": False, "lokaal": False, "lokaal_model": None, "projectkleuren": {}}
         assert store.instelling("anonimiseren") == "uit"                         # ook de rondes zien het
         assert post("lokaal-status", {}) == {"ok": True, "bereikbaar": False, "modellen": []}   # hier draait geen Ollama
     finally:
@@ -2554,5 +2554,38 @@ def test_taak_intypen_met_mail_erbij(omgeving):
                                   "minuten": 30, "project": "istte"})["ok"]
         t = next(t for t in store.open_taken() if t["omschrijving"] == "Book train to Lisbon")
         assert t["item_id"] is None and t["project"] == "istte"
+    finally:
+        server.shutdown()
+
+
+def test_projectkleur_en_geen_verstreken_deadline(omgeving):
+    """Een eigen kleur per project (zoals je tag in Outlook), en een nieuwe taak die niet te laat begint."""
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    it = store.items(status="wacht")[0]
+    store.db.execute("UPDATE items SET deadline='2020-01-01' WHERE id=?", (it["id"],))     # deadline van de mail, verstreken
+    store.db.commit()
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        assert post("instelling", {"sleutel": "projectkleur", "project": "onderzoek", "waarde": "#8764B8"})["projectkleuren"] == {"onderzoek": "#8764b8"}
+        assert not post("instelling", {"sleutel": "projectkleur", "project": "onderzoek", "waarde": "red"})["ok"]
+        assert post("instelling", {"sleutel": "projectkleur", "project": "onderzoek", "waarde": ""})["projectkleuren"] == {}
+        vs = post("taak-voorstel", {"id": it["id"], "wens": "Follow up with the sender"})["voorstel"]
+        assert vs["deadline"] is None and "has passed" in vs["toelichting"]
+        store.nieuwe_taak(None, "overig", "Taak met deadline", "2020-01-01", 30, [], None)
+        tid = next(t["id"] for t in store.open_taken() if t["omschrijving"] == "Taak met deadline")
+        assert post("taak-deadline", {"id": tid, "deadline": "2030-05-01"})["ok"]
+        assert post("taak-deadline", {"id": tid, "deadline": None})["ok"]
+        assert next(t for t in store.open_taken() if t["id"] == tid)["deadline"] is None
     finally:
         server.shutdown()

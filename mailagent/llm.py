@@ -256,7 +256,8 @@ class ClaudeLLM:
                "is de achtergrond. " if wens else "") +
             "Bepaal wat hij concreet moet doen, in 1 tot 6 stappen, en schat realistisch in hoeveel minuten "
             "zijn eigen werk kost (lezen, nadenken, schrijven, overleggen), afgerond op 15 minuten. "
-            "Reken geen wachttijd op anderen mee. Gebruik de deadline uit de mail als die er is. "
+            "Reken geen wachttijd op anderen mee. Gebruik de deadline uit de mail als die er is en nog moet komen "
+            f"(vandaag is het {__import__('datetime').date.today().isoformat()}); een verstreken datum is geen deadline. "
             "Verzin geen feiten die niet in de mail of de instructies staan.\n"
             f"{ACHTERGROND_REGEL}\n"
             f"{TAAL}\n\n{VEILIGHEID}\n\n<projectinstructies>\n{self.cfg.project_instructies.get(project, '')}\n</projectinstructies>"

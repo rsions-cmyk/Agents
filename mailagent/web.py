@@ -186,6 +186,15 @@ def oud_tot(cfg: Config, store: Store) -> str | None:
     return vroegst.isoformat(timespec="minutes") if vroegst else None
 
 
+def projectkleuren(store: Store) -> dict:
+    """Kleuren die je zelf koos per project (om je tags in Outlook te volgen), als {project: '#rrggbb'}."""
+    try:
+        d = json.loads(store.instelling("projectkleuren") or "{}")
+        return {k: v for k, v in d.items() if isinstance(v, str)} if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
 def cfg_bronnen(cfg: Config) -> list[str]:
     return [b.get("naam") for b in (cfg.bronnen or []) if b.get("naam")]
 
@@ -210,7 +219,8 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "oud_aantal": len(store.items(status="oud")),
         "oud_tot": oud_tot(cfg, store),
         "oud_ophalen": dict(oud_ophalen or {"bezig": False, "laatste": "", "voortgang": ""}),
-        "instellingen": {"anonimiseren": cfg.anonimiseren_aan, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model},
+        "instellingen": {"anonimiseren": cfg.anonimiseren_aan, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model,
+                         "projectkleuren": projectkleuren(store)},
         "werktijd": {"begin": werk.begin.strftime("%H:%M"), "eind": werk.eind.strftime("%H:%M"), "dagen": sorted(werk.dagen)},
         "agenda_aan": bool((cfg.agenda or {}).get("kalender")),
         # per account: kan attaché zelf versturen (alleen Apple Mail), en gaat een antwoord naar iedereen of alleen de afzender
@@ -275,6 +285,16 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                 voorstel["titel"] = wens.strip()    # wat je zelf intypte, blijft de titel
             voorstel["deadline"] = voorstel["deadline"] or it["deadline"]
         voorstel["project"] = project
+        if voorstel.get("deadline"):   # een nieuwe taak begint niet te laat: een verstreken deadline (uit de mail) vervalt
+            try:
+                dl = date.fromisoformat(str(voorstel["deadline"])[:10])
+            except ValueError:
+                dl = None
+            if dl is None or dl < date.today():
+                if dl is not None:
+                    voorstel["toelichting"] = (f"{voorstel.get('toelichting') or ''} The deadline from the email "
+                                               f"({dl.day} {dl:%b}) has passed, so the task has no deadline.").strip()
+                voorstel["deadline"] = None
         factor, n = store.tijdfactor(project)
         if n >= 3 and abs(factor - 1) >= 0.1:
             voorstel["minuten"] = max(15, min(480, round(voorstel["minuten"] * factor / 15) * 15))
@@ -939,6 +959,16 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                         plek = berg_op(cfg, store, bronnen, [int(v["id"])], slot=mail_slot).get(int(v["id"]))
                         if plek:
                             melding += f"; the email is in {plek_naam(plek)}"
+                elif actie == "taak-deadline":   # de deadline van een taak veranderen of weghalen
+                    dl = str(v.get("deadline") or "").strip() or None
+                    if dl:
+                        date.fromisoformat(dl)
+                    if store.db.execute("SELECT 1 FROM taken WHERE id=?", (int(v["id"]),)).fetchone() is None:
+                        return self._json({"ok": False, "melding": "Task not found"})
+                    store.db.execute("UPDATE taken SET deadline=?, deadline_in_agenda=NULL WHERE id=?", (dl, int(v["id"])))
+                    store.db.commit()
+                    store.log(None, f"deadline van taak {int(v['id'])}: {dl or 'geen'}")
+                    melding = f"Deadline set to {date.fromisoformat(dl).day} {date.fromisoformat(dl):%b}" if dl else "The task has no deadline now"
                 elif actie == "taak-plannen":
                     ag, fout = agenda()
                     if ag is None:
@@ -1086,6 +1116,18 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                         store.zet_instelling(sleutel, "aan" if aan else "uit")
                     elif sleutel == "lokaal_model":
                         store.zet_instelling("lokaal_model", str(aan or "") or None)
+                    elif sleutel == "projectkleur":   # een eigen kleur voor een project, of terug naar de standaard
+                        import re as _re
+                        project, kleur_ = str(v.get("project") or ""), str(aan or "").strip().lower()
+                        if project not in cfg.projecten or (kleur_ and not _re.fullmatch(r"#[0-9a-f]{6}", kleur_)):
+                            return self._json({"ok": False, "melding": "Unknown project or colour"})
+                        kleuren = projectkleuren(store)
+                        if kleur_:
+                            kleuren[project] = kleur_
+                        else:
+                            kleuren.pop(project, None)
+                        store.zet_instelling("projectkleuren", json.dumps(kleuren))
+                        return self._json({"ok": True, "melding": "", "projectkleuren": kleuren})
                     else:
                         return self._json({"ok": False, "melding": "Unknown setting"})
                     pas_instellingen_toe(cfg, store)

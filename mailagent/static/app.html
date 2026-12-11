@@ -221,6 +221,20 @@ button.vp-afs{width:100%;text-align:left;font:inherit;color:inherit;background:n
 button.vp-afs:hover,button.vp-afs:focus-visible{background:var(--hover)}
 button.vd-titel{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}
 button.vd-titel:hover{text-decoration:underline;text-underline-offset:2px}
+.pop-dl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 6px 26px;font-size:13px}
+.pop-dl input{font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line2,var(--lijn));background:var(--input,var(--vlak));color:var(--t1)}
+.pk-knop{width:100%}
+.pk-stip{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.pk-palet{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px 10px 34px}
+.thema-menu .pk-palet .pk-kleur{width:22px;height:22px;flex:none;padding:0;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.thema-menu .pk-palet .pk-kleur:hover{filter:brightness(1.08)}
+.thema-menu .pk-palet .pk-kleur.aan{outline:2px solid var(--t1);outline-offset:2px}
+.thema-menu .pk-palet .link{width:auto;padding:2px 4px}
+.thema-menu .pk-knop .pk-stip{visibility:visible}
+.thema-menu .pk-knop svg{visibility:visible}
+.pk-kleur:focus-visible{outline:2px solid var(--accent,var(--t1));outline-offset:2px}
+.pk-eigen{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--t2);cursor:pointer}
+.pk-eigen input{width:26px;height:22px;padding:0;border:0;background:none;cursor:pointer}
 .nieuwe-taak{margin-bottom:12px}
 .nt-rij{display:flex;gap:8px}
 .nt-rij input{flex:1;min-width:0;padding:9px 11px;border-radius:var(--r1,8px);border:1px solid var(--line2,var(--lijn));background:var(--input,var(--vlak));color:var(--t1);font:inherit;font-size:14px}
@@ -1600,7 +1614,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const ACTIES = {antwoorden:["reply","Reply"], taak:["task","Task"], agenda:["calendar","Calendar"],
                 delegeren:["forward","Delegate"], ter_info:["eye","FYI"], negeren:["ban","Skipped"]};
 const KLEUREN = {onderwijs:"var(--onderwijs)", onderzoek:"var(--onderzoek)", istte:"var(--istte)", overig:"var(--overig)"};
-const kleur = p => KLEUREN[p] || `hsl(${[...p].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 45% 50%)`;
+// een kleur die je zelf koos in Settings (om je tags in Outlook te volgen) gaat voor de standaard
+const kleur = p => (typeof D !== "undefined" && D && D.instellingen && D.instellingen.projectkleuren && D.instellingen.projectkleuren[p])
+  || KLEUREN[p] || `hsl(${[...p].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 45% 50%)`;
+// kleuren zoals de categorieën in Outlook ongeveer zijn; met Other colour kies je de precieze tint zelf
+const PALET = [["Red", "#d13438"], ["Orange", "#f7630c"], ["Yellow", "#ffb900"], ["Green", "#107c10"], ["Teal", "#038387"],
+               ["Blue", "#0078d4"], ["Purple", "#8764b8"], ["Cranberry", "#c30052"], ["Brown", "#8e562e"], ["Olive", "#8c8c2e"],
+               ["Steel", "#69797e"], ["Grey", "#8a8886"]];
+let pkOpen = null;   // het project waarvan het palet openstaat in Settings
 const PROJECTNAMEN = {onderwijs:"Teaching", onderzoek:"Research", istte:"ISTTE", overig:"Other", alles:"All"};
 const naamProject = p => PROJECTNAMEN[p] || p[0].toUpperCase() + p.slice(1);
 
@@ -3097,6 +3118,7 @@ function openTaakPop(id, anker){
   el.innerHTML = `
     <div class="pop-kop"><b>${esc(t.omschrijving)}</b><button class="ikoon" data-popdicht="1" title="Close (Esc)">${ik("x")}</button></div>
     <div class="pop-r">${ik("clock")}<span>${t.gepland ? esc(momentTekst(t.gepland, t.minuten)) : "Not scheduled yet"} · ${duurTekst(t.minuten || 30)}${t.deadline ? ` · deadline ${esc(dagKort(t.deadline))}` : ""}</span></div>
+    <div class="pop-dl" data-dlvan="${t.id}"><button class="link" data-vpdeadline="${t.id}">${t.deadline ? "Change deadline" : "Add a deadline"}</button></div>
     ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     ${lijktGedaan(t)}${taakMail(t)}
     <div class="pop-acties"><button class="knop klein goed" data-klaar="${t.id}">${ik("check")}Tick off</button>
@@ -3159,6 +3181,21 @@ document.addEventListener("click", async ev => {
     return startPlaatsing(Number(d.verzet), {start: Date.parse(d.start), verzet: true});
   }
   if (d.vpplan){ sluitPop(); staat.tab = "planning"; bewaar(); return startPlaatsing(Number(d.vpplan)); }
+  if (d.vpdeadline){
+    const t = (D.taken || []).find(x => x.id === Number(d.vpdeadline)), vak = b.closest(".pop-dl");
+    vak.innerHTML = `<input type="date" id="vp-dl" value="${esc(t && t.deadline || "")}" aria-label="Deadline">
+      <button class="knop klein goed" data-vpdlzet="${d.vpdeadline}">Save</button>${t && t.deadline ? `<button class="knop klein" data-vpdlweg="${d.vpdeadline}">No deadline</button>` : ""}`;
+    return vak.querySelector("input").focus();
+  }
+  if (d.vpdlzet || d.vpdlweg){
+    const id = Number(d.vpdlzet || d.vpdlweg), dl = d.vpdlzet ? (document.getElementById("vp-dl")?.value || "") : "";
+    const j = await stil("taak-deadline", {id, deadline: dl || null});
+    toast(j.ok ? j.melding : j.melding, !j.ok);
+    if (j.ok){ const t = (D.taken || []).find(x => x.id === id); if (t){ t.deadline = dl || null; t.deadline_in_agenda = null; } }
+    await laad(); const anker = document.querySelector(`[data-vptaak="${id}"]`);
+    if (anker) openTaakPop(id, anker); else sluitPop();
+    return;
+  }
   if (d.vpplanning) return naarPlanning(Number(d.vpplanning));
   if (d.vplater){
     sluitPop();
@@ -5665,6 +5702,16 @@ function tekenMenu(focusOp){
     <div class="menu-streep"></div><div class="menu-kop">Layout</div>
     ${schakel('data-ui="vandaagkolom"', kol, "Today column", "Beside To do, instead of the Next up line")}
     <button role="menuitem" class="menu-actie" data-ui="intro"><span class="ms-tekst"><span>Play the introduction</span><span class="meta">Three minutes, with example mail</span></span>${ik("chevron")}</button>
+    <div class="menu-streep"></div><div class="menu-kop">Project colours</div>
+    <div class="menu-hint">Give each project the colour of its tag in Outlook.</div>
+    ${(D && D.projecten || []).map(pr => { const p = pr.naam, eigen = (ins.projectkleuren || {})[p];
+      return `<div class="pk-rij"><button role="menuitem" class="menu-actie pk-knop" data-pkopen="${esc(p)}" aria-expanded="${pkOpen === p}">
+          <span class="pk-stip" style="background:${kleur(p)}"></span><span class="ms-tekst"><span>${esc(naamProject(p))}</span>
+          <span class="meta">${eigen ? esc((PALET.find(([, h]) => h === eigen) || ["Your colour"])[0]) : "Default colour"}</span></span>${ik("chevron")}</button>
+        ${pkOpen === p ? `<div class="pk-palet" role="group" aria-label="Colour for ${esc(naamProject(p))}">${PALET.map(([naam, hex]) =>
+            `<button role="menuitemradio" aria-checked="${eigen === hex}" class="pk-kleur${eigen === hex ? " aan" : ""}" data-pkzet="${esc(p)}" data-kleur="${hex}" title="${naam}" aria-label="${naam}" style="background:${hex}"></button>`).join("")}
+          <label class="pk-eigen" title="Other colour"><input type="color" data-pkeigen="${esc(p)}" value="${eigen || "#888888"}" aria-label="Other colour for ${esc(naamProject(p))}"><span>Other colour</span></label>
+          ${eigen ? `<button role="menuitem" class="link" data-pkzet="${esc(p)}" data-kleur="">Default</button>` : ""}</div>` : ""}</div>`; }).join("")}
     <div class="menu-streep"></div><div class="menu-kop">Privacy and models</div>
     ${schakel('data-instelling="anonimiseren" data-waarde="' + (ins.anonimiseren ? 0 : 1) + '"', ins.anonimiseren, "Anonymise numbers", "Student numbers and IBANs become codes before Claude sees them")}
     ${schakel('data-instelling="lokaal" data-waarde="' + (ins.lokaal ? 0 : 1) + '"', ins.lokaal, "Local model", "Simple tasks run on this Mac")}
@@ -5702,6 +5749,21 @@ async function toonLokaalStatus(){
   else if (!j.modellen.length) noot.innerHTML = `Ollama runs, but has no model yet. Fetch one, for example <code>ollama pull qwen3:8b</code>.`;
   else noot.innerHTML = `<label class="menu-model">Model <select id="lokaal-model" class="kies">${j.modellen.map(m => `<option${m === gekozen ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
 }
+async function zetProjectkleur(project, kleur_){
+  const j = await stil("instelling", {sleutel: "projectkleur", project, waarde: kleur_});
+  if (!j.ok) return toast(j.melding, true);
+  D.instellingen = {...(D.instellingen || {}), projectkleuren: j.projectkleuren};
+  teken(); tekenMenu(`[data-pkopen="${CSS.escape(project)}"]`);
+}
+document.addEventListener("click", ev => {
+  const open = ev.target.closest && ev.target.closest("[data-pkopen]");
+  if (open){ ev.stopPropagation(); pkOpen = pkOpen === open.dataset.pkopen ? null : open.dataset.pkopen; return tekenMenu(`[data-pkopen="${CSS.escape(open.dataset.pkopen)}"]`); }
+  const zet = ev.target.closest && ev.target.closest("[data-pkzet]");
+  if (zet){ ev.stopPropagation(); return zetProjectkleur(zet.dataset.pkzet, zet.dataset.kleur); }
+}, true);
+document.addEventListener("change", ev => {
+  if (ev.target && ev.target.dataset && ev.target.dataset.pkeigen) zetProjectkleur(ev.target.dataset.pkeigen, ev.target.value);
+});
 document.addEventListener("change", async ev => {
   if (ev.target.id !== "lokaal-model") return;
   const j = await stil("instelling", {sleutel: "lokaal_model", waarde: ev.target.value});
