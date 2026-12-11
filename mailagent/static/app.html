@@ -217,6 +217,10 @@ details.origineel{scroll-margin-top:12px}
 @keyframes chat-flits{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 45%,transparent)}to{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.concept-vak.flits{animation:none}}
 .kaart .titel mark,.stappen-klein mark,.rij.afgerond mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+button.vp-afs{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--lijn);cursor:pointer}
+button.vp-afs:hover,button.vp-afs:focus-visible{background:var(--hover)}
+button.vd-titel{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}
+button.vd-titel:hover{text-decoration:underline;text-underline-offset:2px}
 .nieuwe-taak{margin-bottom:12px}
 .nt-rij{display:flex;gap:8px}
 .nt-rij input{flex:1;min-width:0;padding:9px 11px;border-radius:var(--r1,8px);border:1px solid var(--line2,var(--lijn));background:var(--input,var(--vlak));color:var(--t1);font:inherit;font-size:14px}
@@ -2784,7 +2788,7 @@ function tekenVandaag(inKolom){
       ${deadlineVoorstel === "laden" ? `<span class="meta">Finding free times…</span>` : ""}
       ${Object.keys(vs).length > 1 ? `<button class="knop klein goed" data-deadlinealles="1">Schedule all as suggested</button>` : ""}</div>`
       + o.deadlines.map(d => `<div class="vd-sub"><span class="vd-dag${d.te_laat ? " te-laat" : ""}">${esc(dagKort(d.deadline))}</span>
-        <div class="vd-mid"><div class="vd-titel">${esc(d.titel)}</div><div class="vd-acties">
+        <div class="vd-mid"><button class="vd-titel" ${d.soort === "taak" ? `data-vptaak="${d.id}" title="Tick off, schedule or open the email"` : `data-openmail="${d.id}" title="Open the email"`}>${esc(d.titel)}</button><div class="vd-acties">
         ${d.te_laat ? `<span class="chip let">overdue</span>` : ""}
         ${d.soort === "taak" && d.ingepland ? `<span class="chip">${ik("check")}scheduled</span>` : ""}
         ${d.soort === "taak" && vs[d.id] ? `<button class="knop klein" data-afplan="${d.id}" data-start="${vs[d.id]}" title="Schedule at this free time, with a reminder, marked private">${ik("calendar")}${esc(kortMoment(vs[d.id]))}</button>` : ""}
@@ -2843,11 +2847,13 @@ function tekenVandaagPlaats(){
   const afs = Array.isArray(dagen[vandaag]) ? dagen[vandaag].filter(a => !a.heledag && !a.vrij).sort((a, b) => a.start.localeCompare(b.start)) : null;
   const nu = Date.now();
   const dagFout = dagen[vandaag] && dagen[vandaag].fout;
+  const metAfspraak = new Set();   // taken die al als afspraak in je agenda staan: één regel, niet twee
   const dagRegels = !D.agenda_aan ? "" : dagFout ? `<p class="vp-leeg">${esc(dagFout)}</p>` : afs === null ? `<p class="vp-leeg">Loading your day…</p>`
-    : (afs.length ? afs.map(a => { const voorbij = Date.parse(a.eind) < nu, loopt = !voorbij && Date.parse(a.start) <= nu;
-        return `<div class="vp-afs${voorbij ? " voorbij" : ""}${loopt ? " loopt" : ""}"><span class="vp-tijd">${a.start.slice(11, 16)}–${a.eind.slice(11, 16)}</span><span class="vp-titel">${esc(a.titel)}</span>${loopt ? `<span class="chip let">now</span>` : ""}</div>`; }).join("")
+    : (afs.length ? afs.map(a => { const voorbij = Date.parse(a.eind) < nu, loopt = !voorbij && Date.parse(a.start) <= nu, t = appTaakBij(a);
+        if (t) metAfspraak.add(t.id);
+        return `<button class="vp-afs${voorbij ? " voorbij" : ""}${loopt ? " loopt" : ""}${t ? " taak" : ""}" data-vpafs="${dagen[vandaag].indexOf(a)}" title="${t ? "Tick off, reschedule or open the email" : "Details"}"><span class="vp-tijd">${a.start.slice(11, 16)}–${a.eind.slice(11, 16)}</span><span class="vp-titel">${esc(t ? t.omschrijving : a.titel)}</span>${loopt ? `<span class="chip let">now</span>` : ""}${t ? `<span class="chip">${ik("task")}task</span>` : ""}</button>`; }).join("")
       : `<p class="vp-leeg">No events today.</p>`)
-    + (o.ingepland || []).map(t => `<div class="vp-afs taak"><span class="vp-tijd">${t.gepland.slice(11, 16)}</span><span class="vp-titel">${esc(t.omschrijving)}</span><span class="chip">${ik("task")}task</span></div>`).join("");
+    + (o.ingepland || []).filter(t => !metAfspraak.has(t.id)).map(t => `<button class="vp-afs taak" data-vptaak="${t.id}" title="Tick off, reschedule or open the email"><span class="vp-tijd">${t.gepland.slice(11, 16)}</span><span class="vp-titel">${esc(t.omschrijving)}</span><span class="chip">${ik("task")}task</span></button>`).join("");
   // wat attaché vandaag deed
   const afg = (D.afgehandeld || []).filter(i => String(i.afgehandeld || "").slice(0, 10) === vandaag);
   const plekken = {};
@@ -3033,8 +3039,8 @@ function lesKeuze(a){
 }
 // deelnamestatus: de server stuurde eerst Nederlandse waarden; beide worden getoond als Engels
 const DEELNAME = {ja: "accepted", nee: "declined", misschien: "maybe", "nog geen antwoord": "no response yet", gedelegeerd: "delegated", klaar: "completed", bezig: "in process"};
-function openAfspraak(i, anker){
-  const lijst = dagen[staat.planDag], a = Array.isArray(lijst) ? lijst[i] : null;
+function openAfspraak(i, anker, dag){
+  const lijst = dagen[dag || staat.planDag], a = Array.isArray(lijst) ? lijst[i] : null;
   if (!a) return;
   sluitPop();
   const t = appTaakBij(a), link = deelnameLink(a), dl = a.deelnemers || [];
@@ -3066,6 +3072,9 @@ function openAfspraak(i, anker){
       : a.notities ? `<details class="pop-notities"${link ? "" : " open"}><summary>Notes</summary><div>${linkjes(a.notities)}</div></details>` : ""}
     ${!t && !a.vrij ? lesKeuze(a) : ""}
     <div class="pop-voet"><button class="knop klein" data-agendaopen="${esc(a.start)}">${ik("calendar")}Open in Calendar</button></div>`;
+  plaatsPop(el, anker);
+}
+function plaatsPop(el, anker){
   document.body.append(el);
   // naast de afspraak, binnen het venster; op een smal scherm onderin (CSS)
   if (innerWidth > 700){
@@ -3078,6 +3087,38 @@ function openAfspraak(i, anker){
   }
   el.querySelector("[data-popdicht]").focus();
 }
+// een taak in Today: aftikken, (her)plannen, naar Later, de mail openen of in Planning bekijken
+function openTaakPop(id, anker){
+  const t = (D.taken || []).find(x => x.id === id);
+  if (!t) return toast("This task is no longer open.", "info");
+  sluitPop();
+  const el = document.createElement("div");
+  el.id = "afs-pop"; el.className = "afs-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Task");
+  el.innerHTML = `
+    <div class="pop-kop"><b>${esc(t.omschrijving)}</b><button class="ikoon" data-popdicht="1" title="Close (Esc)">${ik("x")}</button></div>
+    <div class="pop-r">${ik("clock")}<span>${t.gepland ? esc(momentTekst(t.gepland, t.minuten)) : "Not scheduled yet"} · ${duurTekst(t.minuten || 30)}${t.deadline ? ` · deadline ${esc(dagKort(t.deadline))}` : ""}</span></div>
+    ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${lijktGedaan(t)}${taakMail(t)}
+    <div class="pop-acties"><button class="knop klein goed" data-klaar="${t.id}">${ik("check")}Tick off</button>
+      ${t.gepland ? `<button class="knop klein" data-verzet="${t.id}" data-start="${esc(t.gepland)}" title="Pick another time; the event stays where it is until you click Schedule">${ik("clock")}Reschedule</button>
+        <button class="knop klein" data-uitagenda="${t.id}" title="Remove from your calendar; the task stays under To schedule">${ik("x")}Remove from calendar</button>`
+        : `<button class="knop klein" data-vpplan="${t.id}" title="Find a free time in Planning">${ik("calendar")}Schedule</button>`}
+      <button class="knop klein" data-vplater="${t.id}" title="Move to Later in Planning">Later</button></div>
+    <div class="pop-voet"><button class="knop klein" data-vpplanning="${t.id}">${ik("calendar")}Show in Planning</button></div>`;
+  plaatsPop(el, anker);
+}
+function naarPlanning(id){
+  staat.tab = "planning"; bewaar(); sluitPop(); teken();
+  requestAnimationFrame(() => { const k = document.querySelector(`[data-kaart="${id}"], [data-gepland="${id}"]`);
+    if (k){ k.scrollIntoView({block: "center"}); (k.matches("[data-kaart]") ? k : k.querySelector("[data-herplan]") || k).focus({preventScroll: true}); } });
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-vpafs], [data-vptaak]");
+  if (!b || b.closest("#afs-pop")) return;
+  ev.preventDefault();
+  if (b.dataset.vptaak) return openTaakPop(Number(b.dataset.vptaak), b);
+  openAfspraak(Number(b.dataset.vpafs), b, isoDag(new Date()));
+});
 document.addEventListener("click", async ev => {
   const afs = ev.target.closest("#pl-tijdlijn .afs[data-afs], .heledag [data-afs]");
   if (afs && negeerKlik){ ev.stopPropagation(); return; }
@@ -3114,7 +3155,16 @@ document.addEventListener("click", async ev => {
   }
   if (d.verzet){
     sluitPop();
+    if (staat.tab !== "planning"){ staat.tab = "planning"; bewaar(); }   // herplannen gebeurt in Planning
     return startPlaatsing(Number(d.verzet), {start: Date.parse(d.start), verzet: true});
+  }
+  if (d.vpplan){ sluitPop(); staat.tab = "planning"; bewaar(); return startPlaatsing(Number(d.vpplan)); }
+  if (d.vpplanning) return naarPlanning(Number(d.vpplanning));
+  if (d.vplater){
+    sluitPop();
+    const id = Number(d.vplater), taakRij = D.taken.find(x => x.id === id); if (taakRij) taakRij.later = 1; teken();
+    const j = await stil("taak-later", {id, later: true});
+    toast(j.ok ? "Moved to Later in Planning" : j.melding, !j.ok); return laad();
   }
   if (d.klaar || d.mailopen || d.beantwoord) setTimeout(sluitPop, 0);   // die knoppen werken zoals op de kaart
 }, true);
