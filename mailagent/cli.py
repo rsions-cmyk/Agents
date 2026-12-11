@@ -31,6 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     zt = sub.add_parser("zelftest", help="check everything that can only be checked on this Mac; moves and sends nothing")
     zt.add_argument("--zonder-claude", action="store_true", help="skip the test question to Claude")
     sub.add_parser("uitnodigingen", help="check the email in To do for calendar invitations; moves and sends nothing")
+    vg = sub.add_parser("vergelijk", help="put email that Claude already handled to the local model and compare the answers; "
+                                          "nothing goes to Claude and nothing changes")
+    vg.add_argument("--aantal", type=int, default=20, help="how many emails to sort (default 20)")
+    vg.add_argument("--concepten", type=int, default=3, help="how many drafts to write (default 3)")
+    vg.add_argument("--model", action="append", help="a model on the local server; repeat it for more models")
+    vg.add_argument("--alle", action="store_true", help="every language model on the local server, one after the other")
+    vg.add_argument("--server", choices=["ollama", "omlx"], help="the local server (default: the one chosen in Settings)")
     vb = sub.add_parser("vergeet-bron", help="remove everything attaché stored from an account that is no longer in config.yaml")
     vb.add_argument("naam", help="the account's naam: from config.yaml, for example google")
     vb.add_argument("--ja", action="store_true", help="don't ask for confirmation")
@@ -153,6 +160,23 @@ def main(argv: list[str] | None = None) -> int:
     from .config import pas_instellingen_toe
     pas_instellingen_toe(cfg, store)   # de keuzes uit het menu Settings
 
+    if args.opdracht == "vergelijk":
+        from .config import model_sleutel, zet_lokaal
+        from .vergelijk import vergelijk
+        logging.getLogger().setLevel(logging.WARNING)
+        if args.server and args.server != cfg.lokaal_server:
+            zet_lokaal(cfg, args.server, store.instelling(model_sleutel(args.server)))
+        print("attaché compares the local model with Claude's earlier answers. Nothing goes to Claude and nothing "
+              "changes in your email.", flush=True)
+        try:
+            r = vergelijk(cfg, store, ["alle"] if args.alle else args.model, args.aantal, args.concepten,
+                          uit=lambda regel: print(regel, flush=True))
+        except Exception as e:
+            print(f"Couldn't compare: {e}")
+            return 1
+        if r["pad"]:
+            print(f"\nThe report is in {r['pad']}. It holds subjects and draft text, so it stays on this Mac.")
+        return 0
     if args.opdracht == "uitnodigingen":
         from .agenda import maak_agenda
         from .pipeline import herken_uitnodigingen

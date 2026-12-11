@@ -1234,6 +1234,18 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     elif sleutel == "lokaal_model":   # per server bewaard, zodat wisselen je keuze niet wist
                         from .config import model_sleutel
                         store.zet_instelling(model_sleutel(cfg.lokaal_server), str(aan or "") or None)
+                    elif sleutel == "taak_lokaal":   # venster AI use: deze taak eerst op deze Mac, of bij Claude
+                        from .llm import TAAK_NAMEN, routes
+                        taak = str(v.get("taak") or "")
+                        if taak not in TAAK_NAMEN:
+                            return self._json({"ok": False, "melding": "Unknown task"})
+                        lijst_ = [t for t in cfg.lokale_taken if t != taak] + ([taak] if aan else [])
+                        store.zet_instelling("lokale_taken", json.dumps(lijst_))
+                        pas_instellingen_toe(cfg, store)
+                        waar_ = "this Mac first, Claude if that fails" if aan else "Claude"
+                        if aan and not cfg.lokaal_aan:
+                            waar_ += " (once you switch on Local model in Settings)"
+                        return self._json({"ok": True, "melding": f"{TAAK_NAMEN[taak]}: {waar_}", "routes": routes(cfg)})
                     elif sleutel == "lokaal_server":   # Ollama of oMLX
                         from .config import LOKALE_SERVERS
                         if aan not in LOKALE_SERVERS:

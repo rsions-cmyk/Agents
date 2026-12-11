@@ -54,6 +54,7 @@ class Config:
     lokaal_model: str | None = None         # het model op die server; leeg: het eerste dat hij heeft
     lokaal_url: str | None = None           # leeg: de standaard van die server
     lokaal_yaml: dict = field(default_factory=dict)   # wat config.yaml onder lokaal: zegt, voor als je wisselt
+    lokale_taken: list = field(default_factory=lambda: ["deel_afspraken_in", "verwacht_antwoord"])   # eerst lokaal (AI use)
     meldingen_aan: bool = True
     meldingen_minuten: int = 15
     ochtend_aan: bool = True
@@ -194,6 +195,14 @@ def pas_instellingen_toe(cfg: Config, store) -> None:
     if server not in LOKALE_SERVERS:
         server = cfg.lokaal_yaml.get("server", "ollama")
     zet_lokaal(cfg, server, store.instelling(model_sleutel(server)))
+    t = store.instelling("lokale_taken")   # welke taken eerst naar het lokale model gaan (venster AI use)
+    if t:
+        try:
+            lijst = json.loads(t)
+            if isinstance(lijst, list):
+                cfg.lokale_taken = [str(x) for x in lijst]
+        except ValueError:
+            pass
     c = store.instelling("categorieen")   # je lijst uit Settings: namen, kleuren, toegevoegd of weggehaald
     if c:
         from .categorie import schoon

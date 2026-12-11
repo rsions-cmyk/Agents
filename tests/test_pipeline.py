@@ -3011,3 +3011,112 @@ def test_omlx_zonder_geheugen_in_de_zelftest(omgeving, tmp_path, monkeypatch):
         assert "bestaat-niet, isn't on the server" in tekst
     finally:
         server.shutdown()
+
+
+def test_lokaal_model_vergelijken_met_claude(omgeving, tmp_path, monkeypatch):
+    """Mail die 'Claude' al sorteerde gaat opnieuw naar het lokale model; de vergelijking telt per veld, telt mails
+    die je nodig hebben maar het model miste, schrijft een paar concepten en een verslag. Er verandert niets."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from mailagent.config import zet_lokaal
+    from mailagent.vergelijk import kandidaten, vergelijk
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    review = next(it for it in store.items() if "review" in (it["onderwerp"] or "").lower())
+    store.zet_project(review["id"], "istte")                                      # jouw correctie
+    voor = [tuple(r) for r in store.db.execute("SELECT id, project, actie, prioriteit, categorie, concept, status FROM items")]
+
+    gezien = []
+    class Nep(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _uit(self, data):
+            body = json.dumps(data).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        def do_GET(self):
+            self._uit({"data": [{"id": "klein-model", "model_type": "llm"}, {"id": "ander-model", "model_type": "llm"}]})
+        def do_POST(self):
+            vraag = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            gezien.append(vraag)
+            eigenschappen = vraag["response_format"]["json_schema"]["schema"]["properties"]
+            if "concept_antwoord" in eigenschappen:
+                antwoord = {"concept_antwoord": "Dear Editor, thank you.", "taken": [{"omschrijving": "Review", "deadline": None}],
+                            "agenda_voorstel": None, "vragen_aan_jou": None, "open_punten": []}
+            else:                                                                   # alles 'ter_info' in 'istte'
+                antwoord = {"project": "istte", "actie": "ter_info", "prioriteit": "laag", "deadline": None,
+                            "samenvatting": "lokaal", "reden": "lokaal", "categorie": None}
+            self._uit({"choices": [{"message": {"content": json.dumps(antwoord)}}]})
+    server = HTTPServer(("127.0.0.1", 0), Nep)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.delenv("OMLX_API_KEY", raising=False)
+    (tmp_path / "omlx").mkdir()
+    (tmp_path / "omlx" / "settings.json").write_text(json.dumps({"server": {"port": server.server_port}}))
+    monkeypatch.setenv("OMLX_BASE_PATH", str(tmp_path / "omlx"))
+    try:
+        zet_lokaal(cfg, "omlx")
+        items = kandidaten(cfg, store, 50)
+        assert items and all("rekeningoverzicht" not in (it["tekst"] or "") for it in items)   # nooit naar Claude: niet mee
+        regels_ = []
+        r = vergelijk(cfg, store, ["klein-model", "bestaat-niet"], aantal=50, concepten=1, uit=regels_.append,
+                      map_=tmp_path)
+        res = r["resultaten"]
+        assert [x["model"] for x in res] == ["klein-model"] and any("bestaat-niet: not on oMLX" in x for x in regels_)
+        s = res[0]["samenvatting"]
+        assert s["mails"] == len(items) and s["mislukt"] == 0
+        assert s["gemist"] >= 1                                                     # de review vroeg om een taak
+        assert s["jouw_correcties"] == 1 and s["jouw_goed"] == 1                    # het model koos ook istte
+        assert s["concepten"] == 1 and res[0]["concepten"][0]["lokaal"] == "Dear Editor, thank you."
+        assert all(v["model"] == "klein-model" for v in gezien)
+        tekst = r["pad"].read_text()
+        assert "Local model comparison" in tekst and "Dear Editor, thank you." in tekst and "missed" in tekst
+        na = [tuple(r) for r in store.db.execute("SELECT id, project, actie, prioriteit, categorie, concept, status FROM items")]
+        assert na == voor                                                           # niets veranderd
+        rijen = store.db.execute("SELECT DISTINCT aanleiding, waar, backend FROM ai_gebruik").fetchall()
+        assert [tuple(x) for x in rijen] == [("vergelijking", "lokaal", "omlx")]    # wel in het logboek
+    finally:
+        server.shutdown()
+
+
+def test_per_taak_kiezen_claude_of_deze_mac(omgeving):
+    """In AI use kies je per taak: eerst het lokale model (Claude als dat mislukt) of meteen Claude."""
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.config import pas_instellingen_toe
+    from mailagent.llm import GemengdLLM, LLMFout, maak_llm, routes
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+
+    class Claude:
+        def sorteer(self, *a): return "claude"
+        def verwacht_antwoord(self, *a): return "claude"
+    class Lokaal:
+        def sorteer(self, *a): return "lokaal"
+        def verwacht_antwoord(self, *a): raise LLMFout("507")
+    g = GemengdLLM(Claude(), Lokaal(), ["sorteer", "verwacht_antwoord"])
+    assert g.sorteer() == "lokaal" and g.verwacht_antwoord() == "claude"          # mislukt lokaal: Claude
+    assert GemengdLLM(Claude(), Lokaal()).sorteer() == "claude"                    # standaard: sorteren bij Claude
+
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        assert post("instelling", {"sleutel": "taak_lokaal", "taak": "bestaat_niet", "waarde": True})["ok"] is False
+        r = post("instelling", {"sleutel": "taak_lokaal", "taak": "sorteer", "waarde": True})
+        assert "Sorting new email: this Mac first" in r["melding"] and "switch on Local model" in r["melding"]
+        assert next(x for x in r["routes"] if x["taak"] == "sorteer")["lokaal_gekozen"]
+        r = post("instelling", {"sleutel": "taak_lokaal", "taak": "deel_afspraken_in", "waarde": False})
+        assert r["melding"] == "Sorting calendar events: Claude"
+        assert json.loads(store.instelling("lokale_taken")) == ["verwacht_antwoord", "sorteer"]
+    finally:
+        server.shutdown()
+
+    store.zet_instelling("lokaal", "aan"); pas_instellingen_toe(cfg, store)
+    llm = maak_llm(cfg)
+    assert isinstance(llm, GemengdLLM) and llm.taken == {"verwacht_antwoord", "sorteer"}
+    waar = {r["taak"]: r["waar"] for r in routes(cfg)}
+    assert waar["sorteer"] == "lokaal_eerst" and waar["deel_afspraken_in"] == "claude" and waar["prive"] == "lokaal"
