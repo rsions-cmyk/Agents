@@ -210,8 +210,8 @@ def regels(res: dict) -> list[str]:
         delen = [f"{VELD_NAAM[v]} {s['per_veld'][v]} of {s['per_veld_n'][v]}" for v in VELDEN if s["per_veld_n"][v]]
         uit.append("same answer as Claude or you: " + ", ".join(delen))
         if s["per_veld_n"]["categorie"] < n:
-            uit.append(f"category compared for {s['per_veld_n']['categorie']} of {n}: the others have no category yet "
-                       f"(they get one at the next mail round)")
+            uit.append(f"category compared for {s['per_veld_n']['categorie']} of {n}, because the others came in "
+                       f"before the categories and never got one")
         uit.append(f"emails that need you (reply, task, meeting or delegate): the model missed {s['gemist']} that Claude "
                    f"flagged, and flagged {s['extra']} that Claude didn't")
         if s["jouw_correcties"]:
@@ -283,6 +283,7 @@ pre{{white-space:pre-wrap;font:inherit;background:var(--vak);padding:10px;border
 </style></head><body><h1>Local model comparison</h1>
 <p class="klein">{datetime.now():%d %B %Y, %H:%M}</p>
 <p class="uitleg">Email that Claude sorted earlier, put again to a model on this Mac. Where the answers differ, Claude's
-(or yours, where you corrected it) is struck through and the local model's is in green. Nothing went to Claude.
+(or yours, where you corrected it) is struck through and the local model's is in green. The line under each
+subject is the local model's summary. Nothing went to Claude.
 This file holds subjects and draft text, so it stays on this Mac.</p>
 {''.join(delen)}</body></html>"""
