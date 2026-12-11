@@ -3164,8 +3164,28 @@ def test_vergelijking_stopt_als_een_model_niet_past(omgeving, tmp_path, monkeypa
         r = vergelijk(cfg, store, ["alle"], aantal=10, concepten=3, uit=regels_.append, map_=tmp_path)
         res = r["resultaten"][0]
         assert len(posts) == 1 and res["concepten"] == [] and res["past_niet"]
-        assert any("doesn't fit in memory" in x and "or use a smaller model" in x for x in regels_)
+        assert any("doesn't fit in memory" in x for x in regels_)
+        assert sum("or use a smaller model" in x for x in regels_) == 1   # de uitleg één keer, niet twee keer
         assert "or use a smaller model" in r["pad"].read_text() and "1 emails" not in "\n".join(regels_)
+        assert not any("Ollama still holds" in x for x in regels_)   # geen Ollama die iets vasthoudt
+
+        # houdt Ollama nog een model vast, dan zegt de reden dat, met hoe je het vrijmaakt
+        class NepOllama(BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                body = json.dumps({"models": [{"name": "gemma4:12b", "size": 7_300_000_000}]}).encode()
+                self.send_response(200); self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        ollama = HTTPServer(("127.0.0.1", 0), NepOllama)
+        threading.Thread(target=ollama.serve_forever, daemon=True).start()
+        monkeypatch.setattr("mailagent.llm.OLLAMA_ADRES", f"http://127.0.0.1:{ollama.server_port}")
+        try:
+            regels_ = []
+            vergelijk(cfg, store, ["alle"], aantal=10, concepten=3, uit=regels_.append, map_=tmp_path)
+            assert any("Ollama still holds gemma4:12b in memory (7.3 GB)" in x and "ollama stop gemma4:12b" in x
+                       for x in regels_)
+        finally:
+            ollama.shutdown()
     finally:
         server.shutdown()
 

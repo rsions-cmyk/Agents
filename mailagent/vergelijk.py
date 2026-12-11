@@ -202,7 +202,7 @@ def _meervoud(n: int, woord: str) -> str:
 def regels(res: dict) -> list[str]:
     s = res["samenvatting"]
     if res.get("past_niet"):
-        return [f"doesn't fit in memory, so nothing was tried: {res['past_niet']}"]
+        return ["stopped, because the model doesn't fit in memory; the other emails and the drafts were skipped"]
     uit = [f"sorting: {_meervoud(s['mails'], 'email')}, {s['mislukt']} failed"
            + (f", {s['sec_sorteren']:.0f} s per email (median)" if s["sec_sorteren"] is not None else "")]
     if s["vergeleken"]:
@@ -258,7 +258,7 @@ def verslag_html(resultaten: list[dict]) -> str:
                 f"<div><h4>{e(res['model'])} <span class='klein'>{c['seconden']:.0f} s</span></h4>{lokaal}</div></div></section>")
         if res.get("past_niet"):
             delen.append(f"<h2>{e(res['model'])} <span class='klein'>via {e(res['server'])}</span></h2>"
-                         f"<p class='fout'>{e(regels(res)[0])}</p>")
+                         f"<p class='fout'>{e(regels(res)[0])}</p><p>{e(res['past_niet'])}</p>")
             continue
         delen.append(
             f"<h2>{e(res['model'])} <span class='klein'>via {e(res['server'])}</span></h2>"

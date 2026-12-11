@@ -289,16 +289,10 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
                 v.zet("fout", naam, f"runs with {len(modellen)} models, but the test question to {model}"
                       f"{'' if cfg.lokaal_model else ' (the first one; none chosen in Settings)'} failed: {_kort(e, 400)}")
     if cfg.lokaal_aan and cfg.lokaal_server == "omlx":   # Ollama die nog een model vasthoudt, laat oMLX minder geheugen
-        try:
-            import urllib.request
-            with urllib.request.urlopen("http://localhost:11434/api/ps", timeout=1) as r:
-                geladen = json.loads(r.read()).get("models") or []
-            if geladen:
-                gb = sum(m.get("size") or 0 for m in geladen) / 1e9
-                v.zet("let", "Ollama", f"also holds {', '.join(m.get('name', '?') for m in geladen)} in memory ({gb:.1f} GB), "
-                      f"which leaves oMLX less room. Quit Ollama, or run: ollama stop {geladen[0].get('name', '<model>')}")
-        except Exception:
-            pass
+        from .llm import ollama_bezet
+        bezet = ollama_bezet()
+        if bezet:
+            v.zet("let", "Ollama", bezet.removeprefix("Ollama "))
 
     # ---------- de app ----------
     v.kop("App")

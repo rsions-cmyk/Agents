@@ -742,8 +742,34 @@ def _server_fout(naam: str, e: Exception, uitleg: str | None = None) -> str:
     return f"local model not reachable ({e})"
 
 
+def ollama_geladen(timeout: float = 1) -> list[dict]:
+    """De modellen die Ollama op deze Mac nu in het geheugen houdt (leeg als Ollama niet draait)."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(OLLAMA_ADRES + "/api/ps", timeout=timeout) as r:
+            return [m for m in (json.loads(r.read()).get("models") or []) if isinstance(m, dict)]
+    except Exception:
+        return []
+
+
+def ollama_bezet() -> str | None:
+    """Houdt Ollama nog een model vast, dan heeft oMLX zoveel minder geheugen. Zeg welk en hoe je het vrijmaakt."""
+    geladen = ollama_geladen()
+    if not geladen:
+        return None
+    namen = [m.get("name") or "?" for m in geladen]
+    gb = sum(m.get("size") or 0 for m in geladen) / 1e9
+    return (f"Ollama still holds {', '.join(namen)} in memory ({gb:.1f} GB), which leaves oMLX less room. "
+            f"Quit Ollama, or run: ollama stop {namen[0]}")
+
+
 def _omlx_fout(e: Exception) -> str:
-    return _server_fout("oMLX", e)
+    tekst = _server_fout("oMLX", e)
+    if "has no room in memory" in tekst:
+        bezet = ollama_bezet()
+        if bezet:
+            tekst += ". " + bezet
+    return tekst
 
 
 def maak_lokaal(cfg: Config, verstuur=None) -> OllamaLLM:
