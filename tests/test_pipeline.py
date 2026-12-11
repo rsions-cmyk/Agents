@@ -2589,3 +2589,17 @@ def test_projectkleur_en_geen_verstreken_deadline(omgeving):
         assert next(t for t in store.open_taken() if t["id"] == tid)["deadline"] is None
     finally:
         server.shutdown()
+
+
+def test_roostercode_is_een_les():
+    """Afspraken die het rooster inplant, met een opleidingscode en een jaar in de titel, zijn onderwijs: ook als Claude
+    eerder 'overleg' gokte; jouw eigen keuze gaat nog steeds voor."""
+    from mailagent.agenda import heeft_roostercode, soort_bepalen
+    for titel in ("TM DDE Y1 Project time", "TMO Y1 B Research skills", "Werkcollege TMO Y2 A", "ITM Y3 coaching"):
+        assert heeft_roostercode({"titel": titel}), titel
+    for titel in ("Teamoverleg TM", "Call Surrey", "BUas PC update Y2K", "Lunch"):
+        assert not heeft_roostercode({"titel": titel}), titel
+    a = {"titel": "TM DDE Y1 Project time", "locatie": "Fe1.036", "deelnemers": [{"naam": "x", "ik": False}] * 30}
+    assert soort_bepalen(a, {}, [], {"soort": "overleg", "door": "claude", "reden": "project meeting"}) == ("les", "timetable code in the title")
+    assert soort_bepalen(a, {}, [], {"soort": "eigen", "door": "jij"})[0] == "eigen"
+    assert heeft_roostercode({"titel": "Blok 2 groep 4"}, {"codes": [r"\bgroep \d\b"]})
