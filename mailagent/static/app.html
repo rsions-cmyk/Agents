@@ -217,6 +217,17 @@ main .rij[data-open]{box-shadow:inset 3px 0 0 var(--pk,transparent)}
 @keyframes chat-flits{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 45%,transparent)}to{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.concept-vak.flits{animation:none}}
 .kaart .titel mark,.stappen-klein mark,.rij.afgerond mark{background:color-mix(in srgb,var(--brass) 26%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.nieuwe-taak{margin-bottom:12px}
+.nt-rij{display:flex;gap:8px}
+.nt-rij input{flex:1;min-width:0;padding:9px 11px;border-radius:var(--r1,8px);border:1px solid var(--line2,var(--lijn));background:var(--input,var(--vlak));color:var(--t1);font:inherit;font-size:14px}
+.nt-keuze{margin-top:8px;padding:10px 12px;border:1px solid var(--lijn);border-radius:var(--r2,10px);background:var(--vlak)}
+.nt-vraag{font-size:13.5px;font-weight:600;margin-bottom:6px}
+.nt-mail{display:flex;gap:9px;align-items:center;padding:6px 4px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.nt-mail:hover{background:var(--hover)}
+.nt-tekst{display:flex;flex-direction:column;min-width:0}
+.nt-tekst>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-tekst mark{background:color-mix(in srgb,var(--brass) 26%,transparent);color:inherit;border-radius:3px}
+.nt-knoppen{display:flex;gap:8px;margin-top:8px}
 .oud-telling{margin:8px 0;font-size:13.5px;line-height:1.45}
 .oud-maanden{display:flex;flex-direction:column;gap:2px;margin:8px 0;max-height:220px;overflow:auto}
 .oud-maand{display:grid;grid-template-columns:minmax(120px,1fr) minmax(70px,auto) minmax(0,1fr);gap:10px;font-size:13px;padding:2px 0;border-bottom:1px solid var(--lijn)}
@@ -1889,7 +1900,11 @@ function teken(){
     : fp.dataset.herplan ? `[data-herplan="${fp.dataset.herplan}"]` : `[data-kaartweg="${fp.dataset.kaartweg}"]`;
   if (staat.tab === "te_doen" && staat.td === "afgehandeld") inhoud.innerHTML = tekenAfgehandeld();
   else if (staat.tab === "te_doen") inhoud.innerHTML = (vandaagKolom() ? (wordtDrie ? "" : tekenVandaag()) : tekenNextUp()) + tekenVoortgang() + tekenWachtOp() + tekenBeoordelen(teDoen()) + tekenBelangrijk();
-  else if (staat.tab === "planning"){ inhoud.innerHTML = tekenPlanning(); requestAnimationFrame(pasPlHoogteAan); }
+  else if (staat.tab === "planning"){
+    const ntFocus = document.activeElement && document.activeElement.id === "nt-veld" ? document.activeElement.selectionStart : null;
+    inhoud.innerHTML = tekenPlanning(); requestAnimationFrame(pasPlHoogteAan);
+    if (ntFocus !== null){ const f = document.getElementById("nt-veld"); if (f){ f.focus(); f.setSelectionRange(ntFocus, ntFocus); } }
+  }
   else inhoud.innerHTML = tekenOpruimen();
   if (focusSel){ const terug = document.querySelector(`main .rij${focusSel}`); if (terug) terug.focus({preventScroll: true}); else staat.focusNa = true; }
   if (focusPlan){ const terug = document.querySelector(focusPlan); if (terug) terug.focus({preventScroll: true}); }
@@ -3462,18 +3477,15 @@ async function openTaak(id){
     const j = await r.json();
     if (!taak || taak.id !== id) return;
     if (!j.ok){ toast(j.melding, true); return sluitPaneel(); }
-    taak.voorstel = j.voorstel; taak.minuten = j.voorstel.minuten;
-    if (j.voorstel.momenten.length) zetStart(Date.parse(j.voorstel.momenten[0]));
-    else if (!j.voorstel.agenda_fout){ const m = new Date(); m.setDate(m.getDate()+1); m.setHours(9,0,0,0); taak.start = m.getTime(); taak.dag = isoDag(m); }
-    tekenTaak();
+    vulTaakVoorstel(j.voorstel);
   } catch(e){ toast("No connection to mailagent", true); sluitPaneel(); }
 }
 
 function tekenTaak(){
-  const p = document.getElementById("paneel"), it = taak.item, a = afzender(it.van), v = taak.voorstel;
+  const p = document.getElementById("paneel"), it = taak.item, a = afzender(it.van || ""), v = taak.voorstel;
   p.dataset.id = "";
-  const kop = `<div class="p-kop">${avatar(it)}<div style="min-width:0"><h2>Create task</h2>
-      <div class="van">${esc(it.onderwerp)} · ${esc(a.naam)}</div></div>
+  const kop = `<div class="p-kop">${it.los ? `<span class="avatar">${ik("task")}</span>` : avatar(it)}<div style="min-width:0"><h2>${taak.nieuw ? "New task" : "Create task"}</h2>
+      <div class="van">${it.los ? "Not linked to an email" : `${esc(it.onderwerp)} · ${esc(a.naam)}`}</div></div>
       <button class="ikoon" id="sluit" title="Close (Esc)">${ik("x")}</button></div>`;
   if (!v){
     p.innerHTML = kop + `<div class="p-inhoud"><div class="laden">${ik("refresh")}<div><b style="color:var(--tekst)">Claude is estimating the task</b><br>time, steps and free slots in your calendar</div></div></div>`;
@@ -3561,13 +3573,13 @@ document.addEventListener("click", ev => {
 
 async function bevestigTaak(){
   const v = taak, start = v.inplannen && v.start ? lokaalIso(v.start) : null;
-  const data = {id: v.id, titel: document.getElementById("t-titel").value, stappen: document.getElementById("t-stappen").value.split("\n"),
+  const data = {id: v.id, project: (v.voorstel && v.voorstel.project) || v.item.project, titel: document.getElementById("t-titel").value, stappen: document.getElementById("t-stappen").value.split("\n"),
                 minuten: v.minuten, deadline: document.getElementById("t-deadline").value || null, start: start || null,
                 archiveren: !!document.getElementById("t-archief")?.checked};
   const volgende = drieKolommen() && staat.tab === "te_doen" ? volgendeNa(v.id) : null;
   sluitPaneel();
   if (volgende !== null) staat.open = volgende;
-  const weg = [v.id];   // verdwijnt uit Beoordelen of Opruimen; de mail staat daarna bij de taak
+  const weg = v.id == null ? [] : [v.id];   // verdwijnt uit Beoordelen of Opruimen; de mail staat daarna bij de taak
   weg.forEach(i => verborgen.add(i)); teken();
   const ok = await actie("taak-maak", data);
   weg.forEach(i => verborgen.delete(i));
@@ -3576,6 +3588,91 @@ async function bevestigTaak(){
   laad();
   if (ok && start) verversDagen();
 }
+
+// Zelf een taak intypen in Planning: attaché zoekt mail die erbij kan horen (zonder Claude), je kiest er een of geen,
+// en daarna doet het gewone taakpaneel de rest: Claude schat tijd en stappen, de app zoekt vrije momenten
+let nieuweTaak = null;     // null | {tekst, laden, mails, gekozen}
+function nieuweTaakHTML(){
+  const n = nieuweTaak || {};
+  let keuze = "";
+  if (n.laden) keuze = `<div class="nt-keuze meta">Looking for email that belongs to this task…</div>`;
+  else if (n.mails && n.mails.length){
+    keuze = `<div class="nt-keuze" role="radiogroup" aria-label="Email that belongs to this task">
+      <div class="nt-vraag">Does this task belong to one of these emails?</div>
+      ${n.mails.map(m => { const a = afzender(m.van || "");
+        return `<label class="nt-mail"><input type="radio" name="nt-mail" value="${m.id}"${n.gekozen === m.id ? " checked" : ""}>
+          ${avatar(m, true)}<span class="nt-tekst"><span><b>${esc(a.naam || a.adres)}</b> <span class="meta">${datum(m.datum)}</span></span>
+          <span>${markeer(m.onderwerp || "(no subject)", m.woorden || [])}</span></span></label>`; }).join("")}
+      <label class="nt-mail"><input type="radio" name="nt-mail" value=""${n.gekozen == null ? " checked" : ""}><span class="nt-tekst"><span>No email: a task of its own</span></span></label>
+      <div class="nt-knoppen"><button class="knop goed" id="nt-verder">${ik("calendar")}Plan this task</button><button class="knop" id="nt-annuleer">Cancel</button></div>
+    </div>`;
+  }
+  return `<div class="nieuwe-taak"><div class="nt-rij"><input id="nt-veld" type="text" autocomplete="off" placeholder="New task: type what needs to happen (N)"
+      aria-label="New task" value="${esc(n.tekst || "")}"><button class="knop" id="nt-voeg"${n.laden ? " disabled" : ""}>${ik("task")}Add</button></div>${keuze}</div>`;
+}
+async function zoekNieuweTaak(){
+  const tekst = (document.getElementById("nt-veld")?.value || "").trim();
+  if (!tekst) return;
+  nieuweTaak = {tekst, laden: true}; teken();
+  const j = await stil("taak-zoek-mail", {tekst});
+  if (!nieuweTaak || nieuweTaak.tekst !== tekst) return;
+  const mails = j.ok ? j.mails : [];
+  if (!mails.length){ nieuweTaak = null; teken(); return openNieuweTaak(tekst, null); }    // niets gevonden: meteen plannen
+  // alleen een duidelijke treffer staat al aan: een verkeerde mail koppelen verplaatst die mail
+  nieuweTaak = {tekst, mails, gekozen: mails[0].score >= 6 && mails[0].woorden.length >= 2 ? mails[0].id : null};
+  teken();
+  document.querySelector('.nt-keuze input[name="nt-mail"]:checked')?.focus();
+}
+async function openNieuweTaak(tekst, m){
+  staat.open = null;
+  const project = m ? m.project : (staat.project && staat.project !== "alles" ? staat.project : "overig");
+  const item = m ? {...m} : {id: null, van: "", onderwerp: "", project, status: "", los: true};
+  taak = {id: m ? m.id : null, item, nieuw: tekst, voorstel: null, minuten: 30, inplannen: false, start: null, dag: null, archiveren: false};
+  teken(); tekenTaak();
+  const j = await stil("taak-voorstel", {id: m ? m.id : null, wens: tekst, project});
+  if (!taak || taak.nieuw !== tekst) return;
+  if (!j.ok){ toast(j.melding, true); return sluitPaneel(); }
+  vulTaakVoorstel(j.voorstel);
+}
+function vulTaakVoorstel(vs){
+  taak.voorstel = vs; taak.minuten = vs.minuten;
+  if (vs.momenten.length) zetStart(Date.parse(vs.momenten[0]));
+  else if (!vs.agenda_fout){ const m = new Date(); m.setDate(m.getDate()+1); m.setHours(9,0,0,0); taak.start = m.getTime(); taak.dag = isoDag(m); }
+  tekenTaak();
+}
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("#nt-voeg, #nt-verder, #nt-annuleer");
+  if (!t) return;
+  if (t.id === "nt-voeg") return zoekNieuweTaak();
+  if (t.id === "nt-annuleer"){ nieuweTaak = null; return teken(); }
+  const n = nieuweTaak; if (!n) return;
+  const keuze = document.querySelector('.nt-keuze input[name="nt-mail"]:checked')?.value;
+  const m = keuze ? n.mails.find(x => String(x.id) === keuze) : null;
+  nieuweTaak = null; teken();
+  openNieuweTaak(n.tekst, m || null);
+});
+document.addEventListener("change", ev => {
+  if (ev.target && ev.target.name === "nt-mail" && nieuweTaak) nieuweTaak.gekozen = ev.target.value ? Number(ev.target.value) : null;
+});
+document.addEventListener("input", ev => {
+  if (ev.target && ev.target.id === "nt-veld"){
+    if (nieuweTaak && nieuweTaak.mails && ev.target.value.trim() !== nieuweTaak.tekst) nieuweTaak = {tekst: ev.target.value};   // andere taak: opnieuw zoeken
+    else if (!nieuweTaak) nieuweTaak = {tekst: ev.target.value};
+    else nieuweTaak.tekst = ev.target.value;
+  }
+});
+document.addEventListener("keydown", ev => {
+  if (ev.target && ev.target.id === "nt-veld"){
+    if (ev.key === "Enter"){ ev.preventDefault(); ev.stopPropagation(); return zoekNieuweTaak(); }
+    if (ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); nieuweTaak = null; ev.target.value = ""; teken(); return; }
+    return;
+  }
+  if (ev.target && ev.target.name === "nt-mail" && ev.key === "Enter"){ ev.preventDefault(); return document.getElementById("nt-verder")?.click(); }
+  const inVeld = ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable]");
+  if (!inVeld && staat.tab === "planning" && !taak && !plaatsing && (ev.key === "n" || ev.key === "N") && !ev.metaKey && !ev.ctrlKey && !ev.altKey){
+    const f = document.getElementById("nt-veld"); if (f){ ev.preventDefault(); f.focus(); }
+  }
+}, true);
 
 // één regel onder het concept: wat er naar Planning gaat als je antwoordt; open om te bewerken
 const takenOpen = new Set();
@@ -4182,6 +4279,7 @@ function tekenPlanning(){
     return planningMet(links, open);
   }
   const links = `<div class="kaarten">
+      ${nieuweTaakHTML()}
       <div class="controle">${gedaan.length > 1 ? `<button class="knop klein goed" data-allesklaar="1">${ik("check")}Tick off ${gedaan.length} done tasks</button>` : ""}
         ${open.length && !afsluit && new Date().getHours() < 15 ? `<button class="knop klein" id="afsluit-start" title="Give every open task a time, or move it to Later">Wrap up the day</button>` : ""}
         <button class="knop klein" id="controleer"${controleert ? " disabled" : ""} title="Checks your sent email to see whether tasks and email in To do are already done, and whether replies you were waiting for have arrived">${ik("sparkle")}${controleert ? "Checking…" : "Already done? Check"}</button></div>

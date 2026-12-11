@@ -240,24 +240,40 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
             agenda_cache["agenda"], agenda_cache["fout"] = maak_agenda(cfg)
         return agenda_cache["agenda"], agenda_cache["fout"]
 
-    def taakvoorstel(store: Store, item_id: int) -> dict:
-        it = store.item(item_id)
-        if it is None:
+    def taakvoorstel(store: Store, item_id: int | None, wens: str | None = None, project: str | None = None) -> dict:
+        """Een voorstel voor een taak: uit een mail (item_id), of een taak die je zelf intypte (wens), met of zonder mail."""
+        import inspect
+        llm = llm_factory()
+        it = store.item(item_id) if item_id is not None else None
+        if item_id is not None and it is None:
             raise ValueError("unknown email")
-        mail = Email(bron=it["bron"], bron_id=it["bron_id"], van=it["van"] or "", aan=it["aan"] or "",
-                     onderwerp=it["onderwerp"] or "", datum=datetime.fromisoformat(it["datum"]), tekst=it["tekst"] or "")
-        if mag_naar_claude(cfg, mail):
-            extra, _ = achtergrond_voor_item(cfg, store, it)
-            plan = llm_factory().plan_taak(mail, anonimiseer(cfg, mail.tekst), it["project"], achtergrond=extra or None)
-            voorstel = plan.model_dump()
+        if it is None:   # zelf ingetypt, zonder mail
+            project = project if project in cfg.projecten else "overig"
+            if hasattr(llm, "plan_losse_taak"):
+                voorstel = llm.plan_losse_taak(wens or "Task", project).model_dump()
+            else:
+                voorstel = {"titel": wens or "Task", "stappen": [], "minuten": 30, "deadline": None, "toelichting": ""}
+            voorstel["titel"] = (wens or voorstel["titel"]).strip()
         else:
-            voorstel = {"titel": f"Deal with: {mail.onderwerp}", "stappen": [], "minuten": 30,
-                        "deadline": it["deadline"], "toelichting": "This sender is not sent to Claude, so the default is 30 minutes."}
-        voorstel["deadline"] = voorstel["deadline"] or it["deadline"]
-        factor, n = store.tijdfactor(it["project"])
+            project = it["project"]
+            mail = Email(bron=it["bron"], bron_id=it["bron_id"], van=it["van"] or "", aan=it["aan"] or "",
+                         onderwerp=it["onderwerp"] or "", datum=datetime.fromisoformat(it["datum"]), tekst=it["tekst"] or "")
+            if mag_naar_claude(cfg, mail):
+                extra, _ = achtergrond_voor_item(cfg, store, it)
+                kw = {"wens": wens} if wens and "wens" in inspect.signature(llm.plan_taak).parameters else {}
+                plan = llm.plan_taak(mail, anonimiseer(cfg, mail.tekst), it["project"], achtergrond=extra or None, **kw)
+                voorstel = plan.model_dump()
+            else:
+                voorstel = {"titel": f"Deal with: {mail.onderwerp}", "stappen": [], "minuten": 30,
+                            "deadline": it["deadline"], "toelichting": "This sender is not sent to Claude, so the default is 30 minutes."}
+            if wens:
+                voorstel["titel"] = wens.strip()    # wat je zelf intypte, blijft de titel
+            voorstel["deadline"] = voorstel["deadline"] or it["deadline"]
+        voorstel["project"] = project
+        factor, n = store.tijdfactor(project)
         if n >= 3 and abs(factor - 1) >= 0.1:
             voorstel["minuten"] = max(15, min(480, round(voorstel["minuten"] * factor / 15) * 15))
-            voorstel["toelichting"] += (f" Adjusted by ×{factor:.1f}, because your last {n} tasks in {it['project']} "
+            voorstel["toelichting"] += (f" Adjusted by ×{factor:.1f}, because your last {n} tasks in {project} "
                                         f"took {'longer' if factor > 1 else 'less time'} than estimated.")
         ag, fout = agenda()
         voorstel["momenten"], voorstel["agenda_fout"] = [], fout
@@ -747,7 +763,12 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                         if "failed" in melding:
                             return self._json({"ok": False, "melding": melding})
                 elif actie == "taak-voorstel":
-                    return self._json({"ok": True, "voorstel": taakvoorstel(store, int(v["id"]))})
+                    item_id = int(v["id"]) if v.get("id") not in (None, "") else None
+                    return self._json({"ok": True, "voorstel": taakvoorstel(store, item_id, (v.get("wens") or "").strip()[:300] or None,
+                                                                           v.get("project"))})
+                elif actie == "taak-zoek-mail":   # mail die bij een ingetypte taak kan horen; zonder Claude
+                    from .pipeline import mail_bij_taak
+                    return self._json({"ok": True, "mails": mail_bij_taak(store, str(v.get("tekst") or "")[:300])})
                 elif actie == "dag":
                     ag, fout = agenda()
                     if ag is None:
@@ -893,6 +914,13 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                 elif actie == "les-regel-weg":
                     store.verwijder_les_regel(int(v["id"]))
                     melding = "Rule removed"
+                elif actie == "taak-maak" and v.get("id") in (None, ""):   # een taak zonder mail, zelf ingetypt
+                    from .pipeline import maak_losse_taak
+                    start = datetime.fromisoformat(v["start"]).astimezone() if v.get("start") else None
+                    stappen = [s.strip() for s in v.get("stappen", []) if s.strip()]
+                    project = v.get("project") if v.get("project") in cfg.projecten else "overig"
+                    melding = maak_losse_taak(store, agenda()[0] if start else None, (v.get("titel") or "").strip() or "Task",
+                                              stappen, int(v.get("minuten") or 30), v.get("deadline") or None, start, project)
                 elif actie == "taak-maak":
                     start = datetime.fromisoformat(v["start"]).astimezone() if v.get("start") else None
                     stappen = [s.strip() for s in v.get("stappen", []) if s.strip()]

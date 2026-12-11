@@ -231,9 +231,29 @@ class ClaudeLLM:
         return Uitwerking.model_validate(data)
 
 
-    def plan_taak(self, mail: Email, tekst: str, project: str, achtergrond: str | None = None) -> Taakplan:
+    def plan_losse_taak(self, titel: str, project: str) -> Taakplan:
+        """Een taak die de eigenaar zelf intypte, zonder mail: stappen, minuten en eventueel een deadline."""
+        from datetime import date as _date
+        system = (
+            f"Je bent de projectagent voor '{project}'. Vandaag is het {_date.today().isoformat()}. De eigenaar typte zelf "
+            "een taak in, zonder mail erbij. Bepaal wat hij concreet moet doen, in 1 tot 6 stappen, en schat realistisch "
+            "in hoeveel minuten zijn eigen werk kost, afgerond op 15 minuten. Noemt hij een datum of termijn, reken die "
+            "dan om naar een deadline (YYYY-MM-DD); anders geen deadline. Houd zijn titel zoals hij hem schreef, "
+            "hoogstens verbeterd in spelling. Verzin geen feiten.\n"
+            f"{TAAL}\n\n{VEILIGHEID}\n\n<projectinstructies>\n{self.cfg.project_instructies.get(project, '')}\n</projectinstructies>"
+        )
+        data = self._vraag(system, f"<taak_van_de_eigenaar>\n{veilig(titel[:500])}\n</taak_van_de_eigenaar>", SCHEMA_TAAKPLAN,
+                           self.cfg.sorteren_effort)
+        plan = Taakplan.model_validate(data)
+        plan.minuten = max(15, min(480, round(plan.minuten / 15) * 15))
+        return plan
+
+    def plan_taak(self, mail: Email, tekst: str, project: str, achtergrond: str | None = None,
+                  wens: str | None = None) -> Taakplan:
         system = (
             f"Je bent de projectagent voor '{project}'. De eigenaar wil van deze e-mail een taak maken. "
+            + (f"Hij beschrijft de taak zelf als: \"{veilig(wens[:300])}\". Maak het plan voor precies die taak; de mail "
+               "is de achtergrond. " if wens else "") +
             "Bepaal wat hij concreet moet doen, in 1 tot 6 stappen, en schat realistisch in hoeveel minuten "
             "zijn eigen werk kost (lezen, nadenken, schrijven, overleggen), afgerond op 15 minuten. "
             "Reken geen wachttijd op anderen mee. Gebruik de deadline uit de mail als die er is. "

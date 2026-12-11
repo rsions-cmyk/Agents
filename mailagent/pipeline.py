@@ -831,6 +831,70 @@ def maak_taak(store: Store, bronnen: dict, agenda, item_id: int, titel: str, sta
     return "; ".join(meldingen)
 
 
+STOPWOORDEN = set("""de het een en of van voor met op aan te in uit over naar bij om als dat die dit deze is zijn mijn
+je jij we wij ze zij er nog ook wel niet maar dan the a an and or of for with on to in at by from about into my me i we you
+your it is are be this that these those do did done task taak taken mail email""".split())
+
+
+def mail_bij_taak(store: Store, tekst: str, maximum: int = 5, dagen: int = 180) -> list[dict]:
+    """Verwerkte mail die bij een taak kan horen die je zelf intypt: op de woorden uit je taak, in onderwerp, afzender,
+    samenvatting en tekst. Alleen in attaché zelf, zonder Claude. De beste eerst; recente mail telt iets zwaarder."""
+    import unicodedata
+    def kaal(x: str) -> str:
+        return unicodedata.normalize("NFD", str(x or "")).encode("ascii", "ignore").decode().lower()
+    woorden = [w for w in re.findall(r"[a-z0-9]{3,}", kaal(tekst))
+               if w not in STOPWOORDEN and not re.fullmatch(r"(19|20)\d\d", w)][:8]     # een jaartal zegt weinig
+    if not woorden:
+        return []
+    nu_ = datetime.now().astimezone()
+    grens = (nu_ - timedelta(days=dagen)).isoformat()
+    rijen = store.db.execute(
+        "SELECT i.id, i.status, i.project, i.samenvatting, m.van, m.onderwerp, m.datum, substr(m.tekst, 1, 4000) AS tekst "
+        "FROM items i JOIN mails m USING(sleutel) WHERE m.datum >= ? ORDER BY m.datum DESC LIMIT 3000", (grens,)).fetchall()
+    uit = []
+    for r in rijen:
+        velden = [(kaal(r["onderwerp"]), 3), (kaal(r["van"]), 3), (kaal(r["samenvatting"]), 2), (kaal(r["tekst"]), 1)]
+        score, raak, sterk = 0.0, [], False
+        for w in woorden:
+            beste = 0
+            for veld, gewicht in velden:
+                if re.search(rf"\b{re.escape(w)}", veld):
+                    beste = max(beste, gewicht)
+            if beste:
+                score += beste
+                raak.append(w)
+                sterk = sterk or beste >= 2
+        if not raak or (not sterk and len(raak) < 2):
+            continue
+        try:
+            leeftijd = (nu_ - datetime.fromisoformat(r["datum"])).days
+        except (TypeError, ValueError):
+            leeftijd = dagen
+        score *= (len(raak) / len(woorden)) * (1.0 + max(0, 60 - leeftijd) / 120)
+        if r["status"] == "genegeerd":   # nieuwsbrieven en reclame: zelden de mail bij een taak
+            score *= 0.5
+        uit.append({"id": r["id"], "van": r["van"], "onderwerp": r["onderwerp"], "datum": r["datum"], "status": r["status"],
+                    "project": r["project"], "samenvatting": r["samenvatting"], "score": round(score, 2), "woorden": raak})
+    return sorted(uit, key=lambda x: -x["score"])[:maximum]
+
+
+def maak_losse_taak(store: Store, agenda, titel: str, stappen: list[str], minuten: int, deadline: str | None,
+                    start: datetime | None, project: str) -> str:
+    """Een taak zonder mail, die je zelf intypte; eventueel meteen ingepland. Alleen na een klik."""
+    gepland = None
+    meldingen = ["Task created"]
+    if start is not None:
+        if agenda is None:
+            raise ValueError("no calendar connected; create the task without scheduling it")
+        notities = "\n".join(f"- {s}" for s in stappen)
+        meldingen.append(agenda.maak_afspraak(afspraak_titel(titel, stappen), start, start + timedelta(minutes=minuten), notities))
+        gepland = start.isoformat(timespec="minutes")
+    taak_id = store.nieuwe_taak(None, project, titel, deadline, minuten, stappen, gepland)
+    if gepland:
+        store.zet_afspraak_id(taak_id, getattr(agenda, "laatste_id", None))
+    return "; ".join(meldingen)
+
+
 def plan_bestaande_taak(store: Store, agenda, taak_id: int, start: datetime, minuten: int) -> str:
     """Een open taak in de agenda zetten (vanuit Planning). Alleen na een klik."""
     if agenda is None:

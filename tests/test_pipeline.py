@@ -2012,11 +2012,12 @@ def test_oudere_mail_in_partijen_binnenhalen(omgeving):
     """Oudere mail om op te ruimen: in vensters van 30 dagen terug, zonder concept of taken, onder Older email."""
     from mailagent.pipeline import berg_slim_op, haal_oude_mail, zet_terug
     cfg, store, bronnen = omgeving
+    llm = NepLLM()
+    run(cfg, store, bronnen, llm)       # de vaste testmail eerst; die wordt met de tijd ouder dan veertien dagen
     cfg.terugkijken_dagen = 14
     inbox = cfg.data_dir.parent / "mail"
     _oude_mail(inbox, "oud-40a.eml", 40); _oude_mail(inbox, "oud-41b.eml", 41, van="Ander <ander@partner.example>")
     _oude_mail(inbox, "oud-80.eml", 80)
-    llm = NepLLM()
     run(cfg, store, bronnen, llm)
     assert not [r for r in store.items() if r["onderwerp"] == "Oude vraag"]          # de gewone ronde laat ze staan
 
@@ -2047,6 +2048,7 @@ def test_oudere_mail_in_de_app(omgeving):
     from mailagent.pipeline import haal_oude_mail
     from mailagent.web import verzamel
     cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())  # de vaste testmail eerst; die wordt met de tijd ouder dan veertien dagen
     cfg.terugkijken_dagen = 14
     _oude_mail(cfg.data_dir.parent / "mail", "oud-30.eml", 30)
     run(cfg, store, bronnen, NepLLM())
@@ -2513,8 +2515,44 @@ def test_oudere_mail_eerst_tellen_dan_alles(omgeving):
     voor = store.db.execute("SELECT COUNT(*) FROM items").fetchone()[0]
     t = tel_oude_mail(cfg, store, bronnen)
     assert t["nieuw"] == 3 and sum(m["nieuw"] for m in t["per_maand"]) == 3
+    al_bekend = t["bekend"]           # de vaste testmail, als die inmiddels ouder is dan veertien dagen
     assert store.db.execute("SELECT COUNT(*) FROM items").fetchone()[0] == voor          # tellen verandert niets
     res = haal_oude_mail(cfg, store, bronnen, alles=True, maximum=400)
     assert res["test"]["nieuw"] == 3 and len(store.items(status="oud")) == 3
     na = tel_oude_mail(cfg, store, bronnen)
-    assert na["nieuw"] == 0 and na["bekend"] == 3
+    assert na["nieuw"] == 0 and na["bekend"] == al_bekend + 3
+
+
+def test_taak_intypen_met_mail_erbij(omgeving):
+    """Zelf een taak intypen: attaché zoekt mail die erbij kan horen; met of zonder mail kun je hem maken en inplannen."""
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.pipeline import mail_bij_taak
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    review = next(r for r in store.items() if "review" in (r["onderwerp"] or "").lower())
+    treffers = mail_bij_taak(store, "Write the review for that manuscript")
+    assert treffers and treffers[0]["id"] == review["id"] and "review" in treffers[0]["woorden"]
+    assert mail_bij_taak(store, "the and for") == []                          # alleen stopwoorden: niets zoeken
+
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        assert post("taak-zoek-mail", {"tekst": "review manuscript"})["mails"][0]["id"] == review["id"]
+        los = post("taak-voorstel", {"wens": "Book train to Lisbon", "project": "istte"})["voorstel"]
+        assert los["titel"] == "Book train to Lisbon" and los["project"] == "istte"
+        met = post("taak-voorstel", {"id": review["id"], "wens": "Write the review"})["voorstel"]
+        assert met["titel"] == "Write the review"                              # jouw woorden blijven de titel
+        assert post("taak-maak", {"id": None, "titel": "Book train to Lisbon", "stappen": ["Compare times"],
+                                  "minuten": 30, "project": "istte"})["ok"]
+        t = next(t for t in store.open_taken() if t["omschrijving"] == "Book train to Lisbon")
+        assert t["item_id"] is None and t["project"] == "istte"
+    finally:
+        server.shutdown()
