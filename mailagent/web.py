@@ -52,6 +52,7 @@ BESTANDEN = {
 def item_dict(rij, volledig: bool = False) -> dict:
     d = {k: rij[k] for k in ("id", "project", "actie", "prioriteit", "deadline", "samenvatting",
                              "status", "van", "onderwerp", "datum", "lijkt_beantwoord", "deadline_in_agenda")}
+    d["bron"] = rij["bron"] if "bron" in rij.keys() else None
     d["opgeruimd"] = bool(rij["opgeruimd"]) and rij["opgeruimd"] != "weg" if "opgeruimd" in rij.keys() else False
     d["opgeborgen_in"] = plek_naam(rij["opgeborgen_in"]) if d["opgeruimd"] and "opgeborgen_in" in rij.keys() else None
     d["gelezen"] = bool(rij["gelezen"]) if "gelezen" in rij.keys() else False
@@ -198,7 +199,7 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "wacht": [te_doen_dict(cfg, store, r) for r in store.items(status="wacht")],
         "zelf": [te_doen_dict(cfg, store, r) for r in zelf],
         "info": [met_antwoord(store, item_dict(r), r) for r in store.items(status="ter_info")[:100]],
-        "overgeslagen": [met_antwoord(store, item_dict(r), r) for r in store.items(status="genegeerd")[:100]],
+        "overgeslagen": [{**met_antwoord(store, item_dict(r), r), "reden": r["reden"]} for r in store.items(status="genegeerd")[:100]],
         "taken": [taak_dict(store, t) for t in store.open_taken()],
         "afgerond": [taak_dict(store, t, mail=False) for t in store.afgeronde_taken()],
         "regels": [dict(r) for r in store.afzender_regels()],
@@ -212,6 +213,10 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "instellingen": {"anonimiseren": cfg.anonimiseren_aan, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model},
         "werktijd": {"begin": werk.begin.strftime("%H:%M"), "eind": werk.eind.strftime("%H:%M"), "dagen": sorted(werk.dagen)},
         "agenda_aan": bool((cfg.agenda or {}).get("kalender")),
+        # per account: kan attaché zelf versturen (alleen Apple Mail), en gaat een antwoord naar iedereen of alleen de afzender
+        "accounts": {(b.get("naam") or b.get("type")): {"versturen": b.get("type") == "applemail",
+                                                        "allen": bool(b.get("allen_beantwoorden", False))}
+                     for b in (cfg.bronnen or [])},
         "agenda_naam": (cfg.agenda or {}).get("kalender"),
         "vandaag_afgehandeld": store.vandaag_afgehandeld(),
         "volgende_ronde": volgende_ronde(cfg),

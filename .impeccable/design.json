@@ -1,0 +1,986 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T21:26:27+00:00",
+  "title": "Design System: attaché",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas Grey",
+        "canonical": "#F4F4F6",
+        "cssVar": "--canvas",
+        "dark": "#1E1E21",
+        "tonalRamp": [
+          "#242429",
+          "#40404A",
+          "#5B5B6C",
+          "#76768E",
+          "#9999A9",
+          "#BBBBC4",
+          "#D9D9DD",
+          "#F2F2F3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Surface",
+        "canonical": "#FFFFFF",
+        "cssVar": "--s1",
+        "dark": "#262629",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#A1A1A1",
+          "#BFBFBF",
+          "#DBDBDB",
+          "#F2F2F2"
+        ]
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Grey",
+        "canonical": "#EEEFF2",
+        "cssVar": "--s2",
+        "dark": "#323236",
+        "tonalRamp": [
+          "#232529",
+          "#3E414C",
+          "#585E6F",
+          "#727A93",
+          "#969BAB",
+          "#B9BCC5",
+          "#D8DADE",
+          "#F1F2F3"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Grey",
+        "canonical": "#F6F6F8",
+        "cssVar": "--hover",
+        "dark": "#2D2D31",
+        "tonalRamp": [
+          "#232329",
+          "#3E3E4B",
+          "#59596E",
+          "#737391",
+          "#9797AB",
+          "#B9B9C5",
+          "#D9D9DE",
+          "#F1F1F3"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#E5E5EA",
+        "cssVar": "--line",
+        "dark": "#38383E",
+        "tonalRamp": [
+          "#242429",
+          "#3F3F4A",
+          "#5A5A6D",
+          "#75758F",
+          "#9898A9",
+          "#BABAC4",
+          "#D9D9DE",
+          "#F2F2F3"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#C7C7CE",
+        "cssVar": "--line2",
+        "dark": "#55555D",
+        "tonalRamp": [
+          "#252528",
+          "#414148",
+          "#5E5E69",
+          "#7A7A8A",
+          "#9B9BA6",
+          "#BCBCC2",
+          "#DADADD",
+          "#F2F2F3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1C1C1E",
+        "cssVar": "--t1",
+        "dark": "#F2F2F5",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606066",
+          "#7E7E86",
+          "#9E9EA3",
+          "#BEBEC1",
+          "#DBDBDC",
+          "#F2F2F2"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#5B5B63",
+        "cssVar": "--t2",
+        "dark": "#ABABB3",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7D7D87",
+          "#9D9DA4",
+          "#BDBDC1",
+          "#DADADC",
+          "#F2F2F3"
+        ]
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink",
+        "canonical": "#6E6E76",
+        "cssVar": "--t3",
+        "dark": "#9A9AA2",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7E7E86",
+          "#9E9EA3",
+          "#BEBEC1",
+          "#DBDBDC",
+          "#F2F2F2"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "System Blue",
+        "canonical": "#0A63D1",
+        "cssVar": "--accent",
+        "dark": "#4C9BFF",
+        "tonalRamp": [
+          "#11243C",
+          "#164074",
+          "#145BB3",
+          "#1276F2",
+          "#5799EA",
+          "#95BBE9",
+          "#C8D9EF",
+          "#ECF2F8"
+        ]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Selection Wash",
+        "canonical": "#E3EDFC",
+        "cssVar": "--sel",
+        "dark": "#203A5E",
+        "tonalRamp": [
+          "#132239",
+          "#1B3D6E",
+          "#1D55AA",
+          "#1E6EE6",
+          "#5F94E2",
+          "#9AB8E5",
+          "#CAD8ED",
+          "#EDF1F7"
+        ]
+      },
+      "selection-ink": {
+        "role": "primary",
+        "displayName": "Selection Ink",
+        "canonical": "#0B4FA8",
+        "cssVar": "--sel-t",
+        "dark": "#CFE2FF",
+        "tonalRamp": [
+          "#12233B",
+          "#183F72",
+          "#1759B0",
+          "#1674EE",
+          "#5A97E8",
+          "#97BAE8",
+          "#C8D9EE",
+          "#EDF1F8"
+        ]
+      },
+      "fill": {
+        "role": "primary",
+        "displayName": "Primary Fill Blue",
+        "canonical": "#0A6CDB",
+        "cssVar": "--fill",
+        "dark": "#2F7BE5",
+        "tonalRamp": [
+          "#11253C",
+          "#164274",
+          "#145EB3",
+          "#117BF3",
+          "#579CEA",
+          "#95BDE9",
+          "#C8DAEF",
+          "#ECF2F8"
+        ]
+      },
+      "on-fill": {
+        "role": "primary",
+        "displayName": "On Fill",
+        "canonical": "#FFFFFF",
+        "cssVar": "--on",
+        "dark": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#A1A1A1",
+          "#BFBFBF",
+          "#DBDBDB",
+          "#F2F2F2"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warning Red",
+        "canonical": "#C4372B",
+        "cssVar": "--warn",
+        "dark": "#FF6B5E",
+        "tonalRamp": [
+          "#351A17",
+          "#662924",
+          "#9B342B",
+          "#D13F33",
+          "#D4756D",
+          "#DDA6A2",
+          "#E9D0CD",
+          "#F6EFEE"
+        ]
+      },
+      "warn-tint": {
+        "role": "tertiary",
+        "displayName": "Warning Tint",
+        "canonical": "#FCECEA",
+        "cssVar": "--warn-z",
+        "dark": "#3A2220",
+        "tonalRamp": [
+          "#381915",
+          "#6B271E",
+          "#A53022",
+          "#DF3A25",
+          "#DD7164",
+          "#E2A49D",
+          "#EBCFCB",
+          "#F7EEED"
+        ]
+      },
+      "brass": {
+        "role": "tertiary",
+        "displayName": "Brass",
+        "canonical": "#9C7030",
+        "cssVar": "--merk",
+        "dark": "#D4A853",
+        "tonalRamp": [
+          "#33291A",
+          "#604A2A",
+          "#926C35",
+          "#C38E41",
+          "#CBA976",
+          "#D8C4A7",
+          "#E7DDD0",
+          "#F6F3EF"
+        ]
+      },
+      "label-reply": {
+        "role": "secondary",
+        "displayName": "Reply Blue",
+        "canonical": "#0A5BC4",
+        "cssVar": "--l-reply",
+        "dark": "#8DBBFF",
+        "tonalRamp": [
+          "#11243B",
+          "#163F73",
+          "#1559B2",
+          "#1274F2",
+          "#5897EA",
+          "#96BAE9",
+          "#C8D9EF",
+          "#ECF1F8"
+        ]
+      },
+      "label-reply-tint": {
+        "role": "secondary",
+        "displayName": "Reply Tint",
+        "canonical": "#E6F0FD",
+        "cssVar": "--l-reply-z",
+        "dark": "#1F3350",
+        "tonalRamp": [
+          "#12243A",
+          "#193F71",
+          "#195AAE",
+          "#1974EB",
+          "#5C98E6",
+          "#98BAE7",
+          "#C9D9EE",
+          "#EDF2F8"
+        ]
+      },
+      "label-decide": {
+        "role": "secondary",
+        "displayName": "Decide Violet",
+        "canonical": "#6A3EC2",
+        "cssVar": "--l-decide",
+        "dark": "#C2A6FF",
+        "tonalRamp": [
+          "#221A32",
+          "#3C2A60",
+          "#543691",
+          "#6D42C2",
+          "#9377CB",
+          "#B7A7D7",
+          "#D8D0E7",
+          "#F1EFF6"
+        ]
+      },
+      "label-decide-tint": {
+        "role": "secondary",
+        "displayName": "Decide Tint",
+        "canonical": "#F1ECFC",
+        "cssVar": "--l-decide-z",
+        "dark": "#33284D",
+        "tonalRamp": [
+          "#201537",
+          "#371F6A",
+          "#4C24A3",
+          "#6028DC",
+          "#8B66DB",
+          "#B39EE1",
+          "#D5CCEB",
+          "#F0EEF7"
+        ]
+      },
+      "label-do": {
+        "role": "secondary",
+        "displayName": "Do Green",
+        "canonical": "#1D7542",
+        "cssVar": "--l-do",
+        "dark": "#7FD39C",
+        "tonalRamp": [
+          "#183424",
+          "#266440",
+          "#2F985B",
+          "#38CD76",
+          "#70D199",
+          "#A3DBBB",
+          "#CEE8D9",
+          "#EEF6F2"
+        ]
+      },
+      "label-do-tint": {
+        "role": "secondary",
+        "displayName": "Do Tint",
+        "canonical": "#E4F3E9",
+        "cssVar": "--l-do-z",
+        "dark": "#1E3A29",
+        "tonalRamp": [
+          "#1D2F23",
+          "#31593E",
+          "#428558",
+          "#53B272",
+          "#82C096",
+          "#ADD1B9",
+          "#D3E4D9",
+          "#F0F5F1"
+        ]
+      },
+      "label-info": {
+        "role": "secondary",
+        "displayName": "Information Grey",
+        "canonical": "#5B5B63",
+        "cssVar": "--l-info",
+        "dark": "#B3B3BB",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7D7D87",
+          "#9D9DA4",
+          "#BDBDC1",
+          "#DADADC",
+          "#F2F2F3"
+        ]
+      },
+      "label-info-tint": {
+        "role": "secondary",
+        "displayName": "Information Tint",
+        "canonical": "#EFEFF2",
+        "cssVar": "--l-info-z",
+        "dark": "#34343A",
+        "tonalRamp": [
+          "#242429",
+          "#40404A",
+          "#5A5A6C",
+          "#75758F",
+          "#9898A9",
+          "#BABAC4",
+          "#D9D9DE",
+          "#F2F2F3"
+        ]
+      },
+      "label-check": {
+        "role": "secondary",
+        "displayName": "Check-yourself Amber",
+        "canonical": "#8A5200",
+        "cssVar": "--l-check",
+        "dark": "#F2BC6B",
+        "tonalRamp": [
+          "#3E2B0F",
+          "#784F11",
+          "#BB740C",
+          "#FE9906",
+          "#F2B050",
+          "#EDC891",
+          "#F1DFC6",
+          "#F9F3EC"
+        ]
+      },
+      "label-check-tint": {
+        "role": "secondary",
+        "displayName": "Check-yourself Tint",
+        "canonical": "#FBF0DD",
+        "cssVar": "--l-check-z",
+        "dark": "#3D2F1A",
+        "tonalRamp": [
+          "#392B14",
+          "#6D501C",
+          "#A8761E",
+          "#E49C20",
+          "#E0B261",
+          "#E4C99B",
+          "#ECE0CA",
+          "#F7F4ED"
+        ]
+      },
+      "label-handled": {
+        "role": "secondary",
+        "displayName": "Handled Teal",
+        "canonical": "#1D6970",
+        "cssVar": "--l-klaar",
+        "dark": "#82CDD3",
+        "tonalRamp": [
+          "#183234",
+          "#275E63",
+          "#308E97",
+          "#39BFCB",
+          "#71C8D0",
+          "#A4D6DA",
+          "#CFE6E8",
+          "#EEF5F6"
+        ]
+      },
+      "label-handled-tint": {
+        "role": "secondary",
+        "displayName": "Handled Tint",
+        "canonical": "#E1F1F2",
+        "cssVar": "--l-klaar-z",
+        "dark": "#1C3537",
+        "tonalRamp": [
+          "#1D2E30",
+          "#315759",
+          "#418286",
+          "#51ADB3",
+          "#81BDC1",
+          "#ADCFD2",
+          "#D3E3E4",
+          "#F0F4F5"
+        ]
+      },
+      "project-teaching": {
+        "role": "project",
+        "displayName": "Teaching Rose",
+        "canonical": "#C2507E",
+        "cssVar": "--onderwijs",
+        "dark": "#F08BB4",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#311C24",
+          "#552A3C",
+          "#813755",
+          "#B0406D",
+          "#C3658B",
+          "#CF96AD",
+          "#DFC3CE",
+          "#F3ECEF"
+        ]
+      },
+      "project-research": {
+        "role": "project",
+        "displayName": "Research Olive",
+        "canonical": "#7D7A2C",
+        "cssVar": "--onderzoek",
+        "dark": "#C9C46A",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#31301C",
+          "#55542A",
+          "#807E37",
+          "#AFAB40",
+          "#C2BF65",
+          "#CECC97",
+          "#DFDEC4",
+          "#F3F3EC"
+        ]
+      },
+      "project-istte": {
+        "role": "project",
+        "displayName": "ISTTE Slate",
+        "canonical": "#4F6F8F",
+        "cssVar": "--istte",
+        "dark": "#9AB6D4",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#20262D",
+          "#33404D",
+          "#465C72",
+          "#577899",
+          "#7894B0",
+          "#A2B2C3",
+          "#C9D1D9",
+          "#EEF0F2"
+        ]
+      },
+      "project-other": {
+        "role": "project",
+        "displayName": "Other Grey",
+        "canonical": "#7D7D85",
+        "cssVar": "--overig",
+        "dark": "#9A9AA2",
+        "purpose": "8px project dot on a Planning task card only; kept away from the label hues.",
+        "tonalRamp": [
+          "#262627",
+          "#3E3E41",
+          "#59595E",
+          "#74747C",
+          "#919197",
+          "#B1B1B4",
+          "#D0D0D2",
+          "#EFEFF0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Today page title; one per screen."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Subject of the open mail."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Today section headings and the top bar place name."
+      },
+      "body-lead": {
+        "displayName": "Body lead",
+        "purpose": "One-line summary of what the sender wants, max 70ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "List rows, Today rows, buttons, metadata, notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Label tags, counts, recipient line, group explanations."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Word under each rail icon; at 600 the \"+n\" overflow chip in the week grid."
+      }
+    },
+    "themes": {
+      "light": "default; also served for the legacy \"paper\" choice",
+      "dark": "values in colorMeta.*.dark",
+      "auto": "follows macOS prefers-color-scheme"
+    },
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 1px 2px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.12)",
+        "dark": "0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45)",
+        "purpose": "Menus and the Settings popover, search results, pickers, overlay sheets, the floating day panel, dragged calendar blocks, toasts."
+      },
+      {
+        "name": "control",
+        "value": "0 1px 1px rgba(0,0,0,.04)",
+        "purpose": "White buttons and Get mail."
+      },
+      {
+        "name": "segment-thumb",
+        "value": "0 1px 2px rgba(0,0,0,.12)",
+        "purpose": "Selected segment of every segmented control (Open/Handled, Week/Day, Theme)."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Every focusable element."
+      },
+      {
+        "name": "search-focus",
+        "value": "0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)",
+        "purpose": "Search field on focus."
+      },
+      {
+        "name": "selection-ring",
+        "value": "0 0 0 3px var(--sel)",
+        "purpose": "A ring, not a shadow: the first task card and the selected day in the day strip."
+      },
+      {
+        "name": "switch-knob",
+        "value": "0 1px 2px rgba(0,0,0,.25)",
+        "purpose": "White knob of a settings switch."
+      }
+    ],
+    "motion": [
+      {
+        "name": "quick",
+        "value": "140ms",
+        "purpose": "Hover and background transitions (--snel)."
+      },
+      {
+        "name": "standard",
+        "value": "200ms ease",
+        "purpose": "Toast rise and overlay entry (--gewoon)."
+      },
+      {
+        "name": "panel-slide",
+        "value": "transform 220ms ease",
+        "purpose": "Open mail panel entering from the right below 1100px."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation:none; transition:none",
+        "purpose": "All motion off under prefers-reduced-motion; scrolling jumps."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 760px",
+        "purpose": "Bottom tab bar; open mail as full-screen sheet; Planning drops the week grid and the Week/Day control for the Day view. Open/Handled control on its own full-width row; selection bar icon-only; Settings popover above the tab bar."
+      },
+      {
+        "name": "tablet",
+        "value": "761px to 1099px",
+        "purpose": "List fills main; open mail as a right panel up to 620px."
+      },
+      {
+        "name": "desktop",
+        "value": "min-width: 1100px",
+        "purpose": "Rail 64px + list 360px (resizable) + open mail; optional 320px day column."
+      }
+    ],
+    "layout": {
+      "rail": "64px",
+      "topBar": "52px",
+      "listColumn": "360px default, resizable",
+      "dayColumn": "320px",
+      "panelNarrow": "min(620px, 100vw)",
+      "tabBar": "58px",
+      "todayColumn": "max-width 780px, padding 36px 48px 96px",
+      "planningColumns": "list 300-380px (week) or up to 430px (Day view), 18px gap, sticky week panel",
+      "weekGrid": "44px hour gutter, one equal column per working day, working hours plus one hour either side",
+      "planningPhone": "max-width 760px: no week grid, list first, then the Day view with the five-day strip",
+      "settingsPopover": "320px; beside the rail on desktop (bottom-aligned), above the tab bar on the phone (right-aligned, max 100vw - 16px)"
+    },
+    "scope": "Stage 1: Today, Mail and the open mail. Stage 2: Planning (week, Day view, task cards, placement). Stage 3: Filing (Just filing, Handled, Older email) and the Settings popover. Every place is now part of the system.",
+    "darkOverrides": [
+      {
+        "name": "segment-selected-dark",
+        "value": "#4A4A51",
+        "purpose": "Selected segment of every segmented control in Dark (Open/Handled, Week/Day, Theme): the white-button ground equals Sunk Grey there."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled blue action per screen.",
+      "html": "<button class=\"ds-btn-primary\">Start with mail</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:7px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--fill,#0A6CDB);color:var(--on,#FFFFFF);border:1px solid var(--fill-b,#0A63D1);cursor:pointer;transition:background 140ms}.ds-btn-primary:hover{background:color-mix(in srgb,var(--fill,#0A6CDB) 88%,#000)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Every other action: white with a fine border.",
+      "html": "<button class=\"ds-btn\">Reply in Mail</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:7px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--knop,#FFFFFF);color:var(--t1,#1C1C1E);border:1px solid var(--knop-rand,rgba(0,0,0,.15));box-shadow:0 1px 1px rgba(0,0,0,.04);cursor:pointer;transition:background 140ms}.ds-btn:hover{background:var(--hover,#F6F6F8)}.ds-btn:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Send (waiting for a draft)",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Send before a draft exists: dashed border, secondary ink.",
+      "html": "<button class=\"ds-btn-wait\">Send</button>",
+      "css": ".ds-btn-wait{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:7px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--knop,#FFFFFF);color:var(--t2,#5B5B63);border:1px dashed var(--knop-rand,rgba(0,0,0,.15));cursor:default}.ds-btn-wait:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Label tags",
+      "kind": "chip",
+      "refersTo": "label-reply",
+      "description": "What a mail asks of you; the same tag on Today, in list headers and on the open mail.",
+      "html": "<div style=\"display:flex;gap:8px;flex-wrap:wrap\"><span class=\"ds-label ds-label-reply\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v3\"/></svg>Reply</span><span class=\"ds-label ds-label-decide\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg>Decide</span><span class=\"ds-label ds-label-do\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg>Do</span><span class=\"ds-label ds-label-info\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z\"/></svg>For information</span><span class=\"ds-label ds-label-check\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4\"/></svg>Check yourself</span><span class=\"ds-label ds-label-handled\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6L9 17l-5-5\"/></svg>Probably handled</span></div>",
+      "css": ".ds-label{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:5px;font:600 12px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;white-space:nowrap}.ds-label svg{width:12px;height:12px}.ds-label-reply{color:var(--l-reply,#0A5BC4);background:var(--l-reply-z,#E6F0FD)}.ds-label-decide{color:var(--l-decide,#6A3EC2);background:var(--l-decide-z,#F1ECFC)}.ds-label-do{color:var(--l-do,#1D7542);background:var(--l-do-z,#E4F3E9)}.ds-label-info{color:var(--l-info,#5B5B63);background:var(--l-info-z,#EFEFF2)}.ds-label-check{color:var(--l-check,#8A5200);background:var(--l-check-z,#FBF0DD)}.ds-label-handled{color:var(--l-klaar,#1D6970);background:var(--l-klaar-z,#E1F1F2)}"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Quiet metadata chips; red only for problems and priority.",
+      "html": "<div style=\"display:flex;gap:8px\"><span class=\"ds-chip\">task</span><span class=\"ds-chip ds-chip-warn\">High priority</span></div>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:5px;font:500 12px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;background:var(--s2,#EEEFF2);color:var(--t2,#5B5B63)}.ds-chip-warn{background:var(--warn-z,#FCECEA);color:var(--warn,#C4372B)}"
+    },
+    {
+      "name": "List group header and row",
+      "kind": "custom",
+      "refersTo": "list-row-selected",
+      "description": "A label-grouped list: header with tag, count and what happens next; rows with hover and selection.",
+      "html": "<div class=\"ds-list\"><div class=\"ds-gh\"><span class=\"ds-label ds-label-decide\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg>Decide</span><span class=\"ds-n\">3</span><span class=\"ds-why\">your answer goes into the draft</span></div><div class=\"ds-row ds-row-sel\" tabindex=\"0\"><span class=\"ds-av\">AB</span><span class=\"ds-txt\"><b>Sender name</b><span>Subject line</span><i>One-line summary of what they want</i></span><span class=\"ds-date\">3 Dec</span></div><div class=\"ds-row\" tabindex=\"0\"><span class=\"ds-av\">CD</span><span class=\"ds-txt\"><b>Sender name</b><span>Subject line</span><i>One-line summary of what they want</i></span><span class=\"ds-date\">1 Dec</span></div></div>",
+      "css": ".ds-label{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:5px;font:600 12px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;white-space:nowrap}.ds-label svg{width:12px;height:12px}.ds-label-decide{color:var(--l-decide,#6A3EC2);background:var(--l-decide-z,#F1ECFC)}.ds-list{width:340px;font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E);background:var(--s1,#FFFFFF)}.ds-gh{display:flex;align-items:center;gap:8px;margin:4px 4px 6px}.ds-n{font-size:12px;font-weight:600;color:var(--t2,#5B5B63);font-variant-numeric:tabular-nums}.ds-why{margin-left:auto;font-size:12px;color:var(--t3,#6E6E76)}.ds-row{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:8px;margin-bottom:1px;cursor:pointer;transition:background 140ms}.ds-row:hover{background:var(--hover,#F6F6F8)}.ds-row-sel,.ds-row-sel:hover{background:var(--sel,#E3EDFC)}.ds-row:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}.ds-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:650;background:var(--s2,#EEEFF2);color:var(--t2,#5B5B63)}.ds-txt{display:grid;min-width:0;flex:1}.ds-txt b{font-weight:600}.ds-txt i{font-style:normal;color:var(--t2,#5B5B63);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-date{font-size:12px;color:var(--t3,#6E6E76)}"
+    },
+    {
+      "name": "Decision note",
+      "kind": "card",
+      "refersTo": "decision-note",
+      "description": "The violet-tinted note in the open mail when your choice is needed first.",
+      "html": "<div class=\"ds-note\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg><span><b>Your decision.</b> A short explanation of what attaché found and what it needs you to choose.</span></div>",
+      "css": ".ds-note{display:flex;gap:8px;align-items:flex-start;max-width:520px;padding:9px 12px;border-radius:8px;background:var(--l-decide-z,#F1ECFC);color:var(--t1,#1C1C1E);font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}.ds-note svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--l-decide,#6A3EC2)}.ds-note b{font-weight:600}"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Sunk grey at rest, white with a blue ring on focus.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3\"/></svg><input placeholder=\"Search email, tasks and replies\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;width:360px;height:32px;padding:0 10px;border-radius:8px;border:1px solid transparent;background:var(--s2,#EEEFF2);transition:background 140ms,border-color 140ms}.ds-search svg{width:16px;height:16px;color:var(--t2,#5B5B63)}.ds-search input{flex:1;border:0;background:transparent;outline:0;font:400 13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E)}.ds-search:focus-within{background:var(--input,#FFFFFF);border-color:var(--accent,#0A63D1);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#0A63D1) 20%,transparent)}"
+    },
+    {
+      "name": "Rail navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Three places, icon over caption, count beside the icon; Settings sits at the bottom.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v2M12 18v2M4 12h2M18 12h2M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z\"/></svg><span class=\"ds-c\"></span><span class=\"ds-w\">Today</span></a><a class=\"ds-nav ds-on\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z\"/></svg><span class=\"ds-c\">13</span><span class=\"ds-w\">Mail</span><i class=\"ds-dot\"></i></a><a class=\"ds-nav\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4\"/></svg><span class=\"ds-c\">5</span><span class=\"ds-w\">Planning</span></a></nav>",
+      "css": ".ds-rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;padding:8px 0;background:var(--canvas,#F4F4F6);border-right:1px solid var(--line,#E5E5EA)}.ds-nav{position:relative;width:58px;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:3px;row-gap:4px;padding:8px 0 7px;border-radius:10px;text-decoration:none;color:var(--t2,#5B5B63);transition:background 140ms}.ds-nav svg{width:18px;height:18px}.ds-c{font:500 11px/1 -apple-system,sans-serif;font-variant-numeric:tabular-nums}.ds-w{grid-column:1/-1;font:500 11px/1.1 -apple-system,sans-serif;text-align:center}.ds-nav:hover{background:color-mix(in srgb,var(--t1,#1C1C1E) 6%,transparent)}.ds-on{background:color-mix(in srgb,var(--t1,#1C1C1E) 9%,transparent)}.ds-on svg{color:var(--accent,#0A63D1)}.ds-on .ds-w{color:var(--t1,#1C1C1E);font-weight:600}.ds-dot{position:absolute;top:6px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--warn,#C4372B)}.ds-nav:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Undo toast",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Dark pill stating what is about to happen, with Undo.",
+      "html": "<div class=\"ds-toast\"><span>Sending in 6 seconds. To the sender only, no Cc.</span><button>Undo</button></div>",
+      "css": ".ds-toast{display:flex;align-items:center;gap:10px;max-width:420px;padding:10px 12px 10px 14px;border-radius:10px;background:var(--t1,#1C1C1E);color:var(--s1,#FFFFFF);font:400 13px/1.45 -apple-system,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.12);animation:ds-up 200ms ease}.ds-toast button{margin-left:auto;padding:3px 10px;border-radius:7px;font:600 13px -apple-system,sans-serif;background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 35%,transparent);cursor:pointer}.ds-toast button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}@keyframes ds-up{from{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){.ds-toast{animation:none}}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Small, no ground or border, blue text: Other time and Schedule all.",
+      "html": "<button class=\"ds-btn-quiet\">Other time</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;padding:5px 10px;border-radius:7px;border:1px solid transparent;background:none;color:var(--accent,#0A63D1);font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;cursor:pointer;transition:background 140ms}.ds-btn-quiet:hover{background:var(--sel,#E3EDFC)}.ds-btn-quiet:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Task card",
+      "kind": "card",
+      "refersTo": "task-card",
+      "description": "Title, one line of facts, one suggestion row; Details holds the rest. The first card carries the selection ring.",
+      "html": "<div class=\"ds-kaart ds-eerst\"><div class=\"ds-r\"><button class=\"ds-rondje\" aria-label=\"Tick off\"></button><span class=\"ds-titel\">Prepare the agenda for Thursday's review</span></div><div class=\"ds-feiten\"><span><i class=\"ds-stip\"></i>Project</span><span>30 min</span><span>due Fri 11 Dec</span><a href=\"#\">From email ›</a></div><div class=\"ds-voorstel\"><span class=\"ds-wat\">Suggested <b>Tomorrow 09:00–09:30</b></span><span class=\"ds-waarom\">before Friday's deadline</span><span class=\"ds-knoppen\"><button class=\"ds-q\">Other time</button><button class=\"ds-s\">Schedule</button></span></div></div>",
+      "css": ".ds-kaart{max-width:380px;background:var(--s1,#FFF);border:1px solid var(--line,#E5E5EA);border-radius: 10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E)}.ds-eerst{border-color:color-mix(in srgb,var(--accent,#0A63D1) 40%,var(--line,#E5E5EA));box-shadow:0 0 0 3px var(--sel,#E3EDFC)}.ds-r{display:flex;gap:8px;align-items:flex-start}.ds-rondje{width:20px;height:20px;border-radius:50%;border:2px solid var(--line,#E5E5EA);background:none;flex:none;margin-top:1px;cursor:pointer}.ds-rondje:hover{border-color:var(--l-do,#1D7542)}.ds-titel{font-weight:600}.ds-feiten{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:12px;color:var(--t2,#5B5B63);padding-left:28px}.ds-feiten a{color:var(--accent,#0A63D1);text-decoration:none}.ds-stip{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;background:var(--onderwijs,#C2507E)}.ds-voorstel{margin-left:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:color-mix(in srgb,var(--fill,#0A6CDB) 5%,var(--s1,#FFF));border-radius:7px;padding:6px 8px;font-size:12px}.ds-wat{grid-column:1/-1}.ds-wat b{font-weight:600}.ds-waarom{color:var(--t3,#6E6E76)}.ds-knoppen{display:flex;gap:2px}.ds-q,.ds-s{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--accent,#0A63D1)}.ds-q{background:none;border:1px solid transparent}.ds-q:hover{background:var(--sel,#E3EDFC)}.ds-s{background:var(--s1,#FFF);border:1px solid rgba(0,0,0,.15);box-shadow:0 1px 1px rgba(0,0,0,.04)}.ds-s:hover{background:var(--hover,#F6F6F8)}.ds-q:focus-visible,.ds-s:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Week grid with suggestion",
+      "kind": "custom",
+      "refersTo": "suggestion-block",
+      "description": "Day headers with free time and deadlines, today washed blue, grey events, a dashed suggestion and a +n chip for a third overlap.",
+      "html": "<div class=\"ds-wk\"><div class=\"ds-dk\"><span class=\"ds-d\">Tue</span><span class=\"ds-n\">8</span><span class=\"ds-v\">2 h free</span><span class=\"ds-dl\">&nbsp;</span></div><div class=\"ds-dk ds-vd\"><span class=\"ds-d\">Wed</span><span class=\"ds-n\"><em>9</em></span><span class=\"ds-v\">30 min free</span><span class=\"ds-dl\">1 deadline</span></div><div class=\"ds-kol\"><div class=\"ds-ev\" style=\"top:8px;height:40px;right:50%\">Meeting</div><div class=\"ds-ev\" style=\"top:8px;height:52px;left:50%\">Call</div><div class=\"ds-meer\" style=\"top:8px\">+1</div><button class=\"ds-vs\" style=\"top:70px;height:44px\"><b>Write the report</b><span>suggested</span></button></div><div class=\"ds-kol ds-vk\"><div class=\"ds-ev\" style=\"top:30px;height:36px\">Lecture</div></div></div>",
+      "css": ".ds-wk{display:grid;grid-template-columns:repeat(2,160px);font:400 12px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E)}.ds-dk{display:flex;flex-direction:column;gap:1px;padding:6px 8px 8px;border-left:1px solid var(--line,#E5E5EA);border-bottom:1px solid var(--line,#E5E5EA)}.ds-vd{background:var(--sel,#E3EDFC)}.ds-d{color:var(--t3,#6E6E76)}.ds-n{font-size:17px;font-weight:650;line-height:24px;font-variant-numeric:tabular-nums}.ds-n em{font-style:normal;background:var(--fill,#0A6CDB);color:#fff;border-radius:6px;padding:0 5px}.ds-v{color:var(--t2,#5B5B63)}.ds-dl{font-weight:600;color:var(--warn,#C4372B)}.ds-kol{position:relative;height:130px;border-left:1px solid var(--line,#E5E5EA)}.ds-vk{background:color-mix(in srgb,var(--fill,#0A6CDB) 6%,transparent)}.ds-ev{position:absolute;left:3px;right:3px;background:var(--s2,#EEEFF2);border-radius:6px;padding:1px 5px;line-height:15px;overflow:hidden}.ds-meer{position:absolute;right:0;transform:translateY(2px);font-size:11px;font-weight:600;color:var(--t2,#5B5B63);background:var(--s1,#FFF);border:1px solid var(--line,#E5E5EA);border-radius:5px;padding:0 4px;line-height:15px}.ds-vs{position:absolute;left:3px;right:3px;display:flex;flex-direction:column;text-align:left;padding:3px 6px;border-radius:6px;font:inherit;background:color-mix(in srgb,var(--fill,#0A6CDB) 6%,var(--s1,#FFF));color:var(--accent,#0A63D1);border:1.5px dashed var(--accent,#0A63D1);cursor:pointer;transition:background 140ms}.ds-vs b{font-weight:600}.ds-vs span{opacity:.85}.ds-vs:hover{background:var(--sel,#E3EDFC)}.ds-vs:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Week / Day control",
+      "kind": "nav",
+      "refersTo": "segmented-control",
+      "description": "Segmented control at the right of the Planning header; hidden on the phone.",
+      "html": "<span class=\"ds-seg\" role=\"group\" aria-label=\"View\"><button class=\"ds-on\" aria-pressed=\"true\">Week</button><button aria-pressed=\"false\">Day</button></span>",
+      "css": ".ds-seg{display:inline-flex;background:var(--s2,#EEEFF2);border-radius:8px;padding:2px;gap:2px}.ds-seg button{border:0;background:none;font:400 12px/18px -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:3px 10px;border-radius:6px;color:var(--t2,#5B5B63);cursor:pointer}.ds-seg button:hover{color:var(--t1,#1C1C1E)}.ds-seg button.ds-on{background:var(--s1,#FFF);color:var(--t1,#1C1C1E);box-shadow:0 1px 2px rgba(0,0,0,.12)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Five-day strip",
+      "kind": "nav",
+      "refersTo": "day-strip-day",
+      "description": "Working days above the Day view; selected day ringed, today in blue, a red dot for deadlines.",
+      "html": "<div class=\"ds-strook\"><button><span>Mon</span><b>7</b><i></i></button><button class=\"ds-on ds-vd\"><span>Tue</span><b>8</b></button><button><span>Wed</span><b>9</b></button><button><span>Thu</span><b>10</b><i></i></button><button><span>Fri</span><b>11</b></button></div>",
+      "css": ".ds-strook{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:520px}.ds-strook button{position:relative;display:flex;align-items:baseline;gap:6px;padding:5px 8px;border:1px solid var(--line,#E5E5EA);border-radius:8px;background:var(--s1,#FFF);color:var(--t1,#1C1C1E);font:inherit;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;cursor:pointer;transition:background 140ms}.ds-strook button:hover{background:var(--hover,#F6F6F8)}.ds-strook span{font-size:12px;color:var(--t3,#6E6E76)}.ds-strook b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}.ds-strook .ds-on{border-color:var(--accent,#0A63D1);box-shadow:0 0 0 3px var(--sel,#E3EDFC)}.ds-strook .ds-vd b{color:var(--accent,#0A63D1)}.ds-strook i{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--warn,#C4372B)}.ds-strook button:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Placement bar",
+      "kind": "custom",
+      "refersTo": "placement-bar",
+      "description": "While placing a block: task, time, overlap warning, date/time/length fields, Cancel and the one filled Schedule.",
+      "html": "<div class=\"ds-pb\"><span class=\"ds-pt\"><b>Write the report</b> · 13:00–14:00 · 1 hr · <em>overlaps with Call</em></span><span class=\"ds-pv\"><input type=\"date\" value=\"2026-12-09\" aria-label=\"Date\"><input type=\"time\" step=\"900\" value=\"13:00\" aria-label=\"Start time\"></span><button class=\"ds-c\">Cancel</button><button class=\"ds-p\">Schedule</button></div>",
+      "css": ".ds-pb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:10px;background:var(--sel,#E3EDFC);font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:var(--t1,#1C1C1E);max-width:620px}.ds-pt{flex:1 1 100%}.ds-pt em{font-style:normal;color:var(--warn,#C4372B)}.ds-pv{display:flex;gap:6px;margin-right:auto}.ds-pv input{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line2,#C7C7CE);border-radius:7px;background:var(--s1,#FFF);color:inherit}.ds-c,.ds-p{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer}.ds-c{background:var(--s1,#FFF);color:var(--t1,#1C1C1E);border:1px solid rgba(0,0,0,.15)}.ds-c:hover{background:var(--hover,#F6F6F8)}.ds-p{background:var(--fill,#0A6CDB);color:var(--on,#FFF);border:1px solid var(--fill-b,#0A63D1)}.ds-p:hover{background:color-mix(in srgb,var(--fill,#0A6CDB) 88%,#000)}.ds-c:focus-visible,.ds-p:focus-visible,.ds-pv input:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Inline System Blue text action inside a line or list (Stop skipping, Put them in their folders).",
+      "html": "<span class=\"ds-line\">3 handled emails are still in your inbox. <button class=\"ds-btn-text\">Put them in their folders</button></span>",
+      "css": ".ds-line{font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t2,#5B5B63)} .ds-btn-text{appearance:none;border:0;background:none;padding:2px 4px;margin:-2px -4px;border-radius:5px;font:inherit;font-size:13px;color:var(--accent,#0A63D1);cursor:pointer;white-space:nowrap;transition:background-color 140ms} .ds-btn-text:hover{background:var(--sel,#E3EDFC)} .ds-btn-text:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px} .ds-btn-text:disabled{color:var(--t3,#6E6E76);background:none;cursor:default}"
+    },
+    {
+      "name": "Quiet fold row",
+      "kind": "custom",
+      "refersTo": "quiet-fold-row",
+      "description": "Secondary things at the end of a Filing list: chevron, icon, label, right-hand muted hint; open state remembered.",
+      "html": "<div class=\"ds-extras\"><details class=\"ds-extra\"><summary><svg class=\"ds-chev\" viewBox=\"0 0 12 12\"><path d=\"M4.5 2.5 8 6l-3.5 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><svg class=\"ds-ic\" viewBox=\"0 0 14 14\"><rect x=\"1.5\" y=\"3\" width=\"11\" height=\"8.5\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M1.5 8h3l1 1.5h3l1-1.5h3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/></svg><span>Older email</span><span class=\"ds-meta\">you have the last two weeks</span></summary><div class=\"ds-in\"><p>Bring in the 30 days before that to tidy them up. They land here, without drafts.</p></div></details></div>",
+      "css": ".ds-extras{border-top:1px solid var(--line,#E5E5EA);font-family:-apple-system,BlinkMacSystemFont,sans-serif} .ds-extra{border-bottom:1px solid var(--line,#E5E5EA)} .ds-extra summary{display:flex;align-items:center;gap:8px;padding:10px 6px;cursor:pointer;list-style:none;font-size:13px;color:var(--t1,#1C1C1E);border-radius:7px;transition:background-color 140ms} .ds-extra summary::-webkit-details-marker{display:none} .ds-extra summary:hover{background:var(--hover,#F6F6F8)} .ds-extra summary:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px} .ds-chev{width:12px;height:12px;color:var(--t3,#6E6E76);transition:transform 140ms} .ds-extra[open] .ds-chev{transform:rotate(90deg)} .ds-ic{width:14px;height:14px;color:var(--t2,#5B5B63)} .ds-meta{margin-left:auto;font-size:12px;color:var(--t3,#6E6E76);white-space:nowrap} .ds-in{padding:2px 6px 14px 26px;font-size:13px;line-height:1.45;color:var(--t2,#5B5B63)} .ds-in p{margin:0;max-width:62ch}"
+    },
+    {
+      "name": "Settings switch",
+      "kind": "input",
+      "refersTo": "switch",
+      "description": "On/off setting in the Settings popover: name over a 12px hint, 28x16 switch on the right, Primary Fill Blue when on.",
+      "html": "<button class=\"ds-schakel ds-aan\" role=\"menuitemcheckbox\" aria-checked=\"true\"><span class=\"ds-t\"><span>Local model</span><span class=\"ds-h\">Simple tasks run on this Mac</span></span><span class=\"ds-sw\" aria-hidden=\"true\"></span></button>",
+      "css": ".ds-schakel{display:flex;align-items:center;gap:12px;width:300px;padding:7px 8px;border:0;background:none;border-radius:7px;text-align:left;font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E);cursor:pointer;transition:background-color 140ms} .ds-schakel:hover{background:var(--hover,#F6F6F8)} .ds-schakel:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px} .ds-t{display:flex;flex-direction:column;gap:1px;flex:1} .ds-h{font-size:12px;line-height:1.35;color:var(--t2,#5B5B63)} .ds-sw{flex:none;width:28px;height:16px;border-radius:8px;background:var(--line2,#C7C7CE);position:relative;transition:background-color 140ms} .ds-sw::after{content:\"\";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform 140ms cubic-bezier(.2,.8,.2,1)} .ds-aan .ds-sw{background:var(--fill,#0A6CDB)} .ds-aan .ds-sw::after{transform:translateX(12px)}"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select-field",
+      "description": "The app's own select (model picker in Settings): white ground, 15% black border, 6px corners, drawn chevron.",
+      "html": "<select class=\"ds-kies\"><option>Model A</option><option>Model B</option></select>",
+      "css": ".ds-kies{appearance:none;-webkit-appearance:none;font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--t1,#1C1C1E);background:var(--knop,#FFFFFF) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") no-repeat right 8px center/8px 5px;border:1px solid var(--knop-rand,rgba(0,0,0,.15));border-radius:6px;padding:3px 24px 3px 8px;box-shadow:0 1px 1px rgba(0,0,0,.04);cursor:pointer;max-width:200px} .ds-kies:hover{background-color:var(--hover,#F6F6F8)} .ds-kies:focus-visible{outline:2px solid var(--accent,#0A63D1);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Attaché",
+    "overview": "attaché looks like a well-made Mac app and nothing more. White working surfaces, a light grey rail and top bar, near-black text, one system blue for selection and for the single primary button. The craft bar is Things 3: exact alignment, hairline dividers, generous but not airy spacing, and no decoration that does not carry meaning. The app holds real mail, so the interface stays out of the way and lets the content and the next step be read at a glance.\n\nColour is spent on one idea only: **what a mail asks of you**. Each mail carries a small tinted tag (Reply, Decide, Do, For information, Check yourself, Probably handled), and the same tag, in the same colour, appears in the Today counts, the list group headers and the open mail. Red is kept apart from that set and means only a problem, a priority or \"now\". Brass appears in one place: the accent of the é in the logo.\n\nPlanning carries the same restraint into time. attaché suggests one slot per task and draws it as a dashed blue block in the working week; it stays a suggestion until you click Schedule. Events from your calendar sit in the week as plain grey blocks, so the only colour in the grid is your own work.\n\nFiling keeps the same quiet. Just filing is two sweeps (plus Older email once it is brought in), each with one action in its header; Handled is a record of what attaché did, grouped by day and then by action, with Back to To do always within reach. Anything secondary (a suggestion, Older email, the senders you skip) folds away as a quiet row at the end of the list.\n\nThe system ships in Light and Dark, and Automatic follows macOS. Stage 1 of the restyle covered Today, Mail and the open mail; Stage 2 covered Planning (week, Day view, task cards and placement); Stage 3 covered Filing (Just filing, Handled, Older email) and the Settings popover. Every place in the app is now part of this system and can serve as a reference.",
+    "keyCharacteristics": [
+      "System font stack and a real five-step scale (12, 13, 15, 17, 22).",
+      "Flat, white working surfaces separated by hairlines; shadows only on things that float.",
+      "One blue primary per screen; every other button is white with a fine border.",
+      "A tinted, colour-coded tag for what each mail asks of you, identical everywhere it appears.",
+      "Red for problems and \"now\" only, never a label hue.",
+      "Suggested times are dashed System Blue outlines; nothing enters the calendar without a click."
+    ],
+    "rules": [
+      {
+        "name": "The One Question Colour Rule",
+        "body": "Hue on a mail means one thing: what the mail asks of you. Project, priority and status never borrow a label hue; projects are shown as plain secondary text. The one exception is the Planning task card, where an 8px project dot in the project's own colour sits before the project name (which stays secondary text). The dot never grows into a tag, a block fill or a stripe.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grey Calendar Rule",
+        "body": "In the week grid and the Day view, events from your calendar are Sunk Grey with ink text and no border, whatever their kind. Colour in the week belongs to your own work: blue dashed suggestions, dashed task blocks, red for now and deadlines.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Is Not A Label Rule",
+        "body": "Warning red is never a label hue, and no label hue is a red. Red appears only for a problem, a priority or \"now\".",
+        "section": "colors"
+      },
+      {
+        "name": "The One Blue Button Rule",
+        "body": "Each screen has at most one filled blue button. When Send enters its confirm state it takes the fill and the previous primary drops back to a white button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass Only In The é Rule",
+        "body": "Brass belongs to the logo's accent and nowhere else in the interface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Five Steps Rule",
+        "body": "New type uses only 12, 13, 15, 17 and 22px, with 11px kept for rail captions and the \"+n\" chip. Weight carries hierarchy within a step (400, 600, 650, 700); never introduce an in-between size to fix emphasis.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Every count and time (rail counts, group counts, Today times) uses tabular figures so columns of numbers do not wobble.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Floaters Cast Shadows Rule",
+        "body": "A shadow means the element floats above the page and will go away. Lists, rows, the open mail, Today blocks, task cards, the week panel and notes never carry one.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Side Stripe Rule",
+        "body": "Notes, toasts, rows and blocks are marked by a tint, never by a coloured stripe down one side.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Working Hours Rule",
+        "body": "Suggestions only use your working days and hours (09:00 to 17:00 by default), from today to the end of next week, in 15-minute steps; today starts from a few minutes after now. All-day events and events marked free do not block time. A day whose calendar cannot be read is skipped, and the list says which.",
+        "section": "components"
+      },
+      {
+        "name": "The Most Urgent First Rule",
+        "body": "Tasks are suggested in order of deadline, then High priority. Each suggestion claims its slot before the next task is placed, so suggestions never overlap each other. The first card is the most urgent.",
+        "section": "components"
+      },
+      {
+        "name": "The Morning Before The Deadline Rule",
+        "body": "A task of 90 minutes or more is first offered a free morning (before 12:00), but only on days up to its deadline; if no morning fits in time, it takes the first free time that does. Every suggestion states its reason in a few words; a slot after the deadline says so in red.",
+        "section": "components"
+      },
+      {
+        "name": "The One Click Rule",
+        "body": "Nothing goes into the calendar without a click on Schedule. Other time and a click on a suggestion block only open the placement bar.",
+        "section": "components"
+      },
+      {
+        "name": "The Schedule What You See Rule",
+        "body": "Schedule all appears when more than one suggestion qualifies, and books only the suggestions in the visible week that land before their deadline. It reads the calendar again first; if any of those suggestions moved, it books nothing and asks you to look again. It books one at a time, stops at the first failure and says how far it got, and one Undo takes them all out again.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do give every mail exactly one label tag, and show the same word and colour on Today, in the list group header and on the open mail.",
+      "Do keep one filled blue button per screen; make every other button white with a 1px border at 15% black.",
+      "Do use only the 12, 13, 15, 17 and 22px steps in new work, with tabular figures for every count and time.",
+      "Do separate content with 1px hairlines and canvas-grey tone; reserve the popover shadow for things that float.",
+      "Do mark notes and states with a pale tint of the relevant label hue (violet for a decision, green for looks answered), not a border.",
+      "Do design every new surface in both Light and Dark, using the role tokens rather than literal values.",
+      "Do switch off all animation under reduced motion.",
+      "Do keep a task card to its title, one line of facts and one suggestion row; put steps, the email and the actions behind Details or From email.",
+      "Do draw a suggested time as a dashed System Blue block with a reason in words, and book it only when the user clicks Schedule.",
+      "Do show calendar events in the week grid as plain Sunk Grey blocks, at most two side by side, with the rest gathered in a \"+n\" chip.",
+      "Do mark today in the week with Selection Wash in the header, the date on a blue square and a faint blue column, and shade time already past with 5% ink.",
+      "Do make Schedule on a card the small accent variant, so that the placement bar's Schedule stays the only filled button while you place a block.",
+      "Do let Schedule all book only what is visible in the week, check the calendar again first, and stop if anything moved.",
+      "Do give each sweep in Just filing one action in its header, and let ticking rows narrow it to a count (\"Archive 3\").",
+      "Do put secondary things at the end of a list as quiet fold rows, with a short hint on the right, and remember whether they were open.",
+      "Do group Handled by day and then by action, and keep Back to To do on the selected row.",
+      "Do use a switch for an on/off setting, with a one-line hint under its name, and the app's own select for a choice from a list."
+    ],
+    "donts": [
+      "Don't use red, or anything close to it, as a label hue; red is for problems, priority and \"now\" only.",
+      "Don't colour projects; show them as plain secondary text. The only exception is the 8px project dot on a Planning task card.",
+      "Don't put brass anywhere except the é of the logo.",
+      "Don't add coloured side stripes to rows, notes or toasts.",
+      "Don't cast shadows on lists, rows, the open mail, Today blocks, task cards or the week panel.",
+      "Don't add a second filled button next to the primary; demote the old one when Send takes over.",
+      "Don't tint calendar events in the week grid by kind or calendar; the grid's colour belongs to your own work.",
+      "Don't suggest times outside working hours, or offer a long task a morning after its deadline.",
+      "Don't book anything from a suggestion, an Other time click or a dragged block without a Schedule click.",
+      "Don't show the week grid on the phone; Planning there is the list followed by the Day view and its five-day strip.",
+      "Don't put status chips on Handled rows; the action section already says what happened.",
+      "Don't let a popover cover the rail, or close Settings when the theme changes."
+    ]
+  }
+}
