@@ -50,8 +50,10 @@ class Config:
     opbergen_na_afhandelen: bool = True
     anonimiseren_aan: bool = True           # menu Settings; uit: alles gaat zonder vervangen naar Claude
     lokaal_aan: bool = False                # menu Settings; aan: eenvoudige taken door een model op je Mac
-    lokaal_model: str | None = None
-    lokaal_url: str = "http://localhost:11434"
+    lokaal_server: str = "ollama"           # ollama of omlx; menu Settings kiest
+    lokaal_model: str | None = None         # het model op die server; leeg: het eerste dat hij heeft
+    lokaal_url: str | None = None           # leeg: de standaard van die server
+    lokaal_yaml: dict = field(default_factory=dict)   # wat config.yaml onder lokaal: zegt, voor als je wisselt
     meldingen_aan: bool = True
     meldingen_minuten: int = 15
     ochtend_aan: bool = True
@@ -65,6 +67,30 @@ class Config:
 
 
 KLEUREN = {"rood": 0, "oranje": 1, "geel": 2, "groen": 3, "blauw": 4, "paars": 5, "grijs": 6}
+
+
+LOKALE_SERVERS = ("ollama", "omlx")
+
+
+def model_sleutel(server: str) -> str:
+    """De instelling waarin het menu Settings het model per server bewaart (Ollama hield de oude naam)."""
+    return "lokaal_model" if server == "ollama" else f"lokaal_model_{server}"
+
+
+def _lokaal_yaml(ruw) -> dict:
+    ruw = ruw if isinstance(ruw, dict) else {}
+    server = str(ruw.get("server") or "ollama").strip().lower()
+    return {"server": server if server in LOKALE_SERVERS else "ollama",
+            "model": ruw.get("model") or None, "url": ruw.get("url") or None}
+
+
+def zet_lokaal(cfg: Config, server: str, model: str | None = None) -> None:
+    """Kies de lokale server. Model en adres uit config.yaml gelden alleen voor de server die daar staat."""
+    y = cfg.lokaal_yaml or {}
+    zelfde = server == y.get("server", "ollama")
+    cfg.lokaal_server = server
+    cfg.lokaal_url = y.get("url") if zelfde else None
+    cfg.lokaal_model = model or (y.get("model") if zelfde else None)
 
 
 def laad(pad: str | Path = "config.yaml") -> Config:
@@ -90,7 +116,7 @@ def laad(pad: str | Path = "config.yaml") -> Config:
     data_dir = (basis / ruw.get("data_dir", "data")).resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
 
-    return Config(
+    cfg = Config(
         pad=pad,
         data_dir=data_dir,
         bronnen=ruw.get("bronnen") or [],
@@ -121,8 +147,7 @@ def laad(pad: str | Path = "config.yaml") -> Config:
         opvolgen_werkdagen=int((ruw.get("opvolgen") or {}).get("werkdagen", 3)),
         opruimen_na_antwoord=bool(ruw.get("archiveren_na_antwoord", True)),
         opbergen_na_afhandelen=bool(ruw.get("opbergen_na_afhandelen", True)),
-        lokaal_model=(ruw.get("lokaal") or {}).get("model"),
-        lokaal_url=str((ruw.get("lokaal") or {}).get("url", "http://localhost:11434")),
+        lokaal_yaml=_lokaal_yaml(ruw.get("lokaal")),
         meldingen_aan=bool((ruw.get("meldingen") or {}).get("aan", True)),
         meldingen_minuten=max(5, int((ruw.get("meldingen") or {}).get("elke_minuten", 15))),
         ochtend_aan=bool((ruw.get("meldingen") or {}).get("ochtend", True)),
@@ -131,6 +156,8 @@ def laad(pad: str | Path = "config.yaml") -> Config:
         project_categorie=dict(ruw.get("categorie_per_project") or {"onderwijs": "Teaching", "onderzoek": "Research",
                                                                      "istte": "ISTTE"}),
     )
+    zet_lokaal(cfg, cfg.lokaal_yaml["server"])
+    return cfg
 
 
 def _categorieen(ruw) -> list[dict]:
@@ -158,13 +185,15 @@ ANON_CODE = re.compile(r"\[([A-Z][A-Z_]*)-([0-9a-fA-F]{6})\]")
 
 def pas_instellingen_toe(cfg: Config, store) -> None:
     """De keuzes uit het menu Settings (in de database) over de standaard van config.yaml heen."""
-    a, l, m = store.instelling("anonimiseren"), store.instelling("lokaal"), store.instelling("lokaal_model")
+    a, l = store.instelling("anonimiseren"), store.instelling("lokaal")
     if a is not None:
         cfg.anonimiseren_aan = a == "aan"
     if l is not None:
         cfg.lokaal_aan = l == "aan"
-    if m:
-        cfg.lokaal_model = m
+    server = store.instelling("lokaal_server")
+    if server not in LOKALE_SERVERS:
+        server = cfg.lokaal_yaml.get("server", "ollama")
+    zet_lokaal(cfg, server, store.instelling(model_sleutel(server)))
     c = store.instelling("categorieen")   # je lijst uit Settings: namen, kleuren, toegevoegd of weggehaald
     if c:
         from .categorie import schoon

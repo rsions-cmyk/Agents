@@ -114,15 +114,19 @@ anonimiseren:
   - patroon: '\b[A-Z]{2}\d{2}[A-Z0-9]{4}\d{7,16}\b'
     vervang: '[IBAN]'
 
-# Local model through Ollama, for three simple jobs: classifying calendar events, checking whether you
-# expect a reply, and summarising email that never goes to Claude. Off by default; switch it on in the
-# app under Settings (bottom of the left rail), which also lets you pick the model. Without a model here
-# the app uses the first one Ollama has.
+# Local model through Ollama or oMLX, for three simple jobs: classifying calendar events, checking whether
+# you expect a reply, and summarising email that never goes to Claude. Off by default; switch it on in the
+# app under Settings (bottom of the left rail), which also lets you choose the server and the model. Without
+# a model here the app uses the first one the server has.
+# Ollama:
 #   brew install ollama && ollama serve
 #   ollama pull qwen3:8b
+# oMLX (MLX models on Apple Silicon, from the menu bar): the app reads the port and the API key from oMLX's
+# own ~/.omlx/settings.json. Never put the key in this file. If it isn't in oMLX's settings, set OMLX_API_KEY.
 # lokaal:
+#   server: ollama                 # or omlx
 #   model: qwen3:8b
-#   url: http://localhost:11434
+#   url: http://localhost:11434    # only when the server listens elsewhere; oMLX: http://127.0.0.1:8000
 
 # Calendar for 'Create and schedule task'. Your Exchange calendar must be in the Calendar app;
 # events the app creates there also appear in Outlook. Look up the names with:

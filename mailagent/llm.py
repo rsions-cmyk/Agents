@@ -543,12 +543,69 @@ class ClaudeCodeLLM(ClaudeLLM):
         return data
 
 
+OLLAMA_ADRES = "http://localhost:11434"
+
+
+def _omlx_instellingen() -> dict:
+    """oMLX's eigen settings.json op deze Mac, gezocht zoals oMLX het zelf doet: OMLX_BASE_PATH, dan het
+    bestand base-path van de Mac-app, dan ~/.omlx. Hieruit komen de poort en, als je er een zette, de API-sleutel."""
+    from pathlib import Path
+    basis = os.environ.get("OMLX_BASE_PATH", "")
+    if not basis:
+        try:
+            basis = (Path.home() / "Library" / "Application Support" / "oMLX" / "base-path").read_text(encoding="utf-8").strip()
+        except OSError:
+            basis = ""
+    map_ = Path(basis).expanduser() if basis else Path.home() / ".omlx"
+    try:
+        uit = json.loads((map_ / "settings.json").read_text(encoding="utf-8"))
+        return uit if isinstance(uit, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _op_deze_mac(adres: str) -> bool:
+    from urllib.parse import urlparse
+    return (urlparse(adres).hostname or "") in ("localhost", "127.0.0.1", "::1")
+
+
+def lokaal_adres(cfg: Config) -> str:
+    """Waar de lokale server luistert: lokaal.url uit config.yaml, anders de standaard van de gekozen server."""
+    if getattr(cfg, "lokaal_url", None):
+        return str(cfg.lokaal_url).rstrip("/")
+    if getattr(cfg, "lokaal_server", "ollama") == "omlx":
+        poort = (_omlx_instellingen().get("server") or {}).get("port") or 8000
+        return f"http://127.0.0.1:{int(poort)}"
+    return OLLAMA_ADRES
+
+
+def omlx_sleutel(adres: str) -> str | None:
+    """De API-sleutel voor oMLX: OMLX_API_KEY, anders de sleutel uit oMLX's settings.json (alleen voor een server op
+    deze Mac). attaché bewaart hem nergens en schrijft hem nergens op."""
+    if os.environ.get("OMLX_API_KEY"):
+        return os.environ["OMLX_API_KEY"]
+    if _op_deze_mac(adres):
+        return (_omlx_instellingen().get("auth") or {}).get("api_key") or None
+    return None
+
+
+def _json_uit(tekst: str) -> dict:
+    """Het JSON-antwoord van een lokaal model, ook als het er denkwerk of codehekjes omheen zette."""
+    t = (tekst or "").strip()
+    if "</think>" in t:
+        t = t.rsplit("</think>", 1)[1].strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", t)
+    return json.loads(t)
+
+
 class OllamaLLM(ClaudeLLM):
     """Dezelfde vragen aan een model op je eigen Mac, via Ollama (http://localhost:11434). Niets verlaat je Mac.
     Alleen voor eenvoudige taken: zie GemengdLLM."""
 
     waar = "lokaal"
     backend = "ollama"
+    NAAM = "Ollama"
 
     def __init__(self, cfg: Config, verstuur=None):
         super().__init__(cfg, client=None)
@@ -557,23 +614,33 @@ class OllamaLLM(ClaudeLLM):
     def standaard_model(self) -> str:
         return self.cfg.lokaal_model or "local model"
 
+    def adres(self) -> str:
+        return lokaal_adres(self.cfg)
+
+    def _kop(self) -> dict:
+        return {}
+
     def _post(self, pad: str, data: dict | None, timeout: int = 120) -> dict:
         import urllib.request
-        req = urllib.request.Request(self.cfg.lokaal_url.rstrip("/") + pad, method="POST" if data is not None else "GET",
+        req = urllib.request.Request(self.adres() + pad, method="POST" if data is not None else "GET",
                                      data=json.dumps(data).encode() if data is not None else None,
-                                     headers={"Content-Type": "application/json"})
+                                     headers={"Content-Type": "application/json", **self._kop()})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
 
     def modellen(self) -> list[str]:
         return [m.get("name", "") for m in self.verstuur("/api/tags", None, 5).get("models", []) if m.get("name")]
 
-    def _stuur(self, system: str, gebruiker: str, schema: dict, effort: str) -> dict:
+    def _model(self) -> str:
         model = self.cfg.lokaal_model or (self.modellen() or [None])[0]
         if not model:
-            raise LLMFout("no local model installed; run: ollama pull <model>")
+            raise LLMFout(f"no local model installed in {self.NAAM}")
         if getattr(self, "_draad", None) is not None:
             self._draad.model = model
+        return model
+
+    def _stuur(self, system: str, gebruiker: str, schema: dict, effort: str) -> dict:
+        model = self._model()
         try:
             uit = self.verstuur("/api/chat", {
                 "model": model, "stream": False, "format": schema, "options": {"temperature": 0},
@@ -584,6 +651,55 @@ class OllamaLLM(ClaudeLLM):
             return json.loads(uit["message"]["content"])
         except (KeyError, TypeError, json.JSONDecodeError) as e:
             raise LLMFout(f"local model gave no usable answer: {str(uit)[:200]}") from e
+
+
+class OmlxLLM(OllamaLLM):
+    """Dezelfde vragen via oMLX, een server voor MLX-modellen op Apple Silicon, in de vorm van de OpenAI-API
+    (/v1/models en /v1/chat/completions, standaard op poort 8000). Het JSON-schema gaat mee als response_format;
+    oMLX dwingt het af tijdens het genereren. Ook hier verlaat niets je Mac."""
+
+    backend = "omlx"
+    NAAM = "oMLX"
+    SOORTEN = (None, "llm", "vlm")   # geen embeddings, rerankers, spraak of documentomzetters
+
+    def _kop(self) -> dict:
+        sleutel = omlx_sleutel(self.adres())
+        return {"Authorization": f"Bearer {sleutel}"} if sleutel else {}
+
+    def modellen(self) -> list[str]:
+        try:
+            uit = self.verstuur("/v1/models", None, 5)
+        except Exception as e:
+            raise LLMFout(_omlx_fout(e)) from e
+        return [m["id"] for m in uit.get("data", []) if m.get("id") and m.get("model_type") in self.SOORTEN]
+
+    def _stuur(self, system: str, gebruiker: str, schema: dict, effort: str) -> dict:
+        model = self._model()
+        try:
+            uit = self.verstuur("/v1/chat/completions", {
+                "model": model, "stream": False, "temperature": 0, "max_tokens": 4096,
+                "response_format": {"type": "json_schema", "json_schema": {"name": "antwoord", "schema": schema, "strict": True}},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": gebruiker}]})
+        except Exception as e:
+            raise LLMFout(_omlx_fout(e)) from e
+        try:
+            return _json_uit(uit["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as e:
+            raise LLMFout(f"local model gave no usable answer: {str(uit)[:200]}") from e
+
+
+def _omlx_fout(e: Exception) -> str:
+    code = getattr(e, "code", None)
+    if code == 401:
+        return "oMLX asks for an API key: set OMLX_API_KEY, or check the key in oMLX's settings"
+    if code == 404:
+        return "oMLX doesn't know this model; choose another one in Settings"
+    return f"local model not reachable ({e})"
+
+
+def maak_lokaal(cfg: Config, verstuur=None) -> OllamaLLM:
+    """Het lokale model op de server die je in Settings koos."""
+    return (OmlxLLM if getattr(cfg, "lokaal_server", "ollama") == "omlx" else OllamaLLM)(cfg, verstuur=verstuur)
 
 
 class GemengdLLM:
@@ -641,7 +757,7 @@ def routes(cfg: Config) -> list[dict]:
 
 def maak_llm(cfg: Config, store=None) -> LLM:
     claude = ClaudeLLM(cfg) if cfg.backend == "api" else ClaudeCodeLLM(cfg)
-    lokaal = OllamaLLM(cfg) if getattr(cfg, "lokaal_aan", False) else None
+    lokaal = maak_lokaal(cfg) if getattr(cfg, "lokaal_aan", False) else None
     if store is not None:   # elke vraag in het logboek van modelgebruik
         from .store import schrijf_ai_gebruik
         pad = store.pad

@@ -83,7 +83,7 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
     soorten = ", ".join(f"{n} ({type(b).__name__.replace('Bron', '').lower() or '?'})" for n, b in bronnen.items())
     v.zet("ok", "accounts", soorten or "none")
     v.zet("ok", "Claude", f"backend {cfg.backend}" + (f", model {cfg.claude_code_model}" if cfg.backend != "api" else f", model {cfg.model}"))
-    v.zet("ok", "privacy", f"anonymising {'on' if cfg.anonimiseren_aan else 'OFF'}, local model {'on' if cfg.lokaal_aan else 'off'}")
+    v.zet("ok", "privacy", f"anonymising {'on' if cfg.anonimiseren_aan else 'OFF'}, local model {('on, ' + ('oMLX' if cfg.lokaal_server == 'omlx' else 'Ollama')) if cfg.lokaal_aan else 'off'}")
     try:
         p = cfg.data_dir / ".zelftest"
         p.write_text("ok"); p.unlink()
@@ -263,19 +263,21 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
 
     # ---------- lokaal model ----------
     v.kop("Local model")
+    from .llm import maak_lokaal
+    lokaal = maak_lokaal(cfg)
+    naam = lokaal.NAAM
     try:
-        from .llm import OllamaLLM
-        lokaal = OllamaLLM(cfg)
         modellen, s = _tijd(lokaal.modellen)
         if not cfg.lokaal_aan:
-            v.zet("over", "Ollama", f"switched off in Settings ({len(modellen)} models installed)" if modellen else "switched off in Settings")
+            v.zet("over", naam, f"switched off in Settings ({len(modellen)} models installed)" if modellen else "switched off in Settings")
         elif not modellen:
-            v.zet("fout", "Ollama", "running, but no model: ollama pull qwen3:8b")
+            v.zet("fout", naam, "running, but no model: ollama pull qwen3:8b" if naam == "Ollama"
+                  else "running, but no language model; download one in oMLX's model manager")
         else:
             uitk, s2 = _tijd(lokaal.deel_afspraken_in, [{"nr": 1, "titel": "Werkcollege Test Y1", "organisator": "timetabling"}])
-            v.zet("ok", "Ollama", f"{len(modellen)} models, model in use {cfg.lokaal_model or modellen[0]}, test answer in {s2:.0f} s")
+            v.zet("ok", naam, f"{len(modellen)} models, model in use {cfg.lokaal_model or modellen[0]}, test answer in {s2:.0f} s")
     except Exception as e:
-        v.zet("fout" if cfg.lokaal_aan else "over", "Ollama", ("not reachable: " if cfg.lokaal_aan else "not running (switched off, fine): ") + _kort(e, 120))
+        v.zet("fout" if cfg.lokaal_aan else "over", naam, ("not reachable: " if cfg.lokaal_aan else "not running (switched off, fine): ") + _kort(e, 120))
 
     # ---------- de app ----------
     v.kop("App")

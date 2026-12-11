@@ -260,7 +260,7 @@ button.vd-titel:hover{text-decoration:underline;text-underline-offset:2px}
 .ai-waar::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .ai-waar.lokaal::before{background:var(--ok)}
 .ai-waar.niemand::before{background:var(--t3,var(--zacht))}
-.ai-seg{display:inline-flex;gap:4px;margin:0 0 6px}
+.vel .ai-seg{display:inline-flex;gap:4px;margin:0 0 6px}
 .pk-palet{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px 10px 34px}
 .thema-menu .pk-palet .pk-kleur{width:22px;height:22px;flex:none;padding:0;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .thema-menu .pk-palet .pk-kleur:hover{filter:brightness(1.08)}
@@ -1119,6 +1119,7 @@ textarea.groei{resize:none;overflow:hidden;min-height:0;line-height:1.45;font:in
 .thema-menu .menu-noot{font-size:12px;line-height:1.45;color:var(--t2);padding:4px 10px 8px}
 .thema-menu .menu-noot code{font-size:11.5px}
 .thema-menu .menu-noot select{margin-left:6px;font:inherit;font-size:12.5px}
+.thema-menu .menu-noot .lokaal-seg{grid-template-columns:repeat(2,1fr);margin:0 0 8px}
 .thema-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:13px;color:var(--t1)}
 .thema-menu button:hover{background:var(--hover)}
 .thema-menu button .meta{margin-left:auto;font-size:11.5px;color:var(--t2);white-space:nowrap}
@@ -4737,7 +4738,7 @@ function tekenAiVel(){
     ? `Claude through the Anthropic API, with an API key. Model: ${esc(ins.claude_model)}.`
     : `Claude through Claude Code on this Mac, signed in with your own Claude account. Model setting: ${esc(ins.claude_model)}${ins.claude_model_gezien ? `; the latest answer came from ${esc(ins.claude_model_gezien)}` : ""}.`;
   const lokaalUitleg = ins.lokaal
-    ? `Ollama on this Mac${ins.lokaal_model ? `, model ${esc(ins.lokaal_model)}` : ", the first model installed"}. Nothing it reads leaves your Mac.`
+    ? `${LOKALE_SERVER[ins.lokaal_server] || "Ollama"} on this Mac${ins.lokaal_model ? `, model ${esc(ins.lokaal_model)}` : ", the first model installed"}. Nothing it reads leaves your Mac.`
     : `Off. Switch on Local model in Settings to run the simple tasks on this Mac.`;
   const periode = {1: "the last 24 hours", 7: "the last 7 days", 30: "the last 30 days"}[j.dagen] || `the last ${j.dagen} days`;
   const tijd = iso => { const d = new Date(iso); return isoDag(d) === isoDag(new Date()) ? tijdVan(d.getTime()) : `${d.toLocaleDateString("en-GB", {day: "numeric", month: "short"})} ${tijdVan(d.getTime())}`; };
@@ -4755,7 +4756,7 @@ function tekenAiVel(){
     ${j.per_taak.length ? `<table class="ai-tabel"><thead><tr><th>Task</th><th class="n">Claude</th><th class="n">This Mac</th><th class="n">Average</th></tr></thead><tbody>
       ${j.per_taak.map(r => `<tr><td>${esc(r.naam)}${r.mislukt ? ` <span class="meta mislukt">${r.mislukt} failed</span>` : ""}</td><td class="n">${r.claude || ""}</td><td class="n">${r.lokaal || ""}</td><td class="n">${r.gemiddeld != null ? r.gemiddeld + " s" : ""}</td></tr>`).join("")}</tbody></table>` : ""}
     ${j.per_model.length ? `<h3 class="vel-sub">Models that answered</h3><table class="ai-tabel"><tbody>${j.per_model.map(m =>
-      `<tr><td><span class="ai-waar ${m.waar === "lokaal" ? "lokaal" : ""}">${m.waar === "lokaal" ? "This Mac" : "Claude"}</span></td><td>${esc(m.model || "unknown")} <span class="meta">${esc(m.backend === "claude-code" ? "via Claude Code" : m.backend === "api" ? "via the API" : m.backend === "ollama" ? "via Ollama" : "")}</span></td><td class="n">${meervoud(m.n, "request")}</td></tr>`).join("")}</tbody></table>` : ""}
+      `<tr><td><span class="ai-waar ${m.waar === "lokaal" ? "lokaal" : ""}">${m.waar === "lokaal" ? "This Mac" : "Claude"}</span></td><td>${esc(m.model || "unknown")} <span class="meta">${esc(m.backend === "claude-code" ? "via Claude Code" : m.backend === "api" ? "via the API" : m.backend === "ollama" ? "via Ollama" : m.backend === "omlx" ? "via oMLX" : "")}</span></td><td class="n">${meervoud(m.n, "request")}</td></tr>`).join("")}</tbody></table>` : ""}
     ${j.recent.length ? `<h3 class="vel-sub">Latest requests</h3><table class="ai-tabel"><thead><tr><th>When</th><th>Task</th><th class="ai-model">Model</th><th class="n">Time</th></tr></thead><tbody>
       ${j.recent.map(r => `<tr><td class="meta">${tijd(r.tijd)}</td><td>${esc(r.naam)}<div class="meta">${esc([AI_AANLEIDING[r.aanleiding] || r.aanleiding || "", r.onderwerp || ""].filter(Boolean).join(" · "))}</div>${r.ok ? "" : `<div class="meta mislukt">Failed: ${esc(r.fout || "")}</div>`}</td>
         <td class="ai-model"><span class="ai-waar ${r.waar === "lokaal" ? "lokaal" : ""}">${esc(r.model || (r.waar === "lokaal" ? "This Mac" : "Claude"))}</span></td><td class="n">${r.seconden != null ? r.seconden.toFixed(1) + " s" : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
@@ -5972,14 +5973,38 @@ document.addEventListener("keydown", ev => {
   const j = ev.key === "Home" ? 0 : ev.key === "End" ? knoppen.length - 1 : (i + (ev.key === "ArrowDown" ? 1 : -1) + knoppen.length) % knoppen.length;
   knoppen[j].focus();
 }, true);
+const LOKALE_SERVER = {ollama: "Ollama", omlx: "oMLX"};
 async function toonLokaalStatus(){
   const j = await stil("lokaal-status", {}), noot = document.getElementById("lokaal-noot");
   if (!noot) return;
-  const gekozen = (D.instellingen || {}).lokaal_model || "";
-  if (!j.bereikbaar) noot.innerHTML = `Ollama isn't running on this Mac. Install it with <code>brew install ollama</code>, start it, and fetch a model, for example <code>ollama pull qwen3:8b</code>. Until then these tasks go to Claude.`;
-  else if (!j.modellen.length) noot.innerHTML = `Ollama runs, but has no model yet. Fetch one, for example <code>ollama pull qwen3:8b</code>.`;
-  else noot.innerHTML = `<label class="menu-model">Model <select id="lokaal-model" class="kies">${j.modellen.map(m => `<option${m === gekozen ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
+  const server = j.server || "ollama", naam = LOKALE_SERVER[server] || server, gekozen = j.model || "";
+  const keuze = `<div class="menu-seg lokaal-seg" role="group" aria-label="Local server">${Object.entries(LOKALE_SERVER).map(([k, n]) =>
+    `<button role="menuitemradio" aria-checked="${k === server}" class="${k === server ? "aan" : ""}" data-lokaalserver="${k}">${n}</button>`).join("")}</div>`;
+  let tekst;
+  if (j.sleutel) tekst = `oMLX runs at ${esc(j.adres)}, but refused the API key. attaché reads the key from oMLX's own settings; if you run oMLX elsewhere, set <code>OMLX_API_KEY</code> before you start attaché. Until then these tasks go to Claude.`;
+  else if (!j.bereikbaar) tekst = server === "omlx"
+    ? `oMLX isn't answering at ${esc(j.adres)}. Start it from the menu bar, or with <code>omlx start</code>. Until then these tasks go to Claude.`
+    : `Ollama isn't running on this Mac. Install it with <code>brew install ollama</code>, start it, and fetch a model, for example <code>ollama pull qwen3:8b</code>. Until then these tasks go to Claude.`;
+  else if (!j.modellen.length) tekst = server === "omlx"
+    ? `oMLX runs, but has no language model yet. Download one in oMLX's model manager.`
+    : `Ollama runs, but has no model yet. Fetch one, for example <code>ollama pull qwen3:8b</code>.`;
+  else tekst = `<label class="menu-model">Model <select id="lokaal-model" class="kies">${j.modellen.map(m => `<option${m === gekozen ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
+  noot.innerHTML = keuze + tekst;
 }
+document.addEventListener("click", async ev => {
+  const knop = ev.target.closest && ev.target.closest("[data-lokaalserver]");
+  if (!knop) return;
+  ev.stopPropagation();
+  if (knop.classList.contains("aan")) return;
+  const j = await stil("instelling", {sleutel: "lokaal_server", waarde: knop.dataset.lokaalserver});
+  toast(j.melding, !j.ok);
+  if (!j.ok) return;
+  D.instellingen = {...(D.instellingen || {}), lokaal_server: knop.dataset.lokaalserver};
+  await toonLokaalStatus();
+  const nieuw = document.querySelector(`[data-lokaalserver="${knop.dataset.lokaalserver}"]`);
+  if (nieuw) nieuw.focus();
+  laad();
+}, true);
 async function zetProjectkleur(project, kleur_){
   const j = await stil("instelling", {sleutel: "projectkleur", project, waarde: kleur_});
   if (!j.ok) return toast(j.melding, true);

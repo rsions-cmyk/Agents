@@ -2129,9 +2129,11 @@ def test_menu_instellingen_via_de_app(omgeving):
             basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
         assert "Anonymising is off" in post("instelling", {"sleutel": "anonimiseren", "waarde": False})["melding"]
         data = json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
-        assert data["instellingen"] == {"anonimiseren": False, "lokaal": False, "lokaal_model": None, "projectkleuren": {}}
+        assert data["instellingen"] == {"anonimiseren": False, "lokaal": False, "lokaal_model": None,
+                                        "lokaal_server": "ollama", "projectkleuren": {}}
         assert store.instelling("anonimiseren") == "uit"                         # ook de rondes zien het
-        assert post("lokaal-status", {}) == {"ok": True, "bereikbaar": False, "modellen": []}   # hier draait geen Ollama
+        st = post("lokaal-status", {})                                            # hier draait geen Ollama
+        assert st["server"] == "ollama" and not st["bereikbaar"] and st["modellen"] == []
     finally:
         server.shutdown()
 
@@ -2831,5 +2833,135 @@ def test_categorieen_en_modelgebruik_in_de_app(omgeving):
         assert {r["taak"]: r["waar"] for r in ai["routes"]}["deel_afspraken_in"] == "claude"
         cfg.lokaal_aan = True
         assert {r["taak"]: r["waar"] for r in post("ai-gebruik", {})["routes"]}["deel_afspraken_in"] == "lokaal_eerst"
+    finally:
+        server.shutdown()
+
+
+def test_lokaal_model_via_omlx(omgeving, tmp_path, monkeypatch):
+    """oMLX als tweede lokale server: de OpenAI-vorm van de API, het schema als response_format, poort en
+    API-sleutel uit oMLX's eigen settings.json, en een modelkeuze per server."""
+    import threading
+    import urllib.error
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from mailagent.config import pas_instellingen_toe, zet_lokaal
+    from mailagent.llm import GemengdLLM, LLMFout, OllamaLLM, OmlxLLM, lokaal_adres, maak_llm, omlx_sleutel
+    cfg, store, bronnen = omgeving
+    monkeypatch.delenv("OMLX_API_KEY", raising=False)
+    monkeypatch.setenv("OMLX_BASE_PATH", str(tmp_path / "geen-omlx"))
+
+    # zonder settings.json: poort 8000 en geen sleutel
+    zet_lokaal(cfg, "omlx")
+    assert lokaal_adres(cfg) == "http://127.0.0.1:8000" and omlx_sleutel(lokaal_adres(cfg)) is None
+
+    # een nep-oMLX die alleen met de juiste sleutel antwoordt
+    gezien = []
+    class Nep(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _uit(self, code, data):
+            body = json.dumps(data).encode()
+            self.send_response(code); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        def _mag(self):
+            if self.headers.get("Authorization") != "Bearer sk-omlx-test":
+                self._uit(401, {"detail": "API key required"}); return False
+            return True
+        def do_GET(self):
+            if self._mag():
+                self._uit(200, {"object": "list", "data": [
+                    {"id": "gemma-4-12b-it-4bit", "model_type": "vlm"}, {"id": "bge-m3", "model_type": "embedding"},
+                    {"id": "qwen3-8b", "model_type": "llm"}]})
+        def do_POST(self):
+            if self._mag():
+                gezien.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                inhoud = '```json\n{"afspraken": [{"nr": 1, "soort": "les", "reden": "timetable code"}]}\n```'
+                self._uit(200, {"choices": [{"message": {"role": "assistant", "content": inhoud}}]})
+    server = HTTPServer(("127.0.0.1", 0), Nep)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        map_ = tmp_path / "omlx"; map_.mkdir()
+        (map_ / "settings.json").write_text(json.dumps({"server": {"port": server.server_port},
+                                                        "auth": {"api_key": "sk-omlx-test"}}))
+        monkeypatch.setenv("OMLX_BASE_PATH", str(map_))
+        lokaal = OmlxLLM(cfg)
+        assert lokaal.adres() == f"http://127.0.0.1:{server.server_port}"
+        assert lokaal.modellen() == ["gemma-4-12b-it-4bit", "qwen3-8b"]           # geen embeddings
+        cfg.lokaal_model = "gemma-4-12b-it-4bit"
+        rijen = []
+        lokaal.logboek = rijen.append
+        assert lokaal.deel_afspraken_in([{"nr": 1, "titel": "Werkcollege TMO 123456"}])[0]["soort"] == "les"
+        vraag = gezien[0]
+        assert vraag["model"] == "gemma-4-12b-it-4bit" and vraag["temperature"] == 0 and not vraag["stream"]
+        assert vraag["response_format"]["type"] == "json_schema"
+        assert vraag["response_format"]["json_schema"]["schema"]["type"] == "object"
+        assert "123456" not in vraag["messages"][1]["content"]                      # ook hier anonimiseert de app
+        assert rijen[0]["waar"] == "lokaal" and rijen[0]["backend"] == "omlx" and rijen[0]["model"] == "gemma-4-12b-it-4bit"
+        assert "sk-omlx-test" not in json.dumps(rijen)                              # de sleutel komt niet in het logboek
+
+        # een verkeerde sleutel: een duidelijke melding, en de taak gaat naar Claude
+        monkeypatch.setenv("OMLX_API_KEY", "fout")
+        with pytest.raises(LLMFout, match="API key"):
+            OmlxLLM(cfg).modellen()
+        class Claude:
+            def deel_afspraken_in(self, a): return ["claude"]
+        assert GemengdLLM(Claude(), OmlxLLM(cfg)).deel_afspraken_in([{"nr": 1, "titel": "x"}]) == ["claude"]
+        monkeypatch.setenv("OMLX_API_KEY", "sk-omlx-test")                          # de omgeving gaat voor
+        assert OmlxLLM(cfg).modellen()
+        monkeypatch.delenv("OMLX_API_KEY")
+
+        # de sleutel uit settings.json gaat alleen naar een server op deze Mac
+        cfg.lokaal_url = "http://elders.example:8000"
+        assert omlx_sleutel(lokaal_adres(cfg)) is None
+        cfg.lokaal_url = None
+    finally:
+        server.shutdown()
+
+    # Settings: de server kiezen, met een model per server
+    store.zet_instelling("lokaal", "aan"); store.zet_instelling("lokaal_model", "qwen3:8b")
+    pas_instellingen_toe(cfg, store)
+    assert cfg.lokaal_server == "ollama" and cfg.lokaal_model == "qwen3:8b"
+    assert isinstance(maak_llm(cfg).lokaal, OllamaLLM) and not isinstance(maak_llm(cfg).lokaal, OmlxLLM)
+    store.zet_instelling("lokaal_server", "omlx"); pas_instellingen_toe(cfg, store)
+    assert cfg.lokaal_server == "omlx" and cfg.lokaal_model is None and isinstance(maak_llm(cfg).lokaal, OmlxLLM)
+    store.zet_instelling("lokaal_model_omlx", "qwen3-8b"); pas_instellingen_toe(cfg, store)
+    assert cfg.lokaal_model == "qwen3-8b"
+    store.zet_instelling("lokaal_server", "ollama"); pas_instellingen_toe(cfg, store)
+    assert cfg.lokaal_model == "qwen3:8b"                                           # je keuze voor Ollama bleef
+
+    # config.yaml: model en adres gelden voor de server die daar staat
+    cfg.lokaal_yaml = {"server": "omlx", "model": "gemma-4-12b-it-4bit", "url": "http://127.0.0.1:9000"}
+    store.zet_instelling("lokaal_server", None); store.zet_instelling("lokaal_model_omlx", None)
+    pas_instellingen_toe(cfg, store)
+    assert (cfg.lokaal_server, cfg.lokaal_model, lokaal_adres(cfg)) == ("omlx", "gemma-4-12b-it-4bit", "http://127.0.0.1:9000")
+    store.zet_instelling("lokaal_server", "ollama"); pas_instellingen_toe(cfg, store)
+    assert cfg.lokaal_url is None and lokaal_adres(cfg) == "http://localhost:11434"
+
+
+def test_lokale_server_kiezen_in_de_app(omgeving, tmp_path, monkeypatch):
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    monkeypatch.delenv("OMLX_API_KEY", raising=False)
+    monkeypatch.setenv("OMLX_BASE_PATH", str(tmp_path))
+    (tmp_path / "settings.json").write_text(json.dumps({"server": {"port": 1}}))    # niemand luistert op poort 1
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        assert post("instelling", {"sleutel": "lokaal_server", "waarde": "lmstudio"})["ok"] is False
+        assert "oMLX" in post("instelling", {"sleutel": "lokaal_server", "waarde": "omlx"})["melding"]
+        st = post("lokaal-status", {})
+        assert st["server"] == "omlx" and st["adres"] == "http://127.0.0.1:1" and not st["bereikbaar"]
+        post("instelling", {"sleutel": "lokaal_model", "waarde": "gemma-4-12b-it-4bit"})
+        assert store.instelling("lokaal_model_omlx") == "gemma-4-12b-it-4bit" and store.instelling("lokaal_model") is None
+        data = json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
+        assert data["instellingen"]["lokaal_server"] == "omlx" and data["instellingen"]["lokaal_model"] == "gemma-4-12b-it-4bit"
+        ai = post("ai-gebruik", {"dagen": 7})
+        assert ai["instellingen"]["lokaal_server"] == "omlx"
     finally:
         server.shutdown()

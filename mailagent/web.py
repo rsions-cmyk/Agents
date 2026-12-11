@@ -238,7 +238,8 @@ def ai_overzicht(cfg: Config, store: Store, dagen: int = 7) -> dict:
         "dagen": dagen,
         "instellingen": {"backend": cfg.backend,
                          "claude_model": cfg.claude_code_model if cfg.backend != "api" else cfg.model,
-                         "claude_model_gezien": laatste_claude, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model},
+                         "claude_model_gezien": laatste_claude, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model,
+                         "lokaal_server": cfg.lokaal_server},
         "routes": routes(cfg),
         "per_taak": sorted(per_taak.values(), key=lambda t: -(t["claude"] + t["lokaal"])),
         "per_model": sorted(per_model.values(), key=lambda m: -m["n"]),
@@ -277,7 +278,7 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "oud_tot": oud_tot(cfg, store),
         "oud_ophalen": dict(oud_ophalen or {"bezig": False, "laatste": "", "voortgang": ""}),
         "instellingen": {"anonimiseren": cfg.anonimiseren_aan, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model,
-                         "projectkleuren": projectkleuren(store)},
+                         "lokaal_server": cfg.lokaal_server, "projectkleuren": projectkleuren(store)},
         "categorieen": [{"naam": c["naam"], "kleur": c["kleur"]} for c in categorie_lijst(cfg)],
         "les_categorie": cfg.les_categorie if cfg.les_categorie in categorie_namen(cfg) else None,
         "ai_vandaag": ai_vandaag(store),
@@ -1230,8 +1231,14 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     sleutel, aan = str(v.get("sleutel")), v.get("waarde")
                     if sleutel in ("anonimiseren", "lokaal"):
                         store.zet_instelling(sleutel, "aan" if aan else "uit")
-                    elif sleutel == "lokaal_model":
-                        store.zet_instelling("lokaal_model", str(aan or "") or None)
+                    elif sleutel == "lokaal_model":   # per server bewaard, zodat wisselen je keuze niet wist
+                        from .config import model_sleutel
+                        store.zet_instelling(model_sleutel(cfg.lokaal_server), str(aan or "") or None)
+                    elif sleutel == "lokaal_server":   # Ollama of oMLX
+                        from .config import LOKALE_SERVERS
+                        if aan not in LOKALE_SERVERS:
+                            return self._json({"ok": False, "melding": "Unknown local server"})
+                        store.zet_instelling("lokaal_server", aan)
                     elif sleutel == "categorieen":   # je lijst categorieën: kleur, toevoegen, weghalen
                         from .categorie import schoon
                         lijst_ = schoon(aan if isinstance(aan, list) else [])
@@ -1259,14 +1266,17 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                                if cfg.anonimiseren_aan else "Anonymising is off: email goes to Claude as it is",
                                "lokaal": f"Simple tasks now run on your Mac{(' with ' + cfg.lokaal_model) if cfg.lokaal_model else ''}"
                                if cfg.lokaal_aan else "Everything goes to Claude again",
-                               "lokaal_model": f"Local model: {cfg.lokaal_model}" if cfg.lokaal_model else "Local model: the first one installed"}[sleutel]
-                elif actie == "lokaal-status":   # welke modellen Ollama op deze Mac heeft
-                    from .llm import OllamaLLM
+                               "lokaal_model": f"Local model: {cfg.lokaal_model}" if cfg.lokaal_model else "Local model: the first one installed",
+                               "lokaal_server": f"The local model now runs through {'oMLX' if cfg.lokaal_server == 'omlx' else 'Ollama'}"}[sleutel]
+                elif actie == "lokaal-status":   # welke modellen de gekozen server (Ollama of oMLX) op deze Mac heeft
+                    from .llm import maak_lokaal
+                    lokaal = maak_lokaal(cfg)
+                    uit = {"ok": True, "server": cfg.lokaal_server, "adres": lokaal.adres(), "model": cfg.lokaal_model}
                     try:
-                        modellen = OllamaLLM(cfg).modellen()
-                        return self._json({"ok": True, "bereikbaar": True, "modellen": modellen})
-                    except Exception:
-                        return self._json({"ok": True, "bereikbaar": False, "modellen": []})
+                        return self._json({**uit, "bereikbaar": True, "modellen": lokaal.modellen()})
+                    except Exception as e:
+                        sleutel_ = "API key" in str(e)
+                        return self._json({**uit, "bereikbaar": sleutel_, "sleutel": sleutel_, "modellen": []})
                 elif actie == "overslaan-terug":   # Undo van Skip sender
                     for adres in v.get("adressen", []):
                         store.verwijder_afzender_regel(str(adres))
