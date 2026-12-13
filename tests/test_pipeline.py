@@ -3266,3 +3266,42 @@ def test_ollama_antwoorden_robuust_lezen(omgeving):
     lokaal, g = met(geen_denkstand)
     assert lokaal.deel_afspraken_in([{"nr": 1, "titel": "x"}])[0]["soort"] == "les"
     assert "think" in g[0] and "think" not in g[1]
+
+
+def test_lokaal_model_weet_wie_de_eigenaar_is(omgeving, tmp_path, monkeypatch):
+    """Het lokale model krijgt je naam en adressen en de regels over groepsvragen en eigen toezeggingen; Claude krijgt
+    dezelfde vraag als altijd. De gegevens komen uit config.yaml of één keer uit Apple Mail, en staan dan in de database."""
+    from mailagent.config import ken_eigenaar
+    from mailagent.llm import ClaudeLLM, OllamaLLM, eigenaar_blok
+    from mailagent.sources import applemail
+    cfg, store, bronnen = omgeving
+    cfg.lokaal_aan, cfg.lokaal_model = True, "gemma4:12b"
+    assert eigenaar_blok(cfg) == "" and not cfg.eigenaar_bron
+
+    # uit Apple Mail: naam en adressen van het account
+    monkeypatch.setattr(applemail, "_osascript", lambda script, *a: "Ada Voorbeeld\nAda@Example.org\nada@mail.example\n")
+    bron = applemail.AppleMailBron("werk", "Exchange")
+    assert bron.eigenaar() == ("Ada Voorbeeld", ["ada@example.org", "ada@mail.example"])
+    assert ken_eigenaar(cfg, store, {**bronnen, "werk": bron}) and cfg.eigenaar_bron == "mail"
+    vers = config_mod.laad(cfg.pad)
+    assert not vers.eigenaar_bron
+    config_mod.pas_instellingen_toe(vers, store)   # bewaard: de volgende keer niet opnieuw aan Mail vragen
+    assert vers.eigenaar_naam == "Ada Voorbeeld" and vers.eigenaar_adressen == ["ada@example.org", "ada@mail.example"]
+
+    gestuurd = []
+    def verstuur(pad, data, timeout=300):
+        gestuurd.append(data)
+        return {"message": {"content": json.dumps({"afspraken": []})}, "done_reason": "stop"}
+    OllamaLLM(cfg, verstuur=verstuur).deel_afspraken_in([{"nr": 1, "titel": "x"}])
+    system = gestuurd[0]["messages"][0]["content"]
+    assert system.startswith("De eigenaar van deze mailbox") and "Ada Voorbeeld (ada@example.org, ada@mail.example)" in system
+    assert "namens de eigenaar" in system and "vraag aan de eigenaar" in system and "toegezegd" in system
+    assert ClaudeLLM(cfg)._systeem("vraag") == "vraag"   # Claude: niets erbij
+
+    # config.yaml gaat voor wat Mail zegt
+    tekst = cfg.pad.read_text() + "\neigenaar:\n  naam: Bea Test\n  adressen: [bea@example.org]\n"
+    cfg.pad.write_text(tekst)
+    uit_yaml = config_mod.laad(cfg.pad)
+    config_mod.pas_instellingen_toe(uit_yaml, store)
+    assert (uit_yaml.eigenaar_naam, uit_yaml.eigenaar_adressen, uit_yaml.eigenaar_bron) == ("Bea Test", ["bea@example.org"], "config")
+    assert ken_eigenaar(uit_yaml, store, {})   # al bekend: Mail wordt niet gevraagd

@@ -166,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger().setLevel(logging.WARNING)
         if args.server and args.server != cfg.lokaal_server:
             zet_lokaal(cfg, args.server, store.instelling(model_sleutel(args.server)))
+        from .config import ken_eigenaar
+        ken_eigenaar(cfg, store, bronnen)   # de lokale modellen krijgen te horen wie de eigenaar is
         print("attaché compares the local model with Claude's earlier answers. Nothing goes to Claude and nothing "
               "changes in your email.", flush=True)
         try:

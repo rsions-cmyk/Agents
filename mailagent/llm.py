@@ -177,6 +177,7 @@ class ClaudeLLM:
         Elke vraag komt in het logboek van modelgebruik: wanneer, waarvoor, welk model en hoe lang, zonder tekst."""
         taak = sys._getframe(1).f_code.co_name
         tekst = anonimiseer(self.cfg, gebruiker)
+        system = self._systeem(system)
         begin, fout, uit = time.monotonic(), None, None
         try:
             uit = self._stuur(system, tekst, schema, effort)
@@ -190,6 +191,10 @@ class ClaudeLLM:
 
     def standaard_model(self) -> str:
         return self.cfg.model
+
+    def _systeem(self, system: str) -> str:
+        """Claude krijgt de vraag zoals hij is; het lokale model krijgt er wie de eigenaar is bij (OllamaLLM)."""
+        return system
 
     def _noteer(self, taak: str, seconden: float, fout, tekens_in: int, tekens_uit: int) -> None:
         if not getattr(self, "logboek", None):
@@ -546,6 +551,21 @@ class ClaudeCodeLLM(ClaudeLLM):
 OLLAMA_ADRES = "http://localhost:11434"
 
 
+def eigenaar_blok(cfg: Config) -> str:
+    """Wie de eigenaar is, voor de lokale modellen. Claude leidt dat uit de mail af; kleinere modellen haalden in de
+    vergelijking door elkaar wie wie is (een concept namens een ander, een collega als 'the owner') en zagen een vraag
+    aan de hele groep of een eigen toezegging niet als werk. Gaat alleen naar het model op deze Mac."""
+    naam, adressen = getattr(cfg, "eigenaar_naam", None), list(getattr(cfg, "eigenaar_adressen", None) or [])
+    if not (naam or adressen):
+        return ""
+    wie = (naam or "de eigenaar") + (f" ({', '.join(adressen)})" if adressen else "")
+    return (f"De eigenaar van deze mailbox, voor wie je werkt, is {wie}. Overal waar 'de eigenaar' staat, gaat het om "
+            "deze persoon en om niemand anders in de mail. Mail van deze adressen schreef de eigenaar zelf. Een "
+            "concept-antwoord schrijf je altijd namens de eigenaar, nooit namens een ander in de draad. Een vraag aan "
+            "een groep waarin de eigenaar zit (zoals 'Hi all' of 'Can everyone'), is ook een vraag aan de eigenaar. "
+            "Iets wat de eigenaar zelf heeft toegezegd en nog niet gedaan heeft, is een taak voor de eigenaar.")
+
+
 def _omlx_instellingen() -> dict:
     """oMLX's eigen settings.json op deze Mac, gezocht zoals oMLX het zelf doet: OMLX_BASE_PATH, dan het
     bestand base-path van de Mac-app, dan ~/.omlx. Hieruit komen de poort en, als je er een zette, de API-sleutel."""
@@ -613,6 +633,10 @@ class OllamaLLM(ClaudeLLM):
 
     def standaard_model(self) -> str:
         return self.cfg.lokaal_model or "local model"
+
+    def _systeem(self, system: str) -> str:
+        blok = eigenaar_blok(self.cfg)
+        return f"{blok}\n\n{system}" if blok else system
 
     def adres(self) -> str:
         return lokaal_adres(self.cfg)

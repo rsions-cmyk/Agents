@@ -1153,6 +1153,9 @@ def run(cfg: Config, store: Store, bronnen: dict, llm: LLM, dagen: int | None = 
             return cache["ag"]
     with ronde_slot(store), aanleiding("ronde"):
         pas_instellingen_toe(cfg, store)
+        if getattr(cfg, "lokaal_aan", False):   # wie de eigenaar is, voor de lokale modellen (eenmalig uit Mail)
+            from .config import ken_eigenaar
+            ken_eigenaar(cfg, store, bronnen)
         if not store.instelling("categorieen_ingedeeld"):   # eenmalig: mail en taken van vóór de categorieën
             try:
                 from .categorie import deel_bestaande_in

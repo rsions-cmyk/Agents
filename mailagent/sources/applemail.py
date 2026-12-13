@@ -646,6 +646,26 @@ end run
 '''
 
 
+SCRIPT_EIGENAAR = r'''
+on run argv
+    tell application "Mail"
+        set a to account (item 1 of argv)
+        set uit to ""
+        try
+            set uit to (full name of a) as text
+        end try
+        set uit to uit & linefeed
+        try
+            repeat with adr in (email addresses of a)
+                set uit to uit & (adr as text) & linefeed
+            end repeat
+        end try
+    end tell
+    return uit
+end run
+'''
+
+
 def _osascript(script: str, *args: str) -> str:
     try:
         r = subprocess.run(["osascript", "-", *args], input=script, capture_output=True, text=True, timeout=600)
@@ -665,6 +685,12 @@ class AppleMailBron:
         if verzonden is None:   # Gmail of Exchange, af te leiden uit de andere mappen
             verzonden = "[Gmail]/Sent Mail" if archief.startswith("[Gmail]") or prullenbak.startswith("[Gmail]") else "Sent Items"
         self.mappen = {"archief": archief, "prullenbak": prullenbak, "verzonden": verzonden}
+
+    def eigenaar(self) -> tuple[str, list[str]]:
+        """Je naam en adressen zoals ze bij dit account in Mail staan (voor de lokale modellen)."""
+        regels = _osascript(SCRIPT_EIGENAAR, self.account).splitlines()
+        naam = regels[0].strip() if regels else ""
+        return naam, [r.strip().lower() for r in regels[1:] if "@" in r]
 
     def recente(self, seconden: int) -> list[tuple[str, str, str]]:
         """Snel, zonder inhoud: (id, afzender, onderwerp) van mail die de laatste `seconden` binnenkwam."""

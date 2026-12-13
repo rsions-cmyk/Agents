@@ -288,6 +288,16 @@ def zelftest(cfg, store, bronnen: dict, llm=None, met_claude: bool = True, uit=p
             except Exception as e:
                 v.zet("fout", naam, f"runs with {len(modellen)} models, but the test question to {model}"
                       f"{'' if cfg.lokaal_model else ' (the first one; none chosen in Settings)'} failed: {_kort(e, 400)}")
+    if cfg.lokaal_aan:   # wie de eigenaar is; zonder naam, want dit verslag plak je soms ergens anders
+        from .config import ken_eigenaar
+        ken_eigenaar(cfg, store, bronnen)
+        n = len(cfg.eigenaar_adressen or [])
+        if cfg.eigenaar_bron:
+            v.zet("ok", "owner", f"the local model knows who you are: {'your name and ' if cfg.eigenaar_naam else ''}"
+                  f"{n} address{'es' if n != 1 else ''}, from {'config.yaml' if cfg.eigenaar_bron == 'config' else 'Apple Mail'}")
+        else:
+            v.zet("let", "owner", "the local model doesn't know who you are yet. attaché asks Apple Mail at the next mail "
+                  "round; you can also set eigenaar: in config.yaml")
     if cfg.lokaal_aan and cfg.lokaal_server == "omlx":   # Ollama die nog een model vasthoudt, laat oMLX minder geheugen
         from .llm import ollama_bezet
         bezet = ollama_bezet()

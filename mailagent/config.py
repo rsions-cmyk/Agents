@@ -55,6 +55,9 @@ class Config:
     lokaal_url: str | None = None           # leeg: de standaard van die server
     lokaal_yaml: dict = field(default_factory=dict)   # wat config.yaml onder lokaal: zegt, voor als je wisselt
     lokale_taken: list = field(default_factory=lambda: ["deel_afspraken_in", "verwacht_antwoord"])   # eerst lokaal (AI use)
+    eigenaar_naam: str | None = None        # wie de mailbox heeft; alleen voor de lokale modellen (eigenaar_blok)
+    eigenaar_adressen: list = field(default_factory=list)
+    eigenaar_bron: str | None = None        # config (uit config.yaml) of mail (uit de accounts in Apple Mail)
     meldingen_aan: bool = True
     meldingen_minuten: int = 15
     ochtend_aan: bool = True
@@ -157,6 +160,14 @@ def laad(pad: str | Path = "config.yaml") -> Config:
         project_categorie=dict(ruw.get("categorie_per_project") or {"onderwijs": "Teaching", "onderzoek": "Research",
                                                                      "istte": "ISTTE"}),
     )
+    eigenaar = ruw.get("eigenaar") or {}
+    if isinstance(eigenaar, dict):
+        cfg.eigenaar_naam = str(eigenaar.get("naam") or "").strip() or None
+        adressen = eigenaar.get("adressen") or []
+        cfg.eigenaar_adressen = [str(a).strip().lower() for a in ([adressen] if isinstance(adressen, str) else adressen)
+                                 if "@" in str(a)]
+        if cfg.eigenaar_naam or cfg.eigenaar_adressen:
+            cfg.eigenaar_bron = "config"
     zet_lokaal(cfg, cfg.lokaal_yaml["server"])
     return cfg
 
@@ -203,6 +214,15 @@ def pas_instellingen_toe(cfg: Config, store) -> None:
                 cfg.lokale_taken = [str(x) for x in lijst]
         except ValueError:
             pass
+    e = store.instelling("eigenaar")   # eenmalig uit Apple Mail gehaald (ken_eigenaar); config.yaml gaat voor
+    if e and not cfg.eigenaar_bron:
+        try:
+            d = json.loads(e)
+            cfg.eigenaar_naam = d.get("naam") or None
+            cfg.eigenaar_adressen = [a for a in (d.get("adressen") or []) if "@" in str(a)]
+            cfg.eigenaar_bron = "mail" if (cfg.eigenaar_naam or cfg.eigenaar_adressen) else None
+        except (ValueError, AttributeError):
+            pass
     c = store.instelling("categorieen")   # je lijst uit Settings: namen, kleuren, toegevoegd of weggehaald
     if c:
         from .categorie import schoon
@@ -212,6 +232,28 @@ def pas_instellingen_toe(cfg: Config, store) -> None:
             lijst = []
         if lijst:
             cfg.categorieen = lijst
+
+
+def ken_eigenaar(cfg: Config, store, bronnen: dict) -> bool:
+    """Je naam en adressen voor de lokale modellen. Staan ze niet in config.yaml, dan vraagt de app ze één keer aan
+    Apple Mail (naam en adressen van je accounts) en bewaart ze in de database, op deze Mac."""
+    if cfg.eigenaar_bron:
+        return True
+    naam, adressen = None, []
+    for bron in (bronnen or {}).values():
+        if not hasattr(bron, "eigenaar"):
+            continue
+        try:
+            n, a = bron.eigenaar()
+        except Exception:
+            continue
+        naam = naam or (n or None)
+        adressen += [x for x in a if x not in adressen]
+    if not (naam or adressen):
+        return False
+    store.zet_instelling("eigenaar", json.dumps({"naam": naam, "adressen": adressen}))
+    cfg.eigenaar_naam, cfg.eigenaar_adressen, cfg.eigenaar_bron = naam, adressen, "mail"
+    return True
 
 
 def anonimiseer(cfg: Config, tekst: str) -> str:

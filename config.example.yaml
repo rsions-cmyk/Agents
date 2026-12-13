@@ -127,6 +127,12 @@ anonimiseren:
 #   server: ollama                 # or omlx
 #   model: qwen3:8b
 #   url: http://localhost:11434    # only when the server listens elsewhere; oMLX: http://127.0.0.1:8000
+# The local model is told who you are, so it doesn't mix you up with others in a thread. attaché asks Apple Mail
+# for your name and addresses once and keeps them in its database on this Mac. Only set them here to override that.
+# Claude doesn't get this block.
+# eigenaar:
+#   naam: Your Name
+#   adressen: [you@example.org]
 
 # Calendar for 'Create and schedule task'. Your Exchange calendar must be in the Calendar app;
 # events the app creates there also appear in Outlook. Look up the names with:
