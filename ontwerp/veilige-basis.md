@@ -1,6 +1,6 @@
 # attaché als veilige basis voor automatisering en agents
 
-Richtlijn voor later, nog niets van gebouwd. Op den duur moet attaché een veilige basis zijn voor meer automatisering en voor agents zoals Claude Code of Hermes. Dit document legt de regels vast waaraan elke uitbreiding moet voldoen. Hoort bij `leren-van-wijzigingen.md` en `chat-over-concept.md`.
+Richtlijn voor elke uitbreiding. Stap 3 uit de volgorde onderaan (regel 3, met nieuwsbrieven archiveren) is gebouwd op 13 december 2026, de andere stappen nog niet. Op den duur moet attaché een veilige basis zijn voor meer automatisering en voor agents zoals Claude Code of Hermes. Dit document legt de regels vast waaraan elke uitbreiding moet voldoen. Hoort bij `leren-van-wijzigingen.md` en `chat-over-concept.md`.
 
 ## Waarom regels vooraf
 
@@ -15,6 +15,7 @@ Elke nieuwe automatisering voegt een uitzondering toe. Zonder vaste regels verdw
 - **Verzenden.** attaché verstuurt alleen na een bevestigde klik in de app. De automatische rondes kunnen niet verzenden. Met Reply in Mail verstuur je zelf vanuit Apple Mail.
 - **Terugdraaien.** Done, Dismiss en verplaatsen hebben Undo.
 - **Logboek.** De tabel `log` houdt bij wat er met elke mail is gebeurd.
+- **Automatische acties.** Nieuwsbrieven archiveren van afzenders die jij bevestigde, met een logboek in de app, Undo, een daglimiet en een schakelaar (regel 3).
 - **Server.** De app is alleen bereikbaar op 127.0.0.1, dus alleen vanaf je eigen Mac. Elk verzoek moet een sessiesleutel meesturen, de server weigert een onbekend adres (tegen DNS-rebinding) en een POST van een andere website.
 
 ## Regel 1: lezen en handelen gescheiden
@@ -38,6 +39,8 @@ Komt een gegeven van een actie uit een mail, dan wordt die actie altijd een voor
 - Elke automatische actie komt in een logboek dat je in de app kunt lezen, met de vraag "wat heeft attaché vandaag gedaan" als uitgangspunt, en met Undo bij elke actie.
 - Er komt een daglimiet van 50 automatische acties. Wordt die overschreden, dan stopt de automatisering voor die dag en meldt attaché dat.
 - Onder Settings komt één schakelaar die alle automatisering stopt. Wat je zelf doet in de app blijft werken.
+
+Gebouwd op 13 december 2026. Elke automatische actie komt in de tabel `auto_acties`. Het venster Automatic actions toont vandaag en de twee weken ervoor, met Undo, en opent vanuit Tidy up en vanuit Settings. De daglimiet telt ook acties die je met Undo terugdraaide. De schakelaar heet Allow automatic actions en stopt alles wat in dat logboek komt. Sorteren valt er niet onder, want dat verplaatst geen mail. Archiveren na een antwoord valt er ook niet onder, want dat volgt op je eigen klik en heeft een eigen instelling (`opbergen_na_afhandelen`).
 
 ## Regel 4: één ingang voor agents
 
@@ -88,12 +91,14 @@ Besloten op 28 november 2026. Deze actie past bij regel 1. Ze blijft binnen Mail
 
 **Grenzen.** De daglimiet van 50 acties geldt ook hier. Wordt die overschreden, dan stopt het archiveren voor die dag en meldt attaché dat. Onder Settings staat de schakelaar Archive newsletters automatically. Die staat uit tot je hem zelf aanzet.
 
+**Gebouwd** op 13 december 2026, in `mailagent/automatisch.py`. Ongeopend betekent hier dat je de mail niet in attaché opende. attaché ziet niet of je hem in Mail las. Het tellen gebruikt wat attaché al bewaarde, dus mail die je in de meetperiode ongelezen archiveerde, telt mee. Voor mail van vóór deze versie herkent attaché een nieuwsbrief aan de reden die het noteerde bij het overslaan. De bulkmarkering zelf bewaart attaché pas vanaf deze versie.
+
 **Bouwen.** Samen met het logboek, de daglimiet en de schakelaar uit regel 3, want zonder die drie mag er niets automatisch gebeuren. Deze actie is klein en scheelt elke dag tijd. Daarom kan ze direct na de twee weken meten komen, vóór het leren van je wijzigingen. Het tellen uit stap 1 kan al in de meetperiode beginnen, want dat verandert niets aan je mail.
 
 ## Volgorde
 
 1. De test op de Mac (zondag 29 november 2026).
 2. Twee weken meten (`leren-van-wijzigingen.md`, stap 1), en tellen welke afzenders je ongelezen archiveert.
-3. Het logboek in de app, de daglimiet en de schakelaar (regel 3), met nieuwsbrieven archiveren als eerste automatische actie.
+3. Het logboek in de app, de daglimiet en de schakelaar (regel 3), met nieuwsbrieven archiveren als eerste automatische actie. Gebouwd op 13 december 2026.
 4. Leren van je wijzigingen, en eventueel de chat over het concept.
 5. De ingang voor agents (regel 4), met de oplossing voor het bekende gat.

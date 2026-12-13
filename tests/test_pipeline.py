@@ -2130,7 +2130,8 @@ def test_menu_instellingen_via_de_app(omgeving):
         assert "Anonymising is off" in post("instelling", {"sleutel": "anonimiseren", "waarde": False})["melding"]
         data = json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
         assert data["instellingen"] == {"anonimiseren": False, "lokaal": False, "lokaal_model": None,
-                                        "lokaal_server": "ollama", "projectkleuren": {}}
+                                        "lokaal_server": "ollama", "projectkleuren": {}, "automatisch": True,
+                                        "nieuwsbrieven_archiveren": False}   # nieuwsbrieven: uit tot je hem aanzet
         assert store.instelling("anonimiseren") == "uit"                         # ook de rondes zien het
         st = post("lokaal-status", {})                                            # hier draait geen Ollama
         assert st["server"] == "ollama" and not st["bereikbaar"] and st["modellen"] == []
@@ -3333,3 +3334,178 @@ def test_lokaal_model_beschrijft_eerst_en_kiest_dan(omgeving):
                  datum=datetime.now(), tekst="Kun je dit bekijken?")
     s = OllamaLLM(cfg, verstuur=verstuur).sorteer(mail, mail.tekst, None)
     assert s.actie == "antwoorden" and list(gestuurd[0]["format"]["properties"])[0] == "samenvatting"
+
+
+def _nieuwsbrief(pad, naam, van, onderwerp, mid, extra=""):
+    (pad / naam).write_text(
+        f"From: {van}\nTo: x@buas.nl\nSubject: {onderwerp}\nDate: Fri, 20 Nov 2026 06:30:00 +0100\n"
+        f"Message-ID: <{mid}>\nList-Unsubscribe: <https://example.org/afmelden>\n{extra}\nNieuws.\n")
+
+
+def test_nieuwsbrieven_automatisch_archiveren(omgeving, monkeypatch):
+    """Alleen als beide kloppen: afzender op je lijst en herkend als nieuwsbrief. Nooit een antwoord op je eigen mail,
+    nooit met de schakelaar uit. Ongelezen, in het logboek, met Undo, en een daglimiet met één melding."""
+    from mailagent import automatisch
+    cfg, store, bronnen = omgeving
+    pad = bronnen["test"].pad
+    _nieuwsbrief(pad, "20-a.eml", "Mantel <nieuws@mantel.example>", "Sale week 1", "n1@mantel.example")
+    _nieuwsbrief(pad, "21-b.eml", "Ander <info@ander.example>", "Ander nieuws", "n2@ander.example")
+    _nieuwsbrief(pad, "22-c.eml", "Mantel <nieuws@mantel.example>", "Re: je vraag", "n3@mantel.example",
+                 "In-Reply-To: <mijn-vraag@buas.nl>\n")
+    (pad / "23-d.eml").write_text("From: Mantel <nieuws@mantel.example>\nTo: x@buas.nl\nSubject: Persoonlijk\n"
+                                  "Date: Fri, 20 Nov 2026 06:31:00 +0100\nMessage-ID: <n4@mantel.example>\n\nHoi.\n")
+    store.db.execute("INSERT INTO verstuurd(message_id, bron) VALUES ('mijn-vraag@buas.nl', 'test')")
+    store.zet_auto_afzender("nieuws@mantel.example", "aan", "jij")
+    oproepen = []
+    echt = bronnen["test"].verplaats
+    def verplaats(ids, doel, message_ids=None, gelezen=True):
+        oproepen.append((list(ids), doel, gelezen))
+        return echt(ids, doel, message_ids)
+    monkeypatch.setattr(bronnen["test"], "verplaats", verplaats)
+
+    # schakelaar uit (standaard): niets
+    assert cfg.nieuwsbrieven_archiveren is False
+    run(cfg, store, bronnen, NepLLM())
+    items = {r["onderwerp"]: r for r in store.items()}
+    assert items["Sale week 1"]["status"] == "genegeerd" and not oproepen
+
+    # aan: alleen de nieuwsbrief van Mantel, ongelezen
+    _nieuwsbrief(pad, "24-e.eml", "Mantel <nieuws@mantel.example>", "Sale week 2", "n5@mantel.example")
+    _nieuwsbrief(pad, "25-f.eml", "Ander <info@ander.example>", "Ander nieuws 2", "n6@ander.example")
+    _nieuwsbrief(pad, "26-g.eml", "Mantel <nieuws@mantel.example>", "Re: nog een vraag", "n7@mantel.example",
+                 "References: <iets@x> <mijn-vraag@buas.nl>\n")
+    store.zet_instelling("nieuwsbrieven_archiveren", "aan")
+    config_mod.pas_instellingen_toe(cfg, store)
+    run(cfg, store, bronnen, NepLLM())
+    items = {r["onderwerp"]: r for r in store.items()}
+    assert items["Sale week 2"]["status"] == "gearchiveerd" and (pad / "_archief" / "24-e.eml").exists()
+    assert oproepen == [(["24-e.eml"], "archief", False)]
+    assert items["Ander nieuws 2"]["status"] == "genegeerd"                       # niet op je lijst
+    assert items["Re: nog een vraag"]["status"] != "gearchiveerd"                 # antwoord op je eigen mail
+    acties = store.auto_acties("2000-01-01")
+    assert len(acties) == 1 and acties[0]["adres"] == "nieuws@mantel.example"
+    o = automatisch.overzicht(cfg, store)
+    assert o["vandaag"] == 1 and o["acties"][0]["kan_ongedaan"] and o["acties"][0]["onderwerp"] == "Sale week 2"
+
+    # Undo: terug in de inbox en in Tidy up
+    assert automatisch.maak_ongedaan(store, bronnen, acties[0]["id"]).startswith("Back in your inbox")
+    assert (pad / "24-e.eml").exists() and store.item(items["Sale week 2"]["id"])["status"] == "genegeerd"
+    o = automatisch.overzicht(cfg, store)
+    assert o["vandaag"] == 0 and o["acties"][0]["ongedaan"] and not o["acties"][0]["kan_ongedaan"]
+
+    # de grote schakelaar uit: niets, ook met nieuwsbrieven aan
+    store.zet_instelling("automatisch", "uit")
+    config_mod.pas_instellingen_toe(cfg, store)
+    _nieuwsbrief(pad, "27-h.eml", "Mantel <nieuws@mantel.example>", "Sale week 3", "n8@mantel.example")
+    run(cfg, store, bronnen, NepLLM())
+    assert {r["onderwerp"]: r for r in store.items()}["Sale week 3"]["status"] == "genegeerd"
+
+    # daglimiet: vol, dan niets meer en één melding
+    store.zet_instelling("automatisch", "aan")
+    config_mod.pas_instellingen_toe(cfg, store)
+    for _ in range(automatisch.DAGLIMIET - 2):   # plus Sale week 2: ook teruggedraaid telt hij mee; nog één over
+        store.nieuwe_auto_actie("archief", None, "x@example.org", "test")
+    meldingen = []
+    monkeypatch.setattr("mailagent.melding.meld", lambda titel, tekst: meldingen.append(titel))
+    _nieuwsbrief(pad, "28-i.eml", "Mantel <nieuws@mantel.example>", "Sale week 4", "n9@mantel.example")
+    _nieuwsbrief(pad, "29-j.eml", "Mantel <nieuws@mantel.example>", "Sale week 5", "n10@mantel.example")
+    run(cfg, store, bronnen, NepLLM())
+    items = {r["onderwerp"]: r for r in store.items()}
+    gearchiveerd = [o for o in ("Sale week 4", "Sale week 5") if items[o]["status"] == "gearchiveerd"]
+    assert len(gearchiveerd) == 1 and meldingen == ["Automatic archiving stopped for today"]
+    assert automatisch.overzicht(cfg, store)["limiet_bereikt"]
+    _nieuwsbrief(pad, "30-k.eml", "Mantel <nieuws@mantel.example>", "Sale week 6", "n11@mantel.example")
+    run(cfg, store, bronnen, NepLLM())
+    assert {r["onderwerp"]: r for r in store.items()}["Sale week 6"]["status"] == "genegeerd" and len(meldingen) == 1
+
+
+def test_voorstel_na_drie_keer_ongelezen_archiveren(omgeving):
+    """Na drie keer ongelezen archiveren in Tidy up stelt attaché de afzender voor; niet als je hem opende, niet voor
+    een belangrijke afzender, niet als hun mail nooit als nieuwsbrief herkend werd, en een Nee komt niet terug."""
+    from mailagent import automatisch
+    from mailagent.pipeline import verplaats_items
+    cfg, store, bronnen = omgeving
+    pad = bronnen["test"].pad
+    for n in range(3):
+        _nieuwsbrief(pad, f"40-{n}.eml", "Krant <post@krant.example>", f"Krant {n}", f"k{n}@krant.example")
+        _nieuwsbrief(pad, f"41-{n}.eml", "Blad <post@blad.example>", f"Blad {n}", f"b{n}@blad.example")
+    for n in range(2):
+        _nieuwsbrief(pad, f"42-{n}.eml", "Weinig <post@weinig.example>", f"Weinig {n}", f"w{n}@weinig.example")
+    run(cfg, store, bronnen, NepLLM())
+    items = {r["onderwerp"]: r for r in store.items()}
+    store.zet_gelezen(items["Blad 0"]["id"])   # één Blad geopend: dan maar twee ongelezen
+    ids = [items[o]["id"] for o in items if o.startswith(("Krant", "Blad", "Weinig"))]
+    verplaats_items(store, bronnen, ids, "archief")
+    v = automatisch.voorstellen(cfg, store)
+    assert [x["adres"] for x in v] == ["post@krant.example"] and v[0]["aantal"] == 3 and v[0]["naam"] == "Krant"
+    store.zet_auto_afzender("post@krant.example", "nee", "voorstel")
+    assert automatisch.voorstellen(cfg, store) == []
+    store.zet_auto_afzender("post@krant.example", "aan", "voorstel")
+    assert automatisch.overzicht(cfg, store)["afzenders"][0]["adres"] == "post@krant.example"
+    # belangrijk: nooit voorstellen
+    store.zet_auto_afzender("post@krant.example", "gestopt", "jij")
+    store.db.execute("DELETE FROM auto_afzenders"); store.db.commit()
+    cfg.belangrijk = ["@krant.example"]
+    assert automatisch.voorstellen(cfg, store) == []
+
+
+def test_automatisch_via_de_app(omgeving):
+    """Always archive vanuit Tidy up, de schakelaars in Settings, het logboek met Undo en Stop for this sender."""
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    pad = bronnen["test"].pad
+    _nieuwsbrief(pad, "50-a.eml", "Mantel <nieuws@mantel.example>", "Sale week 1", "a1@mantel.example")
+    run(cfg, store, bronnen, NepLLM())
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        data = lambda: json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
+        d = data()
+        brief = next(i for i in d["overgeslagen"] if i["onderwerp"] == "Sale week 1")
+        assert brief["nieuwsbrief"] is True and not any(i["nieuwsbrief"] for i in d["info"])
+        assert d["automatisch"]["vandaag"] == 0 and d["automatisch"]["afzenders"] == []
+
+        # Always archive in het leespaneel: op je lijst, maar de schakelaar staat nog uit
+        j = post("auto-afzender", {"id": brief["id"], "keuze": "altijd"})
+        assert j["ok"] and "switch on Archive newsletters automatically" in j["melding"]
+        assert j["automatisch"]["afzenders"] == ["nieuws@mantel.example"] and store.auto_afzender("nieuws@mantel.example")["door"] == "jij"
+        j = post("instelling", {"sleutel": "nieuwsbrieven_archiveren", "waarde": True})
+        assert j["ok"] and j["instellingen"]["nieuwsbrieven_archiveren"] and "next rounds" in j["melding"]
+        assert store.instelling("nieuwsbrieven_archiveren") == "aan"
+
+        # de volgende ronde archiveert; Tidy up telt hem
+        _nieuwsbrief(pad, "51-b.eml", "Mantel <nieuws@mantel.example>", "Sale week 2", "a2@mantel.example")
+        run(cfg, store, bronnen, NepLLM())
+        assert data()["automatisch"]["vandaag"] == 1
+        o = post("auto-overzicht", {})
+        assert [a["onderwerp"] for a in o["acties"]] == ["Sale week 2"] and o["acties"][0]["kan_ongedaan"]
+
+        # Undo en Stop for this sender
+        j = post("auto-ongedaan", {"id": o["acties"][0]["id"]})
+        assert j["ok"] and j["melding"].startswith("Back in your inbox") and j["acties"][0]["ongedaan"]
+        assert (pad / "51-b.eml").exists() and data()["automatisch"]["vandaag"] == 0
+        assert not post("auto-ongedaan", {"id": 9999})["ok"]
+        j = post("auto-afzender", {"adres": "nieuws@mantel.example", "keuze": "stop"})
+        assert j["ok"] and j["automatisch"]["afzenders"] == [] and j["afzenders"] == []
+        assert store.auto_afzender("nieuws@mantel.example")["stand"] == "gestopt"
+
+        # een belangrijke afzender nooit; onbekende keuzes en adressen niet
+        cfg.belangrijk = ["@mantel.example"]
+        assert not post("auto-afzender", {"adres": "nieuws@mantel.example", "keuze": "ja"})["ok"]
+        assert not post("auto-afzender", {"adres": "geen-adres", "keuze": "ja"})["ok"]
+        assert not post("auto-afzender", {"adres": "a@b.example", "keuze": "misschien"})["ok"]
+
+        # de grote schakelaar
+        j = post("instelling", {"sleutel": "automatisch", "waarde": False})
+        assert j["ok"] and j["melding"].startswith("All automatic actions stopped") and not j["automatisch"]["aan"]
+        assert data()["instellingen"]["automatisch"] is False and store.instelling("automatisch") == "uit"
+    finally:
+        server.shutdown()

@@ -156,6 +156,21 @@ CREATE TABLE IF NOT EXISTS ai_gebruik (   -- elke vraag aan een model: alleen wa
     tekens_in INTEGER,
     tekens_uit INTEGER
 );
+CREATE TABLE IF NOT EXISTS auto_afzenders (   -- van wie attaché nieuwsbrieven zelf archiveert (ontwerp/veilige-basis.md)
+    adres TEXT PRIMARY KEY,          -- e-mailadres in kleine letters
+    stand TEXT NOT NULL,             -- aan | nee (voorstel afgewezen, komt niet terug) | gestopt (Stop for this sender)
+    door TEXT NOT NULL,              -- voorstel (Yes op een voorstel) | jij (Always archive in Tidy up)
+    tijd TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auto_acties (      -- logboek van alles wat attaché zelf deed, met Undo (regel 3)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tijd TEXT NOT NULL,
+    soort TEXT NOT NULL,             -- archief
+    item_id INTEGER,
+    adres TEXT,
+    reden TEXT,
+    ongedaan TEXT                    -- wanneer je Undo koos
+);
 """
 
 PRIO_VOLGORDE = "CASE prioriteit WHEN 'hoog' THEN 0 WHEN 'normaal' THEN 1 ELSE 2 END"
@@ -167,6 +182,11 @@ OPEN_STATUSSEN = ("wacht", "fout", "handmatig", "ter_info", "genegeerd", "oud") 
 def normaal_message_id(mid: Optional[str]) -> str:
     """Message-ID zonder punthaken en hoofdletters: Apple Mail en de mail zelf schrijven het niet altijd gelijk."""
     return (mid or "").strip().strip("<>").strip().lower()
+
+
+def _adres(van: Optional[str]) -> str:
+    from email.utils import parseaddr
+    return (parseaddr(van or "")[1] or van or "").strip().lower()
 
 
 def nu() -> str:
@@ -216,8 +236,11 @@ class Store:
         for kolom in ("tekst", "concept"):   # wat je schreef, en een herinnering die Claude voorstelde
             if kolom not in wachtkolommen:
                 self.db.execute(f"ALTER TABLE wacht_op ADD COLUMN {kolom} TEXT")
-        if "verwijzingen" not in {r["name"] for r in self.db.execute("PRAGMA table_info(mails)")}:
+        mailkolommen = {r["name"] for r in self.db.execute("PRAGMA table_info(mails)")}
+        if "verwijzingen" not in mailkolommen:
             self.db.execute("ALTER TABLE mails ADD COLUMN verwijzingen TEXT")   # In-Reply-To en References
+        if "bulk" not in mailkolommen:
+            self.db.execute("ALTER TABLE mails ADD COLUMN bulk INTEGER")   # 1: herkend als nieuwsbrief (afmeldlink)
         # mail met een open taak hoort niet meer in Beoordelen (oudere versies lieten hem staan)
         self.db.execute("UPDATE items SET status='taak' WHERE status IN ('wacht','fout','handmatig') "
                         "AND id IN (SELECT item_id FROM taken WHERE klaar=0 AND item_id IS NOT NULL)")
@@ -229,6 +252,65 @@ class Store:
         except sqlite3.IntegrityError:
             pass
         self.db.commit()
+
+    # --- automatische acties (ontwerp/veilige-basis.md, regel 3) --------------------
+    def auto_afzender(self, adres: str) -> Optional[sqlite3.Row]:
+        return self.db.execute("SELECT * FROM auto_afzenders WHERE adres=?", ((adres or "").lower(),)).fetchone()
+
+    def auto_afzenders(self, stand: str = "aan") -> list:
+        return self.db.execute("SELECT * FROM auto_afzenders WHERE stand=? ORDER BY adres", (stand,)).fetchall()
+
+    def zet_auto_afzender(self, adres: str, stand: str, door: str) -> None:
+        self.db.execute("INSERT INTO auto_afzenders(adres, stand, door, tijd) VALUES(?,?,?,?) ON CONFLICT(adres) DO "
+                        "UPDATE SET stand=excluded.stand, door=excluded.door, tijd=excluded.tijd",
+                        ((adres or "").lower(), stand, door, nu()))
+        self.db.commit()
+
+    def nieuwe_auto_actie(self, soort: str, item_id: Optional[int], adres: str, reden: str) -> int:
+        c = self.db.execute("INSERT INTO auto_acties(tijd, soort, item_id, adres, reden) VALUES(?,?,?,?,?)",
+                            (nu(), soort, item_id, (adres or "").lower(), reden))
+        self.db.commit()
+        return c.lastrowid
+
+    def auto_acties(self, sinds: str) -> list:
+        """Wat attaché zelf deed sinds `sinds` (ISO-tijd), nieuwste eerst, met onderwerp en afzender."""
+        return self.db.execute(
+            "SELECT a.*, m.onderwerp, m.van, i.status FROM auto_acties a LEFT JOIN items i ON i.id=a.item_id "
+            "LEFT JOIN mails m ON m.sleutel=i.sleutel WHERE a.tijd >= ? ORDER BY a.id DESC", (sinds,)).fetchall()
+
+    def auto_acties_sinds(self, sinds: str) -> int:
+        """Voor de daglimiet: ook wat je met Undo terugdraaide telt mee, want attaché deed het wel."""
+        return self.db.execute("SELECT COUNT(*) FROM auto_acties WHERE tijd >= ?", (sinds,)).fetchone()[0]
+
+    def auto_actie(self, actie_id: int) -> Optional[sqlite3.Row]:
+        return self.db.execute("SELECT * FROM auto_acties WHERE id=?", (actie_id,)).fetchone()
+
+    def auto_ongedaan(self, actie_id: int) -> None:
+        self.db.execute("UPDATE auto_acties SET ongedaan=? WHERE id=?", (nu(), actie_id))
+        self.db.commit()
+
+    def ongelezen_gearchiveerd(self) -> list:
+        """Mail die je zelf archiveerde vanuit Tidy up zonder hem in attaché te openen (niet wat attaché zelf deed),
+        met of hij als nieuwsbrief herkend was."""
+        return self.db.execute(
+            "SELECT i.id, m.van, (COALESCE(m.bulk, 0) = 1 OR i.reden LIKE 'newsletter or advertising%') AS nieuwsbrief "
+            "FROM items i JOIN mails m USING(sleutel) WHERE i.status='gearchiveerd' "
+            "AND i.vorige_status IN ('ter_info', 'genegeerd', 'oud') AND i.gelezen IS NULL "
+            "AND i.id NOT IN (SELECT item_id FROM auto_acties WHERE item_id IS NOT NULL)").fetchall()
+
+    def nieuwsbrief_van(self, adres: str) -> bool:
+        """Is er van deze afzender ooit mail als nieuwsbrief herkend?"""
+        for r in self.db.execute("SELECT m.van FROM items i JOIN mails m USING(sleutel) WHERE COALESCE(m.bulk, 0) = 1 "
+                                 "OR i.reden LIKE 'newsletter or advertising%'"):
+            if _adres(r["van"]) == (adres or "").lower():
+                return True
+        return False
+
+    def eigen_message_ids(self) -> set[str]:
+        """Message-ID's van mail die je zelf verstuurde (Verzonden en Wacht op antwoord)."""
+        ids = {normaal_message_id(r[0]) for r in self.db.execute("SELECT message_id FROM verstuurd")}
+        ids |= {normaal_message_id(r[0]) for r in self.db.execute("SELECT message_id FROM wacht_op")}
+        return {i for i in ids if i}
 
     # --- instellingen uit het menu ------------------------------------------------
     def instelling(self, sleutel: str) -> Optional[str]:
@@ -321,9 +403,10 @@ class Store:
     def _bewaar_mail(self, mail: Email) -> None:
         self.db.execute(
             "INSERT OR IGNORE INTO mails(sleutel, bron, bron_id, van, aan, onderwerp, datum, thread_id, tekst, "
-            "opgehaald, verwijzingen) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            "opgehaald, verwijzingen, bulk) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (mail.sleutel, mail.bron, mail.bron_id, mail.van, mail.aan, mail.onderwerp,
-             mail.datum.isoformat(), mail.thread_id, mail.tekst[:20000], nu(), mail.extra.get("verwijzingen")),
+             mail.datum.isoformat(), mail.thread_id, mail.tekst[:20000], nu(), mail.extra.get("verwijzingen"),
+             1 if mail.extra.get("bulk") else 0),
         )
 
     def bewaar_mail(self, mail: Email) -> None:
@@ -370,7 +453,7 @@ class Store:
 
     def items(self, status: Optional[str] = None, project: Optional[str] = None,
               sinds: Optional[str] = None) -> list[sqlite3.Row]:
-        q = ("SELECT i.*, m.van, m.onderwerp, m.datum FROM items i JOIN mails m USING(sleutel) WHERE 1=1")
+        q = ("SELECT i.*, m.van, m.onderwerp, m.datum, m.bulk FROM items i JOIN mails m USING(sleutel) WHERE 1=1")
         args: list = []
         if status:
             q += " AND i.status=?"
@@ -807,8 +890,8 @@ class Store:
         self.db.execute("UPDATE mails SET bron_id=? WHERE sleutel=?", (nieuw_id, sleutel))
         # kolommen bij naam: de tabel kreeg er later een bij (verwijzingen), en zonder namen faalt dit dan
         self.db.execute("INSERT OR IGNORE INTO mails(sleutel, bron, bron_id, van, aan, onderwerp, datum, thread_id, tekst, "
-                        "opgehaald, verwijzingen) SELECT ?, bron, ?, van, aan, onderwerp, datum, thread_id, tekst, opgehaald, "
-                        "verwijzingen FROM mails WHERE sleutel=?", (f"{bron}:{nieuw_id}", nieuw_id, sleutel))
+                        "opgehaald, verwijzingen, bulk) SELECT ?, bron, ?, van, aan, onderwerp, datum, thread_id, tekst, "
+                        "opgehaald, verwijzingen, bulk FROM mails WHERE sleutel=?", (f"{bron}:{nieuw_id}", nieuw_id, sleutel))
         self.db.commit()
 
     def taak(self, taak_id: int) -> Optional[sqlite3.Row]:

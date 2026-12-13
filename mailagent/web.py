@@ -61,6 +61,9 @@ def item_dict(rij, volledig: bool = False) -> dict:
     d["gelezen"] = bool(rij["gelezen"]) if "gelezen" in rij.keys() else False
     d["categorie"] = rij["categorie"] if "categorie" in rij.keys() else None
     d["categorie_door"] = rij["categorie_door"] if "categorie_door" in rij.keys() else None
+    # nieuwsbrief: bulkmarkering of afmeldlink (nieuw sinds ronde 3), of de reden die attaché er eerder bij schreef
+    d["nieuwsbrief"] = bool("bulk" in rij.keys() and rij["bulk"]) or \
+        str(rij["reden"] if "reden" in rij.keys() else "").startswith("newsletter or advertising")
     try:
         d["uitnodiging"] = json.loads(rij["uitnodiging"]) if "uitnodiging" in rij.keys() and rij["uitnodiging"] else None
     except ValueError:
@@ -253,6 +256,40 @@ def ai_overzicht(cfg: Config, store: Store, dagen: int = 7) -> dict:
     }
 
 
+def auto_kort(cfg: Config, store: Store) -> dict:
+    """Voor Tidy up: hoeveel attaché vandaag zelf archiveerde, de voorstellen en wie er op je lijst staat."""
+    from .automatisch import overzicht
+    o = overzicht(cfg, store, dagen=0)
+    return {k: o[k] for k in ("aan", "nieuwsbrieven", "vandaag", "limiet_bereikt", "daglimiet", "voorstellen")} | \
+        {"afzenders": [a["adres"] for a in o["afzenders"]]}
+
+
+def auto_afzender_keuze(cfg: Config, store: Store, adres: str, keuze: str) -> tuple[bool, str]:
+    """Ja of Nee op een voorstel, Always archive in Tidy up, of Stop for this sender."""
+    from .automatisch import nieuwsbrieven_aan
+    from .pipeline import is_belangrijk
+    adres = (adres or "").strip().lower()
+    if "@" not in adres:
+        return False, "Unknown sender"
+    if keuze in ("ja", "altijd") and is_belangrijk(cfg, store, adres):
+        return False, f"{adres} is an important sender, so attaché never archives their email automatically"
+    if keuze == "nee":
+        store.zet_auto_afzender(adres, "nee", "voorstel")
+        return True, f"attaché won't suggest {adres} again"
+    if keuze == "stop":
+        store.zet_auto_afzender(adres, "gestopt", "jij")
+        return True, f"attaché no longer archives email from {adres} automatically"
+    if keuze not in ("ja", "altijd"):
+        return False, "Unknown choice"
+    store.zet_auto_afzender(adres, "aan", "voorstel" if keuze == "ja" else "jij")
+    melding = f"Newsletters from {adres} are archived automatically from now on, unread"
+    if not nieuwsbrieven_aan(cfg):
+        melding += ". That starts once you switch on Archive newsletters automatically in Settings"
+    elif not store.nieuwsbrief_van(adres):
+        melding += ". None of their email was recognised as a newsletter yet, and only newsletters are archived"
+    return True, melding
+
+
 def cfg_bronnen(cfg: Config) -> list[str]:
     return [b.get("naam") for b in (cfg.bronnen or []) if b.get("naam")]
 
@@ -278,7 +315,9 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "oud_tot": oud_tot(cfg, store),
         "oud_ophalen": dict(oud_ophalen or {"bezig": False, "laatste": "", "voortgang": ""}),
         "instellingen": {"anonimiseren": cfg.anonimiseren_aan, "lokaal": cfg.lokaal_aan, "lokaal_model": cfg.lokaal_model,
-                         "lokaal_server": cfg.lokaal_server, "projectkleuren": projectkleuren(store)},
+                         "lokaal_server": cfg.lokaal_server, "projectkleuren": projectkleuren(store),
+                         "automatisch": cfg.auto_aan, "nieuwsbrieven_archiveren": cfg.nieuwsbrieven_archiveren},
+        "automatisch": auto_kort(cfg, store),
         "categorieen": [{"naam": c["naam"], "kleur": c["kleur"]} for c in categorie_lijst(cfg)],
         "les_categorie": cfg.les_categorie if cfg.les_categorie in categorie_namen(cfg) else None,
         "ai_vandaag": ai_vandaag(store),
@@ -1091,6 +1130,26 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     (klaar.add if v.get("klaar", True) else klaar.discard)(sleutel_r)
                     store.zet_instelling("outlook_regels_klaar", json.dumps(sorted(klaar)))
                     melding = ""
+                elif actie == "auto-overzicht":   # wat attaché zelf deed, met Undo (veilige-basis.md, regel 3)
+                    from .automatisch import overzicht
+                    return self._json({"ok": True, **overzicht(cfg, store)})
+                elif actie == "auto-ongedaan":
+                    from .automatisch import maak_ongedaan, overzicht
+                    try:
+                        with mail_slot:
+                            melding = maak_ongedaan(store, bronnen, int(v["id"]))
+                    except ValueError as e:
+                        return self._json({"ok": False, "melding": str(e)})
+                    return self._json({"ok": True, "melding": melding, **overzicht(cfg, store)})
+                elif actie == "auto-afzender":   # Yes/No op een voorstel, Always archive, Stop for this sender
+                    from .automatisch import overzicht
+                    adres = v.get("adres") or ""
+                    if not adres and v.get("id") not in (None, ""):
+                        it = store.item(int(v["id"]))
+                        adres = afzender_adres(it["van"] or "") if it else ""
+                    ok, melding = auto_afzender_keuze(cfg, store, adres, str(v.get("keuze") or ""))
+                    return self._json({"ok": ok, "melding": melding, "automatisch": auto_kort(cfg, store),
+                                       **(overzicht(cfg, store) if ok else {})})
                 elif actie == "ai-gebruik":   # Settings: welk model wanneer en waarvoor
                     return self._json({"ok": True, **ai_overzicht(cfg, store, int(v.get("dagen") or 7))})
                 elif actie == "project":
@@ -1231,6 +1290,23 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     sleutel, aan = str(v.get("sleutel")), v.get("waarde")
                     if sleutel in ("anonimiseren", "lokaal"):
                         store.zet_instelling(sleutel, "aan" if aan else "uit")
+                    elif sleutel in ("automatisch", "nieuwsbrieven_archiveren"):   # veilige-basis.md, regel 3
+                        store.zet_instelling(sleutel, "aan" if aan else "uit")
+                        pas_instellingen_toe(cfg, store)
+                        if sleutel == "automatisch":
+                            melding = ("attaché may act on its own again, as far as you switched that on" if aan else
+                                       "All automatic actions stopped. What you do in the app keeps working")
+                        elif not aan:
+                            melding = "attaché no longer archives newsletters"
+                        else:
+                            melding = "Newsletters from senders on your list are archived in the next rounds, unread"
+                            if not store.auto_afzenders("aan"):
+                                melding += ". Your list is still empty. Choose Always archive in Tidy up, or Yes on a suggestion"
+                            if not cfg.auto_aan:
+                                melding += ". Automatic actions are stopped in Settings, so nothing happens yet"
+                        return self._json({"ok": True, "melding": melding, "automatisch": auto_kort(cfg, store),
+                                           "instellingen": {"automatisch": cfg.auto_aan,
+                                                            "nieuwsbrieven_archiveren": cfg.nieuwsbrieven_archiveren}})
                     elif sleutel == "lokaal_model":   # per server bewaard, zodat wisselen je keuze niet wist
                         from .config import model_sleutel
                         store.zet_instelling(model_sleutel(cfg.lokaal_server), str(aan or "") or None)

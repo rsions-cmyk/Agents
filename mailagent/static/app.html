@@ -1439,6 +1439,32 @@ details.jouw .jouw-antwoord{margin-top:6px;white-space:pre-wrap;max-height:180px
 .opr-meta .opr-reden{flex:0 1 auto}
 .opr-meta .opr-reden span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* de stille rijen onder de twee rondes */
+.auto-kop{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.auto-rij{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:var(--r1);background:var(--s1);text-align:left;font-size:13px;color:var(--t1);min-width:0}
+.auto-rij:hover{background:var(--hover)}
+.auto-rij svg{width:14px;height:14px;flex:none;color:var(--t2)}
+.auto-rij .auto-tekst{display:flex;flex-direction:column;gap:1px;min-width:0}
+.auto-rij .auto-titel{font-weight:600}
+.auto-rij .n{margin-left:4px;font-variant-numeric:tabular-nums}
+.auto-rij.limiet .n{color:var(--warn,var(--let))}
+.auto-rij .uitleg{font-size:12px;color:var(--t3)}
+.auto-rij>svg:last-child{margin-left:auto;color:var(--t3)}
+.auto-voorstel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:var(--r1);background:var(--accent-zacht);font-size:13px;color:var(--t1)}
+.auto-voorstel>svg{width:14px;height:14px;color:var(--accent);margin-top:2px}
+.auto-voorstel b{font-weight:600}
+.auto-voorstel .meta{color:var(--t3);font-size:12px;overflow-wrap:anywhere}
+.auto-voorstel p{margin:3px 0 8px;color:var(--t2);line-height:1.45;max-width:62ch}
+.auto-voorstel .av-knoppen{display:flex;gap:6px}
+.auto-acties{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.auto-acties li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.auto-acties .meta{font-size:12px;color:var(--t3)}
+.auto-acties .wie{min-width:0}
+.auto-acties .wie b{font-weight:600;overflow-wrap:anywhere}
+.auto-acties .wie .meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auto-acties .doe{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.auto-acties.auto-afz li{grid-template-columns:minmax(0,1fr) auto}
+.auto-vel .melding{margin:0 0 6px}
+@media (max-width:600px){.auto-acties li{grid-template-columns:minmax(0,1fr)}.auto-acties .doe{justify-content:flex-start}}
 .opr-extras{display:flex;flex-direction:column;margin:6px 0 24px;border-top:1px solid var(--line)}
 .opr-extra{border-bottom:1px solid var(--line)}
 .opr-extra summary{display:flex;align-items:center;gap:8px;padding:10px 6px;cursor:pointer;list-style:none;font-size:13px;color:var(--t1);border-radius:var(--r1)}
@@ -2512,6 +2538,7 @@ function leesVoetHTML(id){
       <button class="knop in-meer" data-maaktaak="${id}" title="Create task (T)" data-naam="Create task">${ik("calendar")}<span class="lbl">Task</span><kbd>T</kbd></button>
       <button class="knop in-meer" data-opbergen="${id}" title="File in a folder (V)" data-naam="File in a folder">${ik("folder")}<span class="lbl">File</span><kbd>V</kbd></button>
       <button class="knop in-meer" data-een="overslaan" data-id="${id}" title="Skip this sender from now on" data-naam="Skip this sender">${ik("ban")}</button>
+      ${autoKnop(id)}
       <span style="flex:1"></span>
       <button class="knop" data-een="prullenbak" data-id="${id}" title="Move to Bin (#)">${ik("trash")}<kbd>#</kbd></button>
       <button class="knop goed" data-een="archief" data-id="${id}" title="Archive (E)">${ik("archive")}<span class="lbl">Archive</span><kbd>E</kbd></button>`;
@@ -3561,12 +3588,108 @@ function oudKaart(){
       <button class="knop klein" id="oud-ophalen"${o.bezig ? " disabled" : ""}>${ik("inbox")}${o.bezig ? "Bringing in…" : `Bring in the 30 days before ${esc(totTekst)}`}</button></div>
     </div></details>`;
 }
+// Bovenaan Tidy up: wat attaché vandaag zelf archiveerde, en afzenders die het voorstelt (ontwerp/veilige-basis.md, regel 3)
+function autoKop(){
+  const a = D.automatisch;
+  if (!a) return "";
+  let html = "";
+  if (a.vandaag || a.limiet_bereikt || (a.aan && a.nieuwsbrieven)){
+    const uitleg = !a.aan ? "automatic actions are off in Settings"
+      : a.limiet_bereikt ? `stopped for today at the limit of ${a.daglimiet}`
+      : !a.nieuwsbrieven ? "switched off in Settings"
+      : !a.afzenders.length ? "no senders on your list yet"
+      : `newsletters from ${meervoud(a.afzenders.length, "sender")} on your list, left unread`;
+    html += `<button class="auto-rij${a.limiet_bereikt ? " limiet" : ""}" data-autolog="1">${ik("archive")}
+      <span class="auto-tekst"><span class="auto-titel">Archived automatically today <span class="n">${a.vandaag}</span></span><span class="uitleg">${esc(uitleg)}</span></span>${ik("chevron")}</button>`;
+  }
+  html += (a.voorstellen || []).map(v => `<div class="auto-voorstel">${ik("sparkle")}
+      <div><b>${esc(v.naam)}</b> <span class="meta">${esc(v.adres)}</span>
+        <p>You archived ${meervoud(v.aantal, "email")} from this sender without opening them. Archive their newsletters automatically from now on? They stay unread, and you can undo each one.</p>
+      <div class="av-knoppen"><button class="knop klein" data-autovoorstel="${esc(v.adres)}" data-keuze="nee">No</button>
+        <button class="knop klein goed" data-autovoorstel="${esc(v.adres)}" data-keuze="ja">Yes</button></div></div></div>`).join("");
+  return html ? `<div class="auto-kop">${html}</div>` : "";
+}
+// In het leespaneel van Tidy up: Always archive voor een afzender van nieuwsbrieven, of stoppen als die al op je lijst staat
+function autoKnop(id){
+  const it = opruimLijst().find(i => i.id === id), a = D.automatisch;
+  if (!it || !a) return "";
+  if ((a.afzenders || []).includes(afzender(it.van).adres.toLowerCase()))
+    return `<button class="knop in-meer" data-autoaltijd="${id}" data-keuze="stop" title="Stop archiving newsletters from this sender automatically" data-naam="Stop archiving automatically">${ik("refresh")}<span class="lbl">Stop auto-archive</span></button>`;
+  if (!it.nieuwsbrief) return "";
+  return `<button class="knop in-meer" data-autoaltijd="${id}" data-keuze="altijd" title="Archive newsletters from this sender automatically in the rounds, unread" data-naam="Always archive">${ik("refresh")}<span class="lbl">Always archive</span></button>`;
+}
+async function autoAfzender(data){
+  const j = await stil("auto-afzender", data);
+  toast(j.melding, !j.ok);
+  if (j.automatisch) D.automatisch = j.automatisch;
+  if (j.ok && j.acties && document.querySelector(".overlay .auto-vel")){ autoVel.data = j; tekenAutoVel(); }
+  teken();
+  return j;
+}
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("[data-autolog], [data-autovoorstel], [data-autoaltijd], [data-autostop], [data-autoongedaan]");
+  if (!t) return;
+  ev.preventDefault();
+  if (t.dataset.autolog) return toonAutoVel();
+  if (t.dataset.autovoorstel) return autoAfzender({adres: t.dataset.autovoorstel, keuze: t.dataset.keuze});
+  if (t.dataset.autoaltijd) return autoAfzender({id: Number(t.dataset.autoaltijd), keuze: t.dataset.keuze});
+  if (t.dataset.autostop) return autoAfzender({adres: t.dataset.autostop, keuze: "stop"});
+  if (t.dataset.autoongedaan) return autoOngedaan(Number(t.dataset.autoongedaan), t);
+});
+
+// Venster met wat attaché zelf deed: vandaag en de twee weken ervoor, elk met Undo
+let autoVel = {data: null};
+async function toonAutoVel(){
+  overlayTerug = document.activeElement;
+  if (!document.querySelector(".overlay")) openVel("Automatic actions", `${velSluit}<div class="auto-vel"><h2 class="vel-kop">Automatic actions</h2><p class="vel-intro">Loading…</p></div>`);
+  const j = await stil("auto-overzicht", {});
+  if (!j.ok) return toast(j.melding, true);
+  autoVel.data = j;
+  tekenAutoVel();
+}
+async function autoOngedaan(id, knop){
+  if (knop) knop.disabled = true;
+  const j = await stil("auto-ongedaan", {id});
+  toast(j.melding, !j.ok);
+  if (j.ok){ autoVel.data = j; tekenAutoVel(); }
+  else if (knop) knop.disabled = false;
+  await laad();
+}
+function tekenAutoVel(){
+  const o = document.querySelector(".overlay .vel"), j = autoVel.data;
+  if (!o || !j) return;
+  const tijd = iso => { const d = new Date(iso); return isoDag(d) === isoDag(new Date()) ? tijdVan(d.getTime()) : `${d.toLocaleDateString("en-GB", {day: "numeric", month: "short"})} ${tijdVan(d.getTime())}`; };
+  const status = !j.aan ? "Automatic actions are off in Settings, so attaché does nothing on its own."
+    : !j.nieuwsbrieven ? "Archive newsletters automatically is off in Settings, so attaché doesn't archive anything."
+    : j.limiet_bereikt ? `attaché reached its limit of ${j.daglimiet} automatic actions today. It starts again tomorrow.`
+    : `On. ${j.vandaag} of at most ${j.daglimiet} automatic actions today.`;
+  const rij = a => `<li><span class="meta">${tijd(a.tijd)}</span>
+      <div class="wie"><b>${esc(afzender(a.van).naam)}</b><span class="meta">${esc(a.onderwerp || "(no subject)")}</span></div>
+      <div class="doe">${a.ongedaan ? `<span class="meta">Undone</span>` : a.kan_ongedaan
+        ? `<button class="knop klein" data-autoongedaan="${a.id}" title="Back to your inbox and to Tidy up">Undo</button>` : `<span class="meta">Moved since</span>`}
+        ${a.afzender_aan ? `<button class="knop-tekst" data-autostop="${esc(a.adres)}">Stop for this sender</button>` : ""}</div></li>`;
+  const sindsTekst = iso => { const d = new Date(iso); return isoDag(d) === isoDag(new Date()) ? "today" : d.toLocaleDateString("en-GB", {day: "numeric", month: "short"}); };
+  const vandaag = j.acties.filter(a => a.vandaag), eerder = j.acties.filter(a => !a.vandaag);
+  o.innerHTML = `${velSluit}<div class="auto-vel"><h2 class="vel-kop">Automatic actions</h2>
+    <p class="vel-intro">In the rounds, attaché archives newsletters from senders on your list and leaves them unread. It never does this for an important sender or for a reply to email you sent. Undo puts the email back in your inbox and in Tidy up.</p>
+    <div class="melding${!j.aan || !j.nieuwsbrieven || j.limiet_bereikt ? "" : " info"}">${ik(!j.aan || !j.nieuwsbrieven ? "slot" : j.limiet_bereikt ? "alert" : "check")}<div>${status}</div></div>
+    <h3 class="vel-sub">Today</h3>
+    ${vandaag.length ? `<ul class="auto-acties">${vandaag.map(rij).join("")}</ul>` : `<p class="vel-noot">Nothing yet today.</p>`}
+    ${eerder.length ? `<h3 class="vel-sub">The two weeks before</h3><ul class="auto-acties">${eerder.map(rij).join("")}</ul>` : ""}
+    <h3 class="vel-sub">Senders on your list</h3>
+    ${j.afzenders.length ? `<ul class="auto-acties auto-afz">${j.afzenders.map(a => `<li>
+        <div class="wie"><b>${esc(a.adres)}</b><span class="meta">${a.door === "jij" ? "You chose Always archive" : "You said Yes to a suggestion"}, ${esc(sindsTekst(a.sinds))}</span></div>
+        <div class="doe"><button class="knop-tekst" data-autostop="${esc(a.adres)}">Stop</button></div></li>`).join("")}</ul>`
+      : `<p class="vel-noot">No senders yet. Choose Always archive when you read a newsletter in Tidy up, or Yes when attaché suggests a sender.</p>`}
+    <p class="vel-noot">You can switch this off under Settings, Automatic actions. This window shows the past two weeks.</p></div>`;
+}
+
 function tekenOpruimen(){
   const info = filter(D.info), over = filter(D.overgeslagen), vs = D.voorstellen || [], oud = filter(D.oud || []);
   let html = opruimGroep("FYI", info, "archief") + opruimGroep("Skipped", over, "prullenbak")
         + opruimGroep(D.oud_aantal > oud.length ? `Older email (first ${oud.length} of ${D.oud_aantal})` : "Older email", oud, "slim");
   if (!info.length && !over.length && !oud.length) html = leeg("Nothing to tidy up", "FYI email and newsletters appear here.");
-  html += `<div class="opr-extras">`;
+  html = autoKop() + html + `<div class="opr-extras">`;
   if (vs.length) html += `<details class="opr-extra" data-bewaar="opr-voorstel"${plOpen["opr-voorstel"] ? " open" : ""}>
     <summary>${ik("chevron")}${ik("sparkle")}<span>${vs.length === 1 ? "1 sender you always bin" : `${vs.length} senders you always bin`}</span><span class="meta">Review</span></summary>
     <div class="opr-extra-in"><p>Skip them from now on: their email goes straight to Skipped, without Claude.</p>
@@ -5939,7 +6062,8 @@ if (donkerSysteem) donkerSysteem.addEventListener("change", pasThemaToe);
 function tekenMenu(focusOp){
   const doos = document.getElementById("thema");
   doos.querySelector(".thema-menu")?.remove();
-  const k = themaKeuze(), ins = (D && D.instellingen) || {anonimiseren: true, lokaal: false};
+  const k = themaKeuze(), ins = (D && D.instellingen) || {anonimiseren: true, lokaal: false, automatisch: true, nieuwsbrieven_archiveren: false};
+  const dl = (D && D.automatisch && D.automatisch.daglimiet) || 50;
   const schakel = (attr, aan, naam, uitleg) => `<button role="menuitemcheckbox" aria-checked="${aan}" class="menu-schakel${aan ? " aan" : ""}" ${attr}>
       <span class="ms-tekst"><span>${naam}</span><span class="meta">${uitleg}</span></span><span class="schakel" aria-hidden="true"></span></button>`;
   const kol = vandaagKolom(), uitleg = (THEMAS.find(t => t[0] === k) || THEMAS[0])[2];
@@ -5964,6 +6088,11 @@ function tekenMenu(focusOp){
     <div class="menu-streep"></div><div class="menu-kop">Categories and AI</div>
     <button role="menuitem" class="menu-actie" data-ui="categorieen"><span class="ms-tekst"><span>Categories</span><span class="meta">As in Outlook, with rules to set up there</span></span>${ik("chevron")}</button>
     <button role="menuitem" class="menu-actie" data-ui="ai"><span class="ms-tekst"><span>AI use</span><span class="meta">Which model did what, and when</span></span>${ik("chevron")}</button>
+    <div class="menu-streep"></div><div class="menu-kop">Automatic actions</div>
+    ${schakel('data-instelling="automatisch" data-waarde="' + (ins.automatisch ? 0 : 1) + '"', ins.automatisch, "Allow automatic actions", `At most ${dl} a day. Off stops everything attaché does on its own`)}
+    ${schakel('data-instelling="nieuwsbrieven_archiveren" data-waarde="' + (ins.nieuwsbrieven_archiveren ? 0 : 1) + '"', ins.nieuwsbrieven_archiveren, "Archive newsletters automatically",
+      ins.automatisch ? "Only from senders on your list, left unread" : "Waits until Automatic actions is on")}
+    <button role="menuitem" class="menu-actie" data-ui="autolog"><span class="ms-tekst"><span>Log of automatic actions</span><span class="meta">What attaché did on its own, with Undo</span></span>${ik("chevron")}</button>
     <div class="menu-streep"></div><div class="menu-kop">Privacy and models</div>
     ${schakel('data-instelling="anonimiseren" data-waarde="' + (ins.anonimiseren ? 0 : 1) + '"', ins.anonimiseren, "Anonymise numbers", "Student numbers and IBANs become codes before Claude sees them")}
     ${schakel('data-instelling="lokaal" data-waarde="' + (ins.lokaal ? 0 : 1) + '"', ins.lokaal, "Local model", "Simple tasks run on this Mac")}
@@ -6050,6 +6179,7 @@ document.addEventListener("click", async ev => {
   if (ev.target.closest("[data-ui='intro']")){ sluitMenu(); return startIntro(); }
   if (ev.target.closest("[data-ui='categorieen']")){ sluitMenu(); return toonCategorieVel(); }
   if (ev.target.closest("[data-ui='ai']")){ sluitMenu(); return toonAiVel(); }
+  if (ev.target.closest("[data-ui='autolog']")){ sluitMenu(); return toonAutoVel(); }
   if (ev.target.closest("[data-ui='vandaagkolom']")){
     try { localStorage.setItem("attache-vandaag", vandaagKolom() ? "regel" : "kolom"); } catch(e){}
     staat.dagOpen = false; teken(); tekenMenu('[data-ui="vandaagkolom"]');

@@ -544,11 +544,13 @@ on run argv
     set accountNaam to item 1 of argv
     set mailboxNaam to item 2 of argv
     set doelNaam to item 3 of argv
+    -- 1: op gelezen zetten (wat jij archiveert); 0: laten zoals hij is (een nieuwsbrief die attaché zelf archiveert)
+    set markeer to ((item 4 of argv) is "1")
     set uitvoer to ""
     set doel to my zoekMap(accountNaam, doelNaam)
     tell application "Mail"
         set mb to mailbox mailboxNaam of account accountNaam
-        repeat with i from 4 to count of argv
+        repeat with i from 5 to count of argv
             -- per mail "id<tab>message-id": het nummer verandert soms, het Message-ID niet
             set delen to my splits(item i of argv, tab)
             set berichtId to (item 1 of delen) as integer
@@ -568,7 +570,7 @@ on run argv
                 set uitvoer to uitvoer & berichtId & ":WEG" & linefeed
             else
                 try
-                    set read status of m to true
+                    if markeer then set read status of m to true
                     move m to doel
                     set uitvoer to uitvoer & berichtId & ":ok" & linefeed
                 on error foutTekst
@@ -908,12 +910,14 @@ class AppleMailBron:
     def maak_map(self, pad: str) -> None:
         _osascript(SCRIPT_MAP_MAKEN, self.account, pad)
 
-    def verplaats(self, bron_ids: list[str], doel: str, message_ids: list[str | None] | None = None) -> dict[str, str | None]:
+    def verplaats(self, bron_ids: list[str], doel: str, message_ids: list[str | None] | None = None,
+                  gelezen: bool = True) -> dict[str, str | None]:
         """Verplaatst berichten naar archief, prullenbak of 'map:<pad>'. Niets wordt definitief verwijderd.
-        Per bericht None (gelukt), 'WEG' (staat niet meer in de inbox, ook niet op Message-ID) of een foutmelding."""
+        Per bericht None (gelukt), 'WEG' (staat niet meer in de inbox, ook niet op Message-ID) of een foutmelding.
+        gelezen=False laat de mail ongelezen (nieuwsbrieven die attaché zelf archiveert)."""
         map_ = doel[4:] if doel.startswith("map:") else self.mappen[doel]
         mids = list(message_ids or []) + [None] * (len(bron_ids) - len(message_ids or []))
-        uit = _osascript(SCRIPT_VERPLAATS, self.account, self.mailbox, map_,
+        uit = _osascript(SCRIPT_VERPLAATS, self.account, self.mailbox, map_, "1" if gelezen else "0",
                          *[f"{bid}\t{mid or ''}" for bid, mid in zip(bron_ids, mids)])
         resultaat: dict[str, str | None] = {i: "no response from Apple Mail" for i in bron_ids}
         for regel in uit.splitlines():

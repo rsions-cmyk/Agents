@@ -55,6 +55,8 @@ class Config:
     lokaal_url: str | None = None           # leeg: de standaard van die server
     lokaal_yaml: dict = field(default_factory=dict)   # wat config.yaml onder lokaal: zegt, voor als je wisselt
     lokale_taken: list = field(default_factory=lambda: ["deel_afspraken_in", "verwacht_antwoord"])   # eerst lokaal (AI use)
+    auto_aan: bool = True                   # menu Settings: uit stopt alles wat attaché zelf doet (veilige-basis.md, regel 3)
+    nieuwsbrieven_archiveren: bool = False  # menu Settings: nieuwsbrieven van bevestigde afzenders zelf archiveren
     eigenaar_naam: str | None = None        # wie de mailbox heeft; alleen voor de lokale modellen (eigenaar_blok)
     eigenaar_adressen: list = field(default_factory=list)
     eigenaar_bron: str | None = None        # config (uit config.yaml) of mail (uit de accounts in Apple Mail)
@@ -200,6 +202,11 @@ def pas_instellingen_toe(cfg: Config, store) -> None:
     a, l = store.instelling("anonimiseren"), store.instelling("lokaal")
     if a is not None:
         cfg.anonimiseren_aan = a == "aan"
+    auto, nb = store.instelling("automatisch"), store.instelling("nieuwsbrieven_archiveren")
+    if auto is not None:
+        cfg.auto_aan = auto == "aan"
+    if nb is not None:
+        cfg.nieuwsbrieven_archiveren = nb == "aan"
     if l is not None:
         cfg.lokaal_aan = l == "aan"
     server = store.instelling("lokaal_server")

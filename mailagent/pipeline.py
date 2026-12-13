@@ -499,16 +499,20 @@ def _mid(it) -> str | None:
         return None
 
 
-def verplaats_bij_bron(bron, items: list, bron_ids: list[str], doel: str) -> dict:
-    """bron.verplaats, met de Message-ID's erbij als de bron die kent: het nummer van een mail verandert soms."""
+def verplaats_bij_bron(bron, items: list, bron_ids: list[str], doel: str, gelezen: bool = True) -> dict:
+    """bron.verplaats, met de Message-ID's erbij als de bron die kent: het nummer van een mail verandert soms.
+    gelezen=False: de mail ongelezen laten (alleen als de bron dat kan)."""
     import inspect
     try:
-        kent_mid = "message_ids" in inspect.signature(bron.verplaats).parameters
+        params = inspect.signature(bron.verplaats).parameters
     except (TypeError, ValueError):
-        kent_mid = False
-    if kent_mid:
-        return bron.verplaats(bron_ids, doel, message_ids=[_mid(it) for it in items])
-    return bron.verplaats(bron_ids, doel)
+        params = {}
+    extra = {}
+    if "message_ids" in params:
+        extra["message_ids"] = [_mid(it) for it in items]
+    if not gelezen and "gelezen" in params:
+        extra["gelezen"] = False
+    return bron.verplaats(bron_ids, doel, **extra)
 
 
 def _berg_op_bij_bron(bron, paren: list, slot) -> dict:
@@ -1199,6 +1203,7 @@ def run(cfg: Config, store: Store, bronnen: dict, llm: LLM, dagen: int | None = 
                        if not store.is_bekend(m)]   # belangrijke afzenders eerst
             log.info("%s: %d onverwerkte mail(s) sinds %s, deze ronde %d", naam, totaal, f"{sinds:%d-%m}", len(te_doen))
             nieuw = 0
+            nieuwsbrieven = []   # (item, mail): voor archiveren na het sorteren (automatisch.py)
             for i, mail in enumerate(te_doen, 1):
                 log.info("%s %d/%d: %s", naam, i, len(te_doen), mail.onderwerp[:70])
                 try:
@@ -1209,6 +1214,20 @@ def run(cfg: Config, store: Store, bronnen: dict, llm: LLM, dagen: int | None = 
                 item = store.item(item_id)
                 log.info("   -> %s, %s (%s)", item["project"], item["actie"], item["status"])
                 nieuw += 1
+                if mail.extra.get("bulk"):
+                    nieuwsbrieven.append((item_id, mail))
+            if nieuwsbrieven:
+                from .automatisch import archiveer_nieuwsbrieven, nieuwsbrieven_aan
+                if nieuwsbrieven_aan(cfg):
+                    try:
+                        a = archiveer_nieuwsbrieven(cfg, store, naam, bron, nieuwsbrieven)
+                        if a["gearchiveerd"]:
+                            log.info("%s: %d nieuwsbrief/nieuwsbrieven automatisch gearchiveerd (ongelezen)", naam,
+                                     a["gearchiveerd"])
+                        if a["limiet"]:
+                            log.warning("daglimiet automatische acties bereikt; archiveren gestopt tot morgen")
+                    except Exception as e:   # het archiveren mag de ronde niet laten mislukken
+                        log.warning("%s: nieuwsbrieven archiveren mislukt: %s", naam, e)
             try:
                 weg = sluit_verplaatste(store, naam, bron, sinds)
                 if weg:
