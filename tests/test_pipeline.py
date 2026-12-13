@@ -3305,3 +3305,31 @@ def test_lokaal_model_weet_wie_de_eigenaar_is(omgeving, tmp_path, monkeypatch):
     config_mod.pas_instellingen_toe(uit_yaml, store)
     assert (uit_yaml.eigenaar_naam, uit_yaml.eigenaar_adressen, uit_yaml.eigenaar_bron) == ("Bea Test", ["bea@example.org"], "config")
     assert ken_eigenaar(uit_yaml, store, {})   # al bekend: Mail wordt niet gevraagd
+
+
+def test_lokaal_model_beschrijft_eerst_en_kiest_dan(omgeving):
+    """Het lokale model krijgt samenvatting en reden vooraan in het schema, zodat het de mail beschrijft voordat het de
+    actie kiest; Claude krijgt het schema zoals het is. De beschrijvingen vragen Brits Engels, net als de vraag zelf."""
+    from mailagent.llm import OllamaLLM, uitleg_eerst
+    from datetime import datetime
+    from mailagent.models import SCHEMA_TAAKPLAN, Email, schema_sortering
+    cfg, store, bronnen = omgeving
+    cfg.lokaal_model = "gemma4:12b"
+    schema = schema_sortering(cfg.projecten, ["Teaching"])
+    assert list(schema["properties"])[:2] == ["project", "actie"]   # Claude: ongewijzigd
+    lokaal = uitleg_eerst(schema)
+    assert list(lokaal["properties"])[:3] == ["samenvatting", "reden", "project"]
+    assert lokaal["required"][:2] == ["samenvatting", "reden"] and set(lokaal["required"]) == set(schema["required"])
+    assert uitleg_eerst(SCHEMA_TAAKPLAN) is SCHEMA_TAAKPLAN   # zonder die velden: niets veranderd
+    assert "Nederlands" not in json.dumps(schema, ensure_ascii=False) and "Brits Engels" in schema["properties"]["samenvatting"]["description"]
+
+    gestuurd = []
+    def verstuur(pad, data, timeout=300):
+        gestuurd.append(data)
+        return {"message": {"content": json.dumps({"samenvatting": "A question.", "reden": "asks you", "project": "overig",
+                                                   "actie": "antwoorden", "prioriteit": "normaal", "deadline": None,
+                                                   "categorie": None})}, "done_reason": "stop"}
+    mail = Email(bron="t", bron_id="1", van="a@example.org", aan="b@example.org", onderwerp="Vraag",
+                 datum=datetime.now(), tekst="Kun je dit bekijken?")
+    s = OllamaLLM(cfg, verstuur=verstuur).sorteer(mail, mail.tekst, None)
+    assert s.actie == "antwoorden" and list(gestuurd[0]["format"]["properties"])[0] == "samenvatting"

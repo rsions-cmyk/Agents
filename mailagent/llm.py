@@ -551,6 +551,24 @@ class ClaudeCodeLLM(ClaudeLLM):
 OLLAMA_ADRES = "http://localhost:11434"
 
 
+UITLEG_EERST = ("samenvatting", "reden")
+
+
+def uitleg_eerst(schema: dict) -> dict:
+    """Hetzelfde schema, met samenvatting en reden vooraan. Een lokaal model schrijft de velden in de volgorde van het
+    schema en denkt niet eerst na (think uit); zo beschrijft het de mail voordat het project en actie kiest. In de
+    vergelijking beschreef Gemma een vraag aan de eigenaar goed in de samenvatting, maar had het de actie toen al
+    op ter_info gezet. Claude krijgt het schema zoals het is."""
+    props = schema.get("properties")
+    if schema.get("type") != "object" or not isinstance(props, dict) or not any(k in props for k in UITLEG_EERST):
+        return schema
+    volgorde = [k for k in UITLEG_EERST if k in props] + [k for k in props if k not in UITLEG_EERST]
+    uit = {**schema, "properties": {k: props[k] for k in volgorde}}
+    if isinstance(schema.get("required"), list):
+        uit["required"] = [k for k in volgorde if k in schema["required"]]
+    return uit
+
+
 def eigenaar_blok(cfg: Config) -> str:
     """Wie de eigenaar is, voor de lokale modellen. Claude leidt dat uit de mail af; kleinere modellen haalden in de
     vergelijking door elkaar wie wie is (een concept namens een ander, een collega als 'the owner') en zagen een vraag
@@ -672,7 +690,7 @@ class OllamaLLM(ClaudeLLM):
 
     def _stuur(self, system: str, gebruiker: str, schema: dict, effort: str) -> dict:
         model = self._model()
-        verzoek = {"model": model, "stream": False, "format": schema, "think": False,   # niet eerst redeneren: trager
+        verzoek = {"model": model, "stream": False, "format": uitleg_eerst(schema), "think": False,   # niet eerst redeneren: trager
                    "options": {"temperature": 0, "num_ctx": self.venster(system, gebruiker)},
                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": gebruiker}]}
         try:
@@ -723,7 +741,7 @@ class OmlxLLM(OllamaLLM):
         try:
             uit = self.verstuur("/v1/chat/completions", {
                 "model": model, "stream": False, "temperature": 0, "max_tokens": 4096,
-                "response_format": {"type": "json_schema", "json_schema": {"name": "antwoord", "schema": schema, "strict": True}},
+                "response_format": {"type": "json_schema", "json_schema": {"name": "antwoord", "schema": uitleg_eerst(schema), "strict": True}},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": gebruiker}]})
         except Exception as e:
             raise LLMFout(_omlx_fout(e)) from e

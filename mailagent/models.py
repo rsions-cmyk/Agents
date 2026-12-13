@@ -90,7 +90,7 @@ class Taakplan(BaseModel):
 SCHEMA_TAAKPLAN = {
     "type": "object",
     "properties": {
-        "titel": {"type": "string", "description": "Korte taaknaam in de gebiedende wijs, Nederlands"},
+        "titel": {"type": "string", "description": "Korte taaknaam in de gebiedende wijs, Brits Engels"},
         "stappen": {"type": "array", "items": {"type": "string"}, "description": "1 tot 6 concrete stappen"},
         "minuten": {"type": "integer", "description": "Realistische tijd voor het eigen werk van de eigenaar, 15 tot 480"},
         "deadline": {"type": ["string", "null"], "description": "JJJJ-MM-DD als er een deadline uit de mail blijkt, anders null"},
@@ -109,7 +109,7 @@ def schema_sortering(projecten: list[str], categorieen: list[str] | None = None)
             "actie": {"type": "string", "enum": list(Actie.__args__)},
             "prioriteit": {"type": "string", "enum": list(Prioriteit.__args__)},
             "deadline": {"type": ["string", "null"], "description": "JJJJ-MM-DD als er een deadline in de mail staat, anders null"},
-            "samenvatting": {"type": "string", "description": "Eén zin, Nederlands"},
+            "samenvatting": {"type": "string", "description": "Eén zin, Brits Engels"},
             "reden": {"type": "string", "description": "Korte uitleg van project en actie"},
         },
         "required": ["project", "actie", "prioriteit", "deadline", "samenvatting", "reden"],
@@ -217,7 +217,7 @@ SCHEMA_TAKEN_OORDEEL = {
                 "properties": {
                     "taak_id": {"type": "integer"},
                     "klaar": {"type": "boolean", "description": "true alleen als de verstuurde tekst duidelijk laat zien dat de taak gedaan is"},
-                    "reden": {"type": "string", "description": "Eén korte zin, in het Nederlands"},
+                    "reden": {"type": "string", "description": "Eén korte zin, in Brits Engels"},
                 },
                 "required": ["taak_id", "klaar", "reden"],
                 "additionalProperties": False,
@@ -250,7 +250,7 @@ SCHEMA_VERWACHTINGEN = {
                     "nr": {"type": "integer"},
                     "verwacht_antwoord": {"type": "boolean",
                                           "description": "true als de eigenaar iets vraagt of verzoekt waarop de ontvanger moet reageren"},
-                    "wat": {"type": "string", "description": "Waarop hij wacht, in hoogstens acht woorden, Nederlands; leeg als er niets verwacht wordt"},
+                    "wat": {"type": "string", "description": "Waarop de eigenaar wacht, in hoogstens acht woorden, Brits Engels; leeg als er niets verwacht wordt"},
                 },
                 "required": ["nr", "verwacht_antwoord", "wat"],
                 "additionalProperties": False,
