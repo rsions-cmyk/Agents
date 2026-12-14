@@ -3509,3 +3509,68 @@ def test_automatisch_via_de_app(omgeving):
         assert data()["instellingen"]["automatisch"] is False and store.instelling("automatisch") == "uit"
     finally:
         server.shutdown()
+
+
+def test_taak_die_al_in_je_agenda_staat(omgeving):
+    """Een taak die je zelf al in je agenda zette: attaché herkent de afspraak aan een woord dat iets zegt, koppelt de
+    taak eraan in plaats van hem nog eens in te plannen, en haalt jouw afspraak nooit weg."""
+    from datetime import datetime, timedelta
+    from mailagent.pipeline import haal_uit_agenda, keur_goed, taken_in_agenda, zet_taken_klaar, zet_taken_klaar_terug
+    cfg, store, bronnen = omgeving
+    nu = datetime(2026, 12, 14, 9, 0).astimezone()
+    morgen = nu + timedelta(days=1)
+
+    class Agenda:
+        def __init__(self):
+            self.weg = []
+            self.lijst = [
+                {"id": "e1", "titel": "Erasmus KA171 review", "start": morgen.replace(hour=10), "eind": morgen.replace(hour=11, minute=30), "heledag": False},
+                {"id": "e2", "titel": "1:1 Erdinç", "start": morgen.replace(hour=14), "eind": morgen.replace(hour=15), "heledag": False},
+                {"id": "e3", "titel": "Erasmus deadline", "start": morgen, "eind": morgen + timedelta(days=1), "heledag": True},
+                {"id": "e4", "titel": "Teaching team meeting", "start": nu.replace(hour=13), "eind": nu.replace(hour=14), "heledag": False},
+            ] + [{"id": f"r{n}", "titel": "Placement visits Breda", "start": nu + timedelta(days=n, hours=2),
+                  "eind": nu + timedelta(days=n, hours=3), "heledag": False} for n in range(3)]
+        def afspraken(self, van, tot):
+            return [a for a in self.lijst if van <= a["start"] < tot]
+        def verwijder_afspraak(self, afspraak_id):
+            self.weg.append(afspraak_id)
+            return True
+
+    ag = Agenda()
+    item = {"van": "Erdinç Çakmak <cakmak.e@buas.nl>", "onderwerp": "Conceptaanvraag Erasmus+ KA171 2027"}
+    taken = ["Review the draft in Track Changes and return to Erdinç", "Prepare the teaching schedule",
+             "Plan the placement visits in Breda"]
+    t = taken_in_agenda(cfg, store, ag, item, taken, nu=nu)
+    assert t[0]["id"] == "e1" and t[0]["titel"] == "Erasmus KA171 review"   # via het onderwerp: Erasmus, KA171
+    assert t[1] is None          # 'teaching' zegt niets; de naam van de afzender telt niet (e2)
+    assert t[2] is None          # 'placement visits' staat in drie afspraken: terugkerend, dus niet
+    assert taken_in_agenda(cfg, store, None, item, taken) == [None, None, None]
+
+    # bij antwoorden: gekoppeld, overgeslagen ('los') of nieuw
+    run(cfg, store, bronnen, NepLLM())
+    wacht = store.items(status="wacht")
+    melding = keur_goed(store, bronnen, wacht[0]["id"], None, [
+        {"omschrijving": taken[0], "minuten": 30, "agenda": {"id": "e1", "start": t[0]["start"], "eind": t[0]["eind"]}},
+        {"omschrijving": "Book the room", "agenda": "los"},
+        {"omschrijving": "Send the budget", "minuten": 30},
+        {"omschrijving": "Kapot", "agenda": {"id": "x", "start": "gisteren", "eind": "morgen"}}])
+    assert "2 tasks added" in melding and "1 task linked to your calendar" in melding and "1 task already in your calendar" in melding
+    rijen = {r["omschrijving"]: r for r in store.open_taken()}
+    gekoppeld = rijen[taken[0]]
+    assert (gekoppeld["afspraak_id"], gekoppeld["afspraak_eigen"], gekoppeld["minuten"]) == ("e1", 1, 90)
+    assert gekoppeld["gepland"] == t[0]["start"] and "Book the room" not in rijen and rijen["Kapot"]["gepland"] is None
+    assert taken_in_agenda(cfg, store, ag, item, taken, nu=nu)[0] is None   # e1 hoort nu bij een taak
+
+    # Remove from calendar bij je eigen afspraak: alleen de koppeling los
+    assert haal_uit_agenda(store, ag, gekoppeld["id"]).startswith("Unlinked") and ag.weg == []
+    assert store.taak(gekoppeld["id"])["gepland"] is None and store.taak(gekoppeld["id"])["afspraak_eigen"] is None
+
+    # Move tasks to Planning: zelfde regels; Undo haalt ook de gekoppelde taak weg, de afspraak blijft
+    with pytest.raises(ValueError):
+        zet_taken_klaar(store, bronnen, wacht[1]["id"], None, [{"omschrijving": "x", "agenda": "los"}])
+    melding, ids = zet_taken_klaar(store, bronnen, wacht[1]["id"], None, [
+        {"omschrijving": "Review KA171", "agenda": {"id": "e9", "start": t[0]["start"], "eind": t[0]["eind"]}},
+        {"omschrijving": "Ook al gepland", "agenda": "los"}])
+    assert "on the event already in your calendar" in melding and "1 already in your calendar" in melding and len(ids) == 1
+    zet_taken_klaar_terug(store, bronnen, wacht[1]["id"], ids)
+    assert store.taak(ids[0]) is None and ag.weg == []

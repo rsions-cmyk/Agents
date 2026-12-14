@@ -209,6 +209,7 @@ class Store:
                              ("bewijs", "TEXT"),          # Message-ID van het verstuurde antwoord dat is bekeken
                              ("deadline_in_agenda", "TEXT"),    # datum van de deadline-afspraak in je agenda
                              ("afspraak_id", "TEXT"),           # de afspraak in je agenda (EventKit-id)
+                             ("afspraak_eigen", "INTEGER"),     # 1: je eigen afspraak, die attaché nooit weghaalt
                              ("categorie", "TEXT")):            # zoals in Outlook; van de mail of het project
             if kolom not in kolommen:
                 self.db.execute(f"ALTER TABLE taken ADD COLUMN {kolom} {soort}")
@@ -478,15 +479,24 @@ class Store:
 
     # --- taken ---------------------------------------------------------------
     def voeg_taken_toe(self, item_id: int, project: str, taken: list[dict]) -> list[int]:
+        """Met 'afspraak' ({id, start, minuten}) staat de taak al in je agenda: dan meteen ingepland op die
+        afspraak, die van jou blijft (afspraak_eigen)."""
         ids = []
         for t in taken:
+            a = t.get("afspraak") if isinstance(t.get("afspraak"), dict) else None
             cur = self.db.execute(
-                "INSERT INTO taken(item_id, project, omschrijving, deadline, aangemaakt, minuten, soort) VALUES (?,?,?,?,?,?,?)",
-                (item_id, project, t["omschrijving"], t.get("deadline"), nu(), t.get("minuten"),
-                 "antwoord" if t.get("antwoord") else None))
+                "INSERT INTO taken(item_id, project, omschrijving, deadline, aangemaakt, minuten, soort, gepland, afspraak_id, "
+                "afspraak_eigen) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (item_id, project, t["omschrijving"], t.get("deadline"), nu(), a["minuten"] if a else t.get("minuten"),
+                 "antwoord" if t.get("antwoord") else None, a["start"] if a else None, a["id"] if a else None,
+                 1 if a else None))
             ids.append(cur.lastrowid)
         self.db.commit()
         return ids
+
+    def gekoppelde_afspraken(self) -> set[str]:
+        """Afspraken in je agenda die al bij een taak horen (door attaché ingepland of gekoppeld)."""
+        return {r[0] for r in self.db.execute("SELECT afspraak_id FROM taken WHERE afspraak_id IS NOT NULL")}
 
     def zet_lijkt_klaar(self, taak_id: int, reden: str | None, bewijs: str) -> None:
         """Markering 'lijkt gedaan' (reden) of alleen: dit antwoord is bekeken (reden None)."""
@@ -504,7 +514,7 @@ class Store:
         self.db.commit()
 
     def ontplan_taak(self, taak_id: int) -> None:
-        self.db.execute("UPDATE taken SET gepland=NULL, afspraak_id=NULL WHERE id=?", (taak_id,))
+        self.db.execute("UPDATE taken SET gepland=NULL, afspraak_id=NULL, afspraak_eigen=NULL WHERE id=?", (taak_id,))
         self.db.commit()
         self.log(None, f"taak {taak_id} uit de agenda gehaald")
 
@@ -764,10 +774,12 @@ class Store:
         self.db.commit()
 
     def verwijder_open_taken(self, taak_ids: list[int]) -> int:
-        """Alleen taken die nog open en niet ingepland zijn (voor ongedaan maken)."""
+        """Alleen taken die nog open en niet door attaché ingepland zijn (voor ongedaan maken). Een taak die aan je
+        eigen afspraak gekoppeld is, mag weg: de afspraak zelf blijft staan."""
         n = 0
         for i in taak_ids:
-            n += self.db.execute("DELETE FROM taken WHERE id=? AND klaar=0 AND gepland IS NULL", (i,)).rowcount
+            n += self.db.execute("DELETE FROM taken WHERE id=? AND klaar=0 AND (gepland IS NULL OR afspraak_eigen=1)",
+                                 (i,)).rowcount
         self.db.commit()
         return n
 

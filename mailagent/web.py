@@ -903,6 +903,14 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     item_id = int(v["id"]) if v.get("id") not in (None, "") else None
                     return self._json({"ok": True, "voorstel": taakvoorstel(store, item_id, (v.get("wens") or "").strip()[:300] or None,
                                                                            v.get("project"))})
+                elif actie == "taken-in-agenda":   # staan de voorgestelde taken al in je agenda? Alleen op deze Mac
+                    from .pipeline import taken_in_agenda
+                    it = store.item(int(v["id"]))
+                    teksten = [str(t or "")[:300] for t in (v.get("taken") or [])][:12]
+                    if it is None:
+                        return self._json({"ok": False, "melding": "email not found"})
+                    ag, _ = agenda()
+                    return self._json({"ok": True, "treffers": taken_in_agenda(cfg, store, ag, it, teksten)})
                 elif actie == "taak-zoek-mail":   # mail die bij een ingetypte taak kan horen; zonder Claude
                     from .pipeline import mail_bij_taak
                     return self._json({"ok": True, "mails": mail_bij_taak(store, str(v.get("tekst") or "")[:300])})

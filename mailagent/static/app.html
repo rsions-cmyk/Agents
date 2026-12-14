@@ -168,6 +168,14 @@ details.origineel{scroll-margin-top:12px}
 .taken-uit[open] > summary .link{visibility:hidden}
 .taken-uit > .takenlijst{border:1px solid var(--line2,var(--lijn));border-top:0;border-radius:0 0 10px 10px;padding:10px 12px}
 .tk-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--s2,var(--vlak3));color:var(--t1,var(--tekst));font-size:13px}
+.tk-chip.tk-al{background:var(--accent-zacht,var(--s2))}
+.tk-chip.tk-al svg{width:13px;height:13px;color:var(--accent,var(--t2))}
+.tk-al-regel{display:flex;align-items:baseline;gap:8px;margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--accent-zacht,var(--s2));font-size:13px;color:var(--t2,var(--zacht));line-height:1.45}
+.tk-al-regel svg{width:14px;height:14px;flex:none;align-self:center;color:var(--accent,var(--t2))}
+.tk-al-regel b{color:var(--t1,var(--tekst));font-weight:600}
+.tk-al-regel .knop-tekst{margin-left:auto;flex:none}
+.takenlijst .tk-rij .tk-alagenda.aan svg{color:var(--accent,var(--tekst))}
+.takenlijst .tk-rij .tk-alagenda.aan{background:var(--accent-zacht,var(--s2))}
 
 .melding.prive{border-left-color:var(--t2,var(--zacht))}
 .melding.prive svg{color:var(--t2,var(--zacht))}
@@ -3044,9 +3052,14 @@ async function planTaakIn(id, start){
 
 // Slepen in Planning: taken van de app, en je eigen afspraken zonder andere deelnemers (vergaderingen met
 // anderen verzet je in Outlook, dan krijgen zij de wijziging ook). Overlappen mag.
+// Remove from calendar; bij je eigen afspraak waaraan attaché een taak koppelde alleen de koppeling los
+const uitAgendaKnop = (t, attr) => t.afspraak_eigen
+  ? `<button class="knop klein" ${attr}="${t.id}" title="Your own event stays in your calendar; the task goes back to To schedule">${ik("x")}Unlink</button>`
+  : `<button class="knop klein" ${attr}="${t.id}" title="Remove the event from your calendar; the task goes back to To schedule">${ik("x")}Remove from calendar</button>`;
 function sleepbaar(a){
   if (a.heledag || (a.vrij && !isFocus(a))) return false;
-  if (appTaakBij(a)) return true;
+  const t = appTaakBij(a);
+  if (t) return !t.afspraak_eigen || (a.wijzigbaar !== false && !(a.deelnemers && a.deelnemers.length));
   return !!a.id && a.wijzigbaar !== false && !(a.deelnemers && a.deelnemers.length);
 }
 async function verzetAfspraak(a, start, minuten, stil_){
@@ -3161,7 +3174,7 @@ function openAfspraak(i, anker, dag){
       <div class="meta-r">Confirming makes this the actual meeting and releases the other proposed times.</div>`
       : !t && !a.vrij && !a.heledag ? soortHTML(a) : ""}
     ${a.locatie ? `<div class="pop-r">${ik("pin")}<span>${linkjes(a.locatie)}</span></div>` : ""}
-    ${a.kalender ? `<div class="pop-r">${ik("calendar")}<span>${esc(a.kalender)}</span></div>` : ""}
+    ${a.kalender ? `<div class="pop-r">${ik("calendar")}<span>${t && t.afspraak_eigen ? `Your own event \u201c${esc(a.titel)}\u201d, linked to this task. ` : ""}${esc(a.kalender)}</span></div>` : ""}
     ${a.organisator && (a.organisator.naam || a.organisator.adres) ? `<div class="pop-r">${ik("mail")}<span>Organised by ${esc(a.organisator.naam || a.organisator.adres)}</span></div>` : ""}
     ${dl.length ? `<details class="pop-deel"><summary>${ik("mensen")}${dl.length} ${dl.length === 1 ? "attendee" : "attendees"}${tel("accepted") ? ` · ${tel("accepted")} accepted` : ""}${tel("maybe") ? ` · ${tel("maybe")} maybe` : ""}${tel("declined") ? ` · ${tel("declined")} declined` : ""}</summary>
         ${dl.map(d => `<div class="pop-d"><span>${esc(d.naam || d.adres)}${d.ik ? " (you)" : ""}</span><span class="meta">${esc(DEELNAME[d.status] || d.status)}</span></div>`).join("")}</details>` : ""}
@@ -3170,8 +3183,8 @@ function openAfspraak(i, anker, dag){
         ${t.stappen && t.stappen.length ? `<ul class="stappen-klein">${t.stappen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${lijktGedaan(t)}${taakMail(t)}
         <div class="pop-acties"><button class="knop klein goed" data-klaar="${t.id}">${ik("check")}Tick off</button>
-          <button class="knop klein" data-verzet="${t.id}" data-start="${esc(a.start)}" title="Remove from your calendar and move it straight to another time">${ik("clock")}Reschedule</button>
-          <button class="knop klein" data-uitagenda="${t.id}" title="Remove from your calendar; the task stays under To schedule">${ik("x")}Remove from calendar</button></div></div>`
+          ${t.afspraak_eigen && a.deelnemers && a.deelnemers.length ? "" : `<button class="knop klein" data-verzet="${t.id}" data-start="${esc(a.start)}" title="Remove from your calendar and move it straight to another time">${ik("clock")}Reschedule</button>`}
+          ${uitAgendaKnop(t, "data-uitagenda")}</div></div>`
       : a.notities ? `<details class="pop-notities"${link ? "" : " open"}><summary>Notes</summary><div>${linkjes(a.notities)}</div></details>` : ""}
     ${!t && !a.vrij ? lesKeuze(a) : ""}
     <div class="pop-voet"><button class="knop klein" data-agendaopen="${esc(a.start)}">${ik("calendar")}Open in Calendar</button></div>`;
@@ -3205,7 +3218,7 @@ function openTaakPop(id, anker){
     ${lijktGedaan(t)}${taakMail(t)}
     <div class="pop-acties"><button class="knop klein goed" data-klaar="${t.id}">${ik("check")}Tick off</button>
       ${t.gepland ? `<button class="knop klein" data-verzet="${t.id}" data-start="${esc(t.gepland)}" title="Pick another time; the event stays where it is until you click Schedule">${ik("clock")}Reschedule</button>
-        <button class="knop klein" data-uitagenda="${t.id}" title="Remove from your calendar; the task stays under To schedule">${ik("x")}Remove from calendar</button>`
+        ${uitAgendaKnop(t, "data-uitagenda")}`
         : `<button class="knop klein" data-vpplan="${t.id}" title="Find a free time in Planning">${ik("calendar")}Schedule</button>`}
       <button class="knop klein" data-vplater="${t.id}" title="Move to Later in Planning">Later</button></div>
     <div class="pop-voet"><button class="knop klein" data-vpplanning="${t.id}">${ik("calendar")}Show in Planning</button></div>`;
@@ -3833,10 +3846,12 @@ function tekenPaneel(it){
           <div class="tk-rij${t.antwoord ? " tk-antwoord" : ""}">${t.antwoord ? `<span class="tk-ik" title="Drops off if you reply now with Reply in Mail or Send">${ik("reply")}</span>` : ""}<textarea class="groei" rows="1" data-tk="${i}" data-veld="omschrijving" placeholder="What needs to happen?">${esc(t.omschrijving)}</textarea>
             <input type="number" class="tk-min" min="15" max="480" step="15" data-tk="${i}" data-veld="minuten" value="${esc(String(t.minuten || ""))}" placeholder="min" aria-label="Minutes" title="Estimated minutes">
             <input type="date" data-tk="${i}" data-veld="deadline" value="${esc(t.deadline || "")}" aria-label="Deadline">
+            ${t.antwoord ? "" : `<button class="ikoon tk-alagenda${t.agenda ? " aan" : ""}" data-tkagenda="${i}" aria-pressed="${!!t.agenda}" title="${t.agenda ? "Marked as already in your calendar. Click to add it to Planning after all" : "Already in my calendar: don't add it to Planning"}" aria-label="Already in my calendar">${ik("calendar")}</button>`}
             <button class="ikoon rood" data-tkweg="${i}" title="Remove task">${ik("x")}</button></div>`).join("")}
           <div class="tk-erbij"><button class="knop klein" data-tkerbij="1">+ Add task</button>
             <button class="knop klein" data-klaarzetten="${it.id}" title="Move all tasks to Planning without replying now. The email and draft stay with the tasks.">${ik("calendar")}Move tasks to Planning</button></div>
-          <div class="tk-uitleg">If you reply now, the reply task drops off and the other tasks go to Planning. Move tasks to Planning keeps the reply task, so the reply stays on your list.</div></div></details>
+          <div class="tk-uitleg">If you reply now, the reply task drops off and the other tasks go to Planning. Move tasks to Planning keeps the reply task, so the reply stays on your list. The calendar button marks a task you already put in your calendar yourself.</div></div></details>
+      ${agendaRegel(it)}
       ${!(it.actie === "agenda" || afspr[it.id]) && it.agenda ? `<div class="melding info">${ik("calendar")}<div><b>Calendar suggestion</b><br>${esc(it.agenda)}</div></div>` : ""}
       <div class="p-stil">
         <details class="origineel" data-orig="${it.id}"><summary>${ik("mail")}Original email${it.begin ? `<span class="p-stil-voor">${esc(it.begin.slice(0, 110))}</span>` : ""}</summary>${p.querySelector(`details[data-orig="${it.id}"]`)?.open ? mailWeergave(it.id, it.tekst) : ""}</details>
@@ -3851,6 +3866,7 @@ function tekenPaneel(it){
         <button class="knop altijd-meer" data-opbergen="${it.id}" data-naam="File in a folder">${ik("folder")}</button>
         <button class="knop altijd-meer" data-een="archief" data-id="${it.id}" data-naam="Archive">${ik("archive")}</button>
         ${it.actie === "agenda" ? "" : `<button class="knop altijd-meer" data-afsprladen="${it.id}" data-naam="Schedule a meeting">${ik("mensen")}</button>`}
+        ${bewerkTaken(it).some(t => !t.antwoord && !t.agenda && String(t.omschrijving || "").trim()) ? `<button class="knop altijd-meer" data-alagenda="${it.id}" data-naam="Already in my calendar">${ik("calendar")}</button>` : ""}
         <button class="knop altijd-meer" id="afwijzen" data-naam="Wrong suggestion (stays in your inbox)">${ik("x")}</button>
       </div>
       <div class="groepje vast">
@@ -3865,6 +3881,7 @@ function tekenPaneel(it){
   const inh = p.querySelector(".p-inhoud"); if (inh) inh.scrollTop = scroll;
   if (origOpen) p.querySelector("details.origineel").open = true;
   werkSpiegelBij();
+  zoekTakenInAgenda(it);
   const cl = p.querySelector(".chat-lijst"); if (cl) cl.scrollTop = cl.scrollHeight;
   if (focusId){ const f = document.getElementById(focusId); if (f) f.focus(); }
 }
@@ -4388,8 +4405,63 @@ const takenOpen = new Set(), chatOpen = new Set();
 function takenSamen(it){
   const t = bewerkTaken(it).filter(x => !x.antwoord && String(x.omschrijving || "").trim());
   if (!t.length) return `<b>Tasks</b> <span class="meta">nothing goes to Planning when you reply</span>`;
-  return `<b>Tasks</b> <span class="meta">when you reply, ${t.length === 1 ? "this goes" : "these go"} to Planning</span> ${t.map(x => `<span class="tk-chip"${x.keuzeLabel ? ` title="Because you chose ${esc(x.keuzeLabel)}"` : ""}>${x.keuzeLabel ? `<span class="meta">${esc(x.keuzeLabel)}:</span> ` : ""}${esc(x.omschrijving)}${x.minuten ? ` <span class="meta">${duurTekst(Number(x.minuten))}</span>` : ""}</span>`).join("")}`;
+  const nieuw = t.filter(x => !x.agenda).length, al = t.length - nieuw;
+  const kop = !al ? `when you reply, ${t.length === 1 ? "this goes" : "these go"} to Planning`
+    : !nieuw ? "already in your calendar, so nothing new goes to Planning"
+    : `when you reply, ${nieuw} ${nieuw === 1 ? "goes" : "go"} to Planning and ${al} ${al === 1 ? "is" : "are"} already in your calendar`;
+  const titel = x => x.agenda && x.agenda !== "los" ? `In your calendar: ${x.agenda.titel}, ${agendaMoment(x.agenda)}`
+    : x.agenda ? "Already in your calendar, so it isn't added to Planning" : x.keuzeLabel ? `Because you chose ${x.keuzeLabel}` : "";
+  return `<b>Tasks</b> <span class="meta">${kop}</span> ${t.map(x => `<span class="tk-chip${x.agenda ? " tk-al" : ""}"${titel(x) ? ` title="${esc(titel(x))}"` : ""}>${x.agenda ? ik("calendar") : ""}${x.keuzeLabel ? `<span class="meta">${esc(x.keuzeLabel)}:</span> ` : ""}${esc(x.omschrijving)}${
+    x.agenda && x.agenda !== "los" ? ` <span class="meta">${esc(agendaMoment(x.agenda))}</span>` : x.agenda ? ` <span class="meta">in your calendar</span>` : x.minuten ? ` <span class="meta">${duurTekst(Number(x.minuten))}</span>` : ""}</span>`).join("")}`;
 }
+// Staat een voorgestelde taak al in je agenda? attaché zoekt op deze Mac een afspraak die erbij past en koppelt de taak
+// eraan, zodat hij niet nog eens in Planning komt. Not this en de agendaknop per taak laten jou zelf kiezen.
+const agendaMoment = a => `${new Date(a.start).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"})} ${tijdVan(Date.parse(a.start))}–${tijdVan(Date.parse(a.eind))}`;
+const agendaGezocht = {};   // per mail: de taakteksten waarvoor attaché al zocht
+async function zoekTakenInAgenda(it){
+  if (!D.agenda_aan || it.id < 0 || it.uitnodiging) return;
+  const lijst = bewerkTaken(it), idx = lijst.map((t, i) => i).filter(i => !lijst[i].antwoord && String(lijst[i].omschrijving || "").trim());
+  const teksten = idx.map(i => lijst[i].omschrijving.trim()), sleutel = teksten.join("\n");
+  if (!teksten.length || agendaGezocht[it.id] === sleutel) return;
+  agendaGezocht[it.id] = sleutel;
+  const j = await stil("taken-in-agenda", {id: it.id, taken: teksten});
+  if (!j.ok || bewerkt[it.id] !== lijst) return;
+  let nieuw = false;
+  j.treffers.forEach((tr, n) => {
+    const t = lijst[idx[n]];
+    if (!t || String(t.omschrijving).trim() !== teksten[n]) return;
+    t.treffer = tr || null;
+    if (tr && !t.agenda && !t.agendaNee){ t.agenda = tr; nieuw = true; }
+  });
+  if (nieuw && staat.open === it.id) teken();
+}
+function agendaRegel(it){
+  const rijen = bewerkTaken(it).map((t, i) => [t, i]).filter(([t]) => !t.antwoord && t.agenda && t.agenda !== "los");
+  return rijen.map(([t, i]) => `<div class="tk-al-regel">${ik("calendar")}<span>Already in your calendar: <b>${esc(t.agenda.titel)}</b>, ${esc(agendaMoment(t.agenda))}.
+      attaché links ${rijen.length > 1 ? `\u201c${esc(t.omschrijving)}\u201d` : "the task"} to this event instead of adding it to Planning.</span>
+    <button class="knop-tekst" data-tkagendanee="${i}">Not this</button></div>`).join("");
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-tkagenda], [data-tkagendanee], [data-alagenda]");
+  if (!b) return;
+  ev.preventDefault();
+  if (b.dataset.alagenda){
+    const it = vindItem(Number(b.dataset.alagenda)); if (!it) return;
+    const lijst = bewerkTaken(it), voor = lijst.map(t => [t, t.agenda, t.agendaNee]);
+    const doel = lijst.filter(t => !t.antwoord && !t.agenda && String(t.omschrijving || "").trim());
+    doel.forEach(t => { t.agenda = (!t.agendaNee && t.treffer) || "los"; t.agendaNee = false; });   // na Not this: zonder koppeling
+    teken();
+    return toast(doel.length === 1 ? "attaché won't add this task to Planning, because it's already in your calendar."
+                                   : `attaché won't add these ${doel.length} tasks to Planning, because they're already in your calendar.`, false,
+      [{label: "Undo", doe: () => { voor.forEach(([t, a, n]) => { t.agenda = a; t.agendaNee = n; }); teken(); }}]);
+  }
+  const t = staat.open !== null && bewerkt[staat.open] && bewerkt[staat.open][Number(b.dataset.tkagenda ?? b.dataset.tkagendanee)];
+  if (!t) return;
+  if (b.dataset.tkagendanee !== undefined || t.agenda){ t.agenda = null; t.agendaNee = true; }
+  else { t.agenda = (!t.agendaNee && t.treffer) || "los"; t.agendaNee = false; }
+  teken();
+  if (b.dataset.tkagenda !== undefined) document.querySelector(`[data-tkagenda="${b.dataset.tkagenda}"]`)?.focus();
+});
 document.addEventListener("toggle", ev => {
   const d = ev.target;
   if (d instanceof HTMLDetailsElement && d.dataset.chatvan){ const id = Number(d.dataset.chatvan); d.open ? chatOpen.add(id) : chatOpen.delete(id);
@@ -5201,7 +5273,7 @@ function tekenPlanning(){
           <label class="catkies" title="Category of this task"><span class="stip" style="background:${t.categorie ? esc(catKleur(t.categorie)) : "transparent"}"></span><select data-taakcat="${t.id}" aria-label="Category">${catOpties(t.categorie)}</select></label>
           ${t.deadline && !t.deadline_in_agenda && D.agenda_aan ? `<button class="knop klein" data-deadlineagenda="${t.id}" data-soort="taak" title="All-day event, marked private, with a reminder at 09:00 the day before">Deadline in calendar</button>` : ""}
           ${plan && D.agenda_aan ? `<button class="knop klein" data-herplan="${t.id}" title="Pick another time; the event stays where it is until you click Schedule">${ik("clock")}Reschedule</button>
-            <button class="knop klein" data-kaartweg="${t.id}" title="Remove the event from your calendar; the task goes back to To schedule">${ik("x")}Remove from calendar</button>`
+            ${uitAgendaKnop(t, "data-kaartweg")}`
             : !t.gepland && !t.later ? `<button class="knop klein" data-later="${t.id}" data-waarde="1" title="Keep it, without a time for now">Move to Later</button>` : ""}
         </div></div>` : ""}
     </div>`; };

@@ -977,6 +977,9 @@ def haal_uit_agenda(store: Store, agenda, taak_id: int) -> str:
     t = store.taak(taak_id)
     if t is None or not t["gepland"]:
         raise ValueError("this task isn't in your calendar")
+    if t["afspraak_eigen"]:   # je eigen afspraak: alleen de koppeling los, de afspraak blijft staan
+        store.ontplan_taak(taak_id)
+        return "Unlinked; your event stays in your calendar and the task is back under To schedule"
     afspraak = t["afspraak_id"]
     if not afspraak and hasattr(agenda, "zoek_afspraak"):   # taken van vóór deze versie: zoeken op tijd en titel
         afspraak = agenda.zoek_afspraak(datetime.fromisoformat(t["gepland"]), t["omschrijving"])
@@ -1295,9 +1298,14 @@ def keur_goed(store: Store, bronnen: dict, item_id: int, concept: str | None,
     if taken is None:   # niet aangepast: de taken zoals Claude ze voorstelde
         taken = json.loads(item["taken"] or "[]")
     taken = [t for t in schone_taken(taken) if not t["antwoord"]]   # je antwoordt nu, dus die taak vervalt
+    al = [t for t in taken if t.get("al_in_agenda")]   # staat al in je agenda, zonder koppeling: niet naar Planning
+    taken = [t for t in taken if not t.get("al_in_agenda")]
     if taken:
         store.voeg_taken_toe(item_id, item["project"], taken)
-        meldingen.append("1 task added" if len(taken) == 1 else f"{len(taken)} tasks added")
+        meldingen += _taken_melding(taken)
+    if al:
+        meldingen.append("1 task already in your calendar" if len(al) == 1 else f"{len(al)} tasks already in your calendar")
+        store.log(item_id, f"{len(al)} taken niet naar Planning: staan al in je agenda")
     melding = "; ".join(meldingen) or "approved without a draft or tasks"
     store.zet_status(item_id, "verzonden" if verzonden else "goedgekeurd", concept=concept, opmerking=melding)
     if concept:
@@ -2049,9 +2057,137 @@ def schone_taken(taken: list[dict]) -> list[dict]:
             minuten = None
         if minuten is not None:
             minuten = max(15, min(480, minuten))
-        schoon.append({"omschrijving": tekst, "deadline": (t.get("deadline") or None), "minuten": minuten,
-                       "antwoord": bool(t.get("antwoord"))})
+        uit = {"omschrijving": tekst, "deadline": (t.get("deadline") or None), "minuten": minuten,
+               "antwoord": bool(t.get("antwoord"))}
+        agenda = _schone_agenda(t.get("agenda"))
+        if agenda == "los":
+            uit["al_in_agenda"] = True
+        elif agenda:
+            uit["afspraak"] = agenda
+        schoon.append(uit)
     return schoon
+
+
+def _schone_agenda(a) -> dict | str | None:
+    """Wat de app over een taak en je agenda meestuurt: 'los' (staat er al, zonder koppeling) of de afspraak
+    {id, start, eind} die attaché eerder vond. Alles wat daar niet op lijkt, telt niet."""
+    if a == "los":
+        return "los"
+    if not isinstance(a, dict) or not a.get("id") or not a.get("start") or not a.get("eind"):
+        return None
+    try:
+        start, eind = datetime.fromisoformat(str(a["start"])), datetime.fromisoformat(str(a["eind"]))
+    except ValueError:
+        return None
+    if eind <= start:
+        return None
+    return {"id": str(a["id"])[:300], "start": start.isoformat(timespec="minutes"),
+            "minuten": max(5, min(600, round((eind - start).total_seconds() / 60)))}
+
+
+def _taken_melding(taken: list[dict]) -> list[str]:
+    """Wat er met de taken gebeurde: nieuw in Planning, gekoppeld aan je afspraak, of overgeslagen."""
+    nieuw = sum(1 for t in taken if not t.get("afspraak"))
+    gekoppeld = sum(1 for t in taken if t.get("afspraak"))
+    uit = []
+    if nieuw:
+        uit.append("1 task added" if nieuw == 1 else f"{nieuw} tasks added")
+    if gekoppeld:
+        uit.append("1 task linked to your calendar" if gekoppeld == 1 else f"{gekoppeld} tasks linked to your calendar")
+    return uit
+
+
+# --- taken die al in je agenda staan ---------------------------------------------------------------------------
+# Woorden die in veel taken en afspraken staan en dus niets zeggen over wélke afspraak bij een taak hoort.
+_ALGEMEEN = set("""
+the and for with from your you this that into about over under after before their them then than what when
+van voor met een het den der dat die dit naar over door bij aan uit tot nog ook wel niet maar
+review reviewen feedback reply answer antwoord antwoorden email emails mail mails draft drafts concept concepten
+meeting meetings call calls overleg bespreken bespreking check checken read lezen write schrijven send sturen versturen
+prepare voorbereiden voorbereiding finish afronden return changes change track critically critical document documents
+application aanvraag edits edit plan planning plannen task taak taken follow opvolgen look kijken team block focus
+work werk werken time tijd week weekly wekelijks daily today morgen tomorrow lunch break pauze deadline update
+teaching onderwijs lecture lectures college colleges werkcollege tutorial class lesson les research onderzoek
+student students studenten module course cursus exam tentamen meeting colleague collega collega's online teams zoom
+""".split())
+
+
+def _kenmerken(tekst: str) -> set[str]:
+    """De woorden uit een titel die iets zeggen: zonder accenten, zonder algemene woorden en zonder losse getallen
+    (jaartallen), wel codes als 'KA171'."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", (tekst or "").lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    uit = set()
+    for w in re.findall(r"[a-z0-9]+", t):
+        code = any(c.isdigit() for c in w) and any(c.isalpha() for c in w)
+        if w in _ALGEMEEN or w.isdigit() or (len(w) < 4 and not code):
+            continue
+        uit.add(w)
+    return uit
+
+
+def _sterk(w: str) -> bool:
+    return len(w) >= 5 or (any(c.isdigit() for c in w) and any(c.isalpha() for c in w))
+
+
+def _gedeeld(a: set[str], b: set[str]) -> set[str]:
+    """Gedeelde woorden, ook als het ene woord in het andere zit ('conceptaanvraag' en 'aanvraagformulier')."""
+    uit = a & b
+    for x in a:
+        for y in b:
+            if x != y and min(len(x), len(y)) >= 6 and (x in y or y in x):
+                uit.add(min(x, y, key=len))
+    return uit
+
+
+def taken_in_agenda(cfg: Config, store: Store, agenda, item, taken: list[str], nu: datetime | None = None,
+                    dagen: int = 35) -> list[dict | None]:
+    """Per voorgestelde taak de afspraak die je er zelf al voor in je agenda zette, of None. Alleen op deze Mac:
+    de titels van je afspraken gaan nergens heen. attaché kijkt van vandaag tot vijf weken vooruit, slaat
+    afspraken over die de hele dag duren, die al bij een taak horen of die attaché vasthoudt, en woorden die in
+    drie of meer afspraken voorkomen (terugkerende afspraken, roostercodes) of in de naam van de afzender of van
+    jou staan. Een taak en een afspraak horen bij elkaar als ze een woord delen dat iets zegt."""
+    uit: list[dict | None] = [None] * len(taken)
+    if agenda is None or not hasattr(agenda, "afspraken") or not taken:
+        return uit
+    nu = nu or datetime.now().astimezone()
+    van = nu.replace(hour=0, minute=0, second=0, microsecond=0)
+    try:
+        lijst = agenda.afspraken(van, van + timedelta(days=dagen))
+    except Exception as e:
+        log.warning("agenda lezen voor taken mislukt: %s", e)
+        return uit
+    bezet = store.gekoppelde_afspraken()
+    kandidaten = [a for a in lijst if a.get("id") and not a.get("heledag") and a["id"] not in bezet
+                  and store.voorlopig(a["id"]) is None and a["eind"] > a["start"]]
+    hoe_vaak: dict[str, int] = {}
+    for a in kandidaten:
+        for w in _kenmerken(a.get("titel") or ""):
+            hoe_vaak[w] = hoe_vaak.get(w, 0) + 1
+    naam, adres = parseaddr(item["van"] or "")
+    namen = _kenmerken(f"{naam} {adres.split('@')[0]} {getattr(cfg, 'eigenaar_naam', '') or ''}")
+    onderwerp = _kenmerken(item["onderwerp"] or "") - namen
+    paren = []
+    for i, tekst in enumerate(taken):
+        eigen = _kenmerken(tekst) - namen
+        rest = onderwerp - eigen
+        for a in kandidaten:
+            titel = {w for w in _kenmerken(a.get("titel") or "") if hoe_vaak.get(w, 0) < 3} - namen
+            gt, go = _gedeeld(eigen, titel), _gedeeld(rest, titel)
+            alle = gt | go
+            if not alle or not (any(_sterk(w) for w in alle) or len(alle) >= 2):
+                continue
+            later = a["eind"] >= nu
+            paren.append((2 * len(gt) + len(go), later, -abs((a["start"] - nu).total_seconds()), i, a))
+    gebruikt = set()
+    for score, _, _, i, a in sorted(paren, key=lambda p: p[:3], reverse=True):
+        if uit[i] is not None or a["id"] in gebruikt:
+            continue
+        gebruikt.add(a["id"])
+        uit[i] = {"id": a["id"], "titel": a.get("titel") or "", "start": a["start"].isoformat(timespec="minutes"),
+                  "eind": a["eind"].isoformat(timespec="minutes")}
+    return uit
 
 
 def zet_taken_klaar(store: Store, bronnen: dict, item_id: int, concept: str | None, taken: list[dict],
@@ -2066,9 +2202,13 @@ def zet_taken_klaar(store: Store, bronnen: dict, item_id: int, concept: str | No
     taken = schone_taken(taken)
     if not taken:
         raise ValueError("there are no tasks in the list")
+    al = sum(1 for t in taken if t.get("al_in_agenda"))
+    taken = [t for t in taken if not t.get("al_in_agenda")]
+    if not taken:
+        raise ValueError("these tasks are already in your calendar, so nothing goes to Planning")
     factor, n = store.tijdfactor(item["project"])
     for t in taken:   # je eigen ervaring met schattingen in dit project
-        if t["minuten"] and n >= 3 and abs(factor - 1) >= 0.1:
+        if t["minuten"] and n >= 3 and abs(factor - 1) >= 0.1 and not t.get("afspraak"):
             t["minuten"] = max(15, min(480, round(t["minuten"] * factor / 15) * 15))
     if concept is not None:
         store.zet_concept(item_id, concept.strip())
@@ -2077,6 +2217,11 @@ def zet_taken_klaar(store: Store, bronnen: dict, item_id: int, concept: str | No
     store.zet_status(item_id, "taak", opmerking="tasks prepared; the email stays in the inbox")
     store.log(item_id, f"{len(ids)} taken klaargezet")
     melding = ("1 task" if len(ids) == 1 else f"{len(ids)} tasks") + " ready in Planning"
+    gekoppeld = sum(1 for t in taken if t.get("afspraak"))
+    if gekoppeld:
+        melding += f", {gekoppeld} of them on the event already in your calendar"
+    if al:
+        melding += f"; {al} already in your calendar, not added"
     if vlag is not None:
         fout = markeer_mail(store, bronnen, item_id, True, vlag)
         if fout:
