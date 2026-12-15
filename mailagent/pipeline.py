@@ -970,6 +970,47 @@ def verzet_taak(store: Store, agenda, taak_id: int, start: datetime, minuten: in
     return melding
 
 
+def volg_verzette_afspraken(store: Store, agenda, dag, afspraken: list[dict]) -> int:
+    """Een ingeplande taak volgt zijn afspraak als je die buiten attaché verzette, in Outlook of in de app Agenda.
+
+    `afspraken` is wat de agenda nu op `dag` heeft. Staat de afspraak van een taak daartussen, dan krijgt de taak die
+    tijd en duur. Stond de taak op `dag` en is zijn afspraak daar weg, dan zoekt attaché hem op id (verzet naar een
+    andere dag). Herhaalde afspraken en afspraken van een hele dag tellen niet mee, omdat het id daar niet zegt welk
+    moment bij de taak hoort. Is de afspraak nergens te vinden, dan blijft de taak staan: Exchange verandert een id
+    soms, en dan zou attaché een taak ten onrechte uit je planning halen. Geeft het aantal bijgewerkte taken."""
+    op_id = {a["id"]: a for a in afspraken if a.get("id") and not a.get("heledag") and not a.get("herhaalt")}
+    op_dag = {a["id"] for a in afspraken if a.get("id")}
+    dag_iso = dag.isoformat()
+    bijgewerkt = 0
+    for t in store.open_taken():
+        aid, gepland = t["afspraak_id"], t["gepland"]
+        if not aid or not gepland:
+            continue
+        a = op_id.get(aid)
+        if a is None:
+            if aid in op_dag or gepland[:10] != dag_iso or not hasattr(agenda, "afspraak"):
+                continue
+            try:
+                a = agenda.afspraak(aid)
+            except Exception as e:
+                log.warning("afspraak van taak %s niet te lezen: %s", t["id"], e)
+                continue
+            if a is None or a.get("heledag") or a.get("herhaalt"):
+                continue
+        start = a["start"].astimezone()
+        minuten = max(5, min(24 * 60, round((a["eind"] - a["start"]).total_seconds() / 60)))
+        try:
+            oud = datetime.fromisoformat(gepland)
+            oud = oud.astimezone() if oud.tzinfo is None else oud
+        except ValueError:
+            oud = None
+        if oud is not None and abs((oud - start).total_seconds()) < 60 and minuten == (t["minuten"] or 30):
+            continue
+        store.plan_taak(t["id"], start.isoformat(timespec="minutes"), minuten)
+        bijgewerkt += 1
+    return bijgewerkt
+
+
 def haal_uit_agenda(store: Store, agenda, taak_id: int) -> str:
     """Ingeplande taak weer uit je agenda: de afspraak weg, de taak terug bij 'Nog in te plannen'. Na een klik."""
     if agenda is None:

@@ -33,7 +33,7 @@ from .agenda import ROOSTER_WAAROM
 from .models import Email
 from .models import Sortering
 from .opmaak import externe_afbeeldingen, html_uit_bron, veilig
-from .pipeline import RondeBezig, mail_begin, berg_op, berg_slim_op, haal_oude_mail, kies_plek, plek_naam, zet_afwijzen_terug, ruim_beantwoord_op, schone_open_punten, terug_naar_te_doen, agenda_check, lijkt_afspraak, achtergrond_voor_item, afspraak_momenten, bevestig_voorlopig, geef_voorlopig_vrij, haal_uit_agenda, houd_vast, verzet_taak, afzender_adres, deadline_in_agenda, ochtend, voorstellen_voor, controleer_taken, controleer_uitgaand, is_belangrijk, plus_werkdagen, zet_taken_klaar, zet_taken_klaar_terug, map_voorstellen, markeer_gedaan, zet_gedaan_terug, zet_terug, plan_bestaande_taak, stijlvoorbeelden, keur_goed, maak_taak, markeer_mail, open_antwoord, overzicht, run, verplaats_items, wijs_af
+from .pipeline import RondeBezig, mail_begin, berg_op, berg_slim_op, haal_oude_mail, kies_plek, plek_naam, zet_afwijzen_terug, ruim_beantwoord_op, schone_open_punten, terug_naar_te_doen, agenda_check, lijkt_afspraak, achtergrond_voor_item, afspraak_momenten, bevestig_voorlopig, geef_voorlopig_vrij, haal_uit_agenda, houd_vast, verzet_taak, afzender_adres, deadline_in_agenda, ochtend, voorstellen_voor, controleer_taken, controleer_uitgaand, is_belangrijk, plus_werkdagen, zet_taken_klaar, zet_taken_klaar_terug, volg_verzette_afspraken, map_voorstellen, markeer_gedaan, zet_gedaan_terug, zet_terug, plan_bestaande_taak, stijlvoorbeelden, keur_goed, maak_taak, markeer_mail, open_antwoord, overzicht, run, verplaats_items, wijs_af
 from .melding import meld
 from .store import Store
 
@@ -921,8 +921,13 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                     dag = date.fromisoformat(v["datum"])
                     van = datetime.combine(dag, datetime.min.time()).astimezone()
                     tot = van + timedelta(days=1)
+                    verzet = 0
                     if hasattr(ag, "afspraken"):
                         lijst = ag.afspraken(van, tot)
+                        try:   # taken waarvan je de afspraak in Outlook of Agenda verzette: de nieuwe tijd
+                            verzet = volg_verzette_afspraken(store, ag, dag, lijst)
+                        except Exception as e:
+                            logging.getLogger("mailagent").warning("verzette afspraken volgen: %s", e)
                     else:
                         lijst = [{"titel": "Bezet", "start": b, "eind": e, "heledag": False, "vrij": False, "kalender": ""}
                                  for b, e in ag.bezet(van, tot)]
@@ -942,7 +947,7 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                                     "soort_door": "rooster" if waarom == ROOSTER_WAAROM else (g or {}).get("door", ""),
                                     "les_regel": les_regel_bij(a, regels)})
                     bezig = deel_in_op_achtergrond(onbekend) if onbekend else indelen["bezig"]
-                    return self._json({"ok": True, "afspraken": uit, "bezig": bool(bezig)})
+                    return self._json({"ok": True, "afspraken": uit, "bezig": bool(bezig), "taken_verzet": verzet})
                 elif actie == "zoek":
                     res = store.zoek(str(v.get("q") or "")[:200])
                     return self._json({"ok": True,

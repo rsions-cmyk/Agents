@@ -9,7 +9,9 @@ Systeeminstellingen, Privacy en beveiliging, Agenda's.
 
 from __future__ import annotations
 
+import functools
 import threading
+import time as _klok
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Optional, Protocol
@@ -207,8 +209,23 @@ class Agenda(Protocol):
     def maak_deadline(self, titel: str, dag: date, notities: str) -> str: ...
 
 
+def _een_tegelijk(f):
+    """Eén verzoek tegelijk aan EventKit: de server beantwoordt verzoeken in parallelle threads, en een reset()
+    midden in het lezen van een ander verzoek zou dat lezen breken."""
+    @functools.wraps(f)
+    def binnen(self, *args, **kwargs):
+        slot = self.__dict__.get("_slot") or self.__dict__.setdefault("_slot", threading.RLock())
+        with slot:
+            return f(self, *args, **kwargs)
+    return binnen
+
+
 class AppleAgenda:
     """macOS-agenda via EventKit (pip install pyobjc-framework-EventKit)."""
+
+    VERS_SECONDEN = 2           # de dagen van een week na elkaar ophalen: één keer verversen
+    BRONNEN_SECONDEN = 120      # Exchange vragen om op te halen wat er op de server veranderde
+    _gereset = _bronnen_gevraagd = 0.0
 
     def __init__(self, kalender: str, account: Optional[str] = None, bezet_agendas: Optional[list[str]] = None,
                  herinnering_minuten: Optional[int] = 15, prive: bool = True):
@@ -220,6 +237,7 @@ class AppleAgenda:
         # "Account/Kalender" of alleen "Kalender"; leeg = alle agenda's tellen mee als bezet
         self.bezet_agendas = [b.strip() for b in (bezet_agendas or []) if b.strip()]
         self.store = EventKit.EKEventStore.alloc().init()
+        self._slot = threading.RLock()
         self._toegang()
 
     def _toegang(self) -> None:
@@ -242,6 +260,25 @@ class AppleAgenda:
             raise RuntimeError("No access to your calendar. Allow it in System Settings, "
                                "Privacy & Security, Calendars, and restart the app.")
 
+    def _vers(self) -> None:
+        """Vóór het lezen: meenemen wat je buiten attaché veranderde, in Outlook of in de app Agenda.
+
+        Een EKEventStore hoort van zulke wijzigingen via een melding op de hoofdlus van het programma. Deze server
+        draait die lus niet, dus zonder reset() kan de opslag een verzette afspraak op de oude tijd blijven tonen
+        tot je attaché herstart. refreshSourcesIfNecessary() vraagt Exchange daarnaast om op te halen wat er op de
+        server veranderde; dat komt binnen bij een volgende keer lezen."""
+        nu = _klok.monotonic()
+        if nu - self._gereset >= self.VERS_SECONDEN:
+            self.store.reset()
+            self._gereset = nu
+        if nu - self._bronnen_gevraagd >= self.BRONNEN_SECONDEN:
+            self._bronnen_gevraagd = nu
+            try:
+                self.store.refreshSourcesIfNecessary()
+            except Exception:
+                pass
+
+    @_een_tegelijk
     def kalenders(self) -> list[tuple[str, str, bool]]:
         uit = []
         for k in self.store.calendarsForEntityType_(self.EK.EKEntityTypeEvent):
@@ -265,8 +302,10 @@ class AppleAgenda:
     def _dt(self, d) -> datetime:
         return datetime.fromtimestamp(d.timeIntervalSince1970()).astimezone()
 
+    @_een_tegelijk
     def afspraken(self, van: datetime, tot: datetime) -> list[dict]:
         """Afspraken uit de agenda's die als bezet tellen, met titel, voor het dagoverzicht."""
+        self._vers()
         kalenders = None
         if self.bezet_agendas:
             kalenders = [k for k in self.store.calendarsForEntityType_(self.EK.EKEntityTypeEvent)
@@ -309,8 +348,21 @@ class AppleAgenda:
         return {"naam": str(d.name() or ""), "adres": url.replace("mailto:", ""),
                 "status": self.STATUS.get(int(d.participantStatus()), ""), "ik": bool(d.isCurrentUser())}
 
+    @_een_tegelijk
+    def afspraak(self, afspraak_id: str) -> Optional[dict]:
+        """Eén afspraak op id, op de tijd waar hij nu staat (ook als je hem in Outlook verzette); None als hij weg is.
+        Bij een herhaalde afspraak geeft EventKit het eerste exemplaar, daarom staat 'herhaalt' erbij."""
+        self._vers()
+        ev = self.store.eventWithIdentifier_(afspraak_id)
+        if ev is None:
+            return None
+        return {"id": afspraak_id, "titel": str(ev.title() or ""), "start": self._dt(ev.startDate()),
+                "eind": self._dt(ev.endDate()), "heledag": bool(ev.isAllDay()), "herhaalt": bool(ev.hasRecurrenceRules())}
+
+    @_een_tegelijk
     def zoek_afspraak(self, start: datetime, titel: str) -> Optional[str]:
         """Id van de afspraak op `start` waarvan de titel met `titel` begint (voor taken van vóór deze versie)."""
+        self._vers()
         pred = self.store.predicateForEventsWithStartDate_endDate_calendars_(
             self._nsdate(start - timedelta(minutes=1)), self._nsdate(start + timedelta(minutes=1)), [self._kalender()])
         for ev in self.store.eventsMatchingPredicate_(pred) or []:
@@ -328,8 +380,10 @@ class AppleAgenda:
                     return ev
         return self.store.eventWithIdentifier_(afspraak_id)
 
+    @_een_tegelijk
     def verplaats_afspraak(self, afspraak_id: str, oud_start: Optional[datetime], start: datetime, eind: datetime) -> str:
         """Afspraak naar een ander moment (alleen dit exemplaar). Niet bij vergaderingen met anderen."""
+        self._vers()
         ev = self._exemplaar(afspraak_id, oud_start)
         if ev is None:
             raise RuntimeError("event not found in your calendar")
@@ -344,7 +398,9 @@ class AppleAgenda:
             raise RuntimeError(f"Event not moved: {fout}")
         return f"moved to {nl_moment(start)}–{eind:%H:%M}"
 
+    @_een_tegelijk
     def verwijder_afspraak(self, afspraak_id: str) -> bool:
+        self._vers()
         ev = self.store.eventWithIdentifier_(afspraak_id)
         if ev is None:
             return False
@@ -353,6 +409,7 @@ class AppleAgenda:
             raise RuntimeError(f"Event not removed: {fout}")
         return True
 
+    @_een_tegelijk
     def bezet(self, van: datetime, tot: datetime) -> list[tuple[datetime, datetime]]:
         return [(a["start"], a["eind"]) for a in self.afspraken(van, tot) if not a["heledag"] and not a["vrij"]]
 
@@ -395,6 +452,7 @@ class AppleAgenda:
             raise RuntimeError(f"Event not saved: {fout}")
         return ev, slot
 
+    @_een_tegelijk
     def maak_afspraak(self, titel: str, start: datetime, eind: datetime, notities: str) -> str:
         ev, slot = self._nieuwe_afspraak(titel, start, eind, notities)
         self.laatste_id = str(ev.eventIdentifier() or "")   # om de taak later te kunnen verzetten of weghalen
@@ -405,6 +463,7 @@ class AppleAgenda:
             extra.append("private" if slot else "not private, because this calendar doesn't allow it")
         return f"scheduled in '{self.kalender_naam}' on {nl_moment(start)}" + (f" ({', '.join(extra)})" if extra else "")
 
+    @_een_tegelijk
     def maak_deadline(self, titel: str, dag: date, notities: str) -> str:
         """Deadline als hele-dag-afspraak: telt niet als bezet, met slotje, herinnering de dag ervoor om 09:00."""
         ev = self.EK.EKEvent.eventWithEventStore_(self.store)
@@ -425,6 +484,7 @@ class AppleAgenda:
         return (f"deadline on {DAGEN[dag.weekday()]} {dag.day} {MAANDEN[dag.month - 1]} in your calendar, "
                 f"reminder the day before at 09:00" + ("" if slot or not self.prive else "; not private"))
 
+    @_een_tegelijk
     def maak_voorlopig(self, titel: str, start: datetime, eind: datetime, notities: str) -> str:
         """Moment voorlopig vasthouden: telt als 'misschien' (tentative), met slotje, zonder herinnering."""
         ev = self.EK.EKEvent.eventWithEventStore_(self.store)
@@ -442,8 +502,10 @@ class AppleAgenda:
             raise RuntimeError(f"Tentative event not saved: {fout}")
         return str(ev.eventIdentifier() or "")
 
+    @_een_tegelijk
     def bevestig_voorlopig(self, afspraak_id: str, titel: str) -> str:
         """Van voorlopig naar echt: nieuwe titel, bezet, herinnering."""
+        self._vers()
         ev = self.store.eventWithIdentifier_(afspraak_id)
         if ev is None:
             raise RuntimeError("the tentative event is no longer in your calendar")
@@ -456,6 +518,7 @@ class AppleAgenda:
             raise RuntimeError(f"Event not confirmed: {fout}")
         return f"confirmed: {nl_moment(self._dt(ev.startDate()))}"
 
+    @_een_tegelijk
     def test_afspraak(self) -> tuple[object, dict]:
         """Testafspraak morgen 07:30 tot 07:45, om herinnering en slotje in Outlook te controleren."""
         morgen = (datetime.now().astimezone() + timedelta(days=1)).replace(hour=7, minute=30, second=0, microsecond=0)
@@ -468,6 +531,7 @@ class AppleAgenda:
             info["niveau"] = None
         return ev, info
 
+    @_een_tegelijk
     def verwijder(self, ev) -> None:
         ok, fout = self.store.removeEvent_span_error_(ev, self.EK.EKSpanThisEvent, None)
         if not ok:

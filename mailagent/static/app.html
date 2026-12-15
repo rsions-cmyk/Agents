@@ -4047,24 +4047,31 @@ let taak = null;   // {id, item, voorstel, minuten, inplannen, start(ms), dag, a
 const dagen = {};  // datum -> lijst afspraken | "laden" | {fout}
 const legeDagen = () => Object.keys(dagen).forEach(k => delete dagen[k]);   // agenda opnieuw ophalen
 // De agenda op de achtergrond opnieuw ophalen voor de dagen die je al bekeek, zonder 'Loading calendar…':
-// na iets wat de app in je agenda zette, elke vijf minuten, en als je terugkomt in het venster (een afspraak die
-// je intussen in Outlook maakte). Dagen ver weg worden vergeten en bij het bekijken opnieuw opgehaald.
-let verversBezig = false;
+// na iets wat de app in je agenda zette, elke twee minuten, en als je terugkomt in het venster of naar dit
+// venster klikt (een afspraak die je intussen in Outlook maakte of verzette). Vandaag en de getoonde dagen eerst.
+// Dagen ver weg worden vergeten en bij het bekijken opnieuw opgehaald.
+let verversBezig = false, laatsteVervers = 0;
 async function verversDagen(){
   if (verversBezig || !D || !D.agenda_aan) return;
-  verversBezig = true;
+  verversBezig = true; laatsteVervers = Date.now();
   const vandaag = isoDag(new Date()), grens = isoDag(new Date(Date.now() + 21 * 864e5));
-  for (const dag of Object.keys(dagen)){
+  const zichtbaar = new Set([vandaag, staat.planDag, taak && taak.dag, ...(staat.tab === "planning" ? weekDagen() : [])]);
+  const volgorde = Object.keys(dagen).sort((a, b) => zichtbaar.has(b) - zichtbaar.has(a));
+  let verzet = 0;
+  for (const dag of volgorde){
     if (dag < vandaag || dag > grens){ delete dagen[dag]; continue; }
-    if (!Array.isArray(dagen[dag])) continue;
-    try { const j = await (await post("dag", {datum: dag})).json(); if (j.ok) dagen[dag] = j.afspraken; } catch(e){}
+    if (dagen[dag] === "laden") continue;      // een fout ({fout}) wel opnieuw proberen
+    try { const j = await (await post("dag", {datum: dag})).json(); if (j.ok){ dagen[dag] = j.afspraken; verzet += j.taken_verzet || 0; } } catch(e){}
   }
   verversBezig = false;
+  if (verzet) await laad();                    // een taak volgde zijn verzette afspraak: de taken opnieuw
   if (afsSleep || sleep || plaatsing) return;   // niet hertekenen midden in het slepen
   if (taak) tekenTaak(); else teken();
 }
-setInterval(verversDagen, 5 * 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) verversDagen(); });
+const verversBijTerugkomst = () => { if (Date.now() - laatsteVervers > 10000) verversDagen(); };
+setInterval(verversDagen, 2 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verversBijTerugkomst(); });
+window.addEventListener("focus", verversBijTerugkomst);
 const indeelPogingen = {};
 const PX = 0.8;    // pixels per minuut in het dagoverzicht bij Taak maken
 let PLPX = 0.8;    // in Planning: zo dat de werkdag het paneel vult (zie plTijdlijnHTML)
@@ -4131,6 +4138,7 @@ async function laadDag(dag){
     const r = await post("dag", {datum:dag});
     const j = await r.json();
     dagen[dag] = j.ok ? j.afspraken : {fout: j.melding};
+    if (j.ok && j.taken_verzet) laad();          // een taak volgde zijn verzette afspraak
     if (j.ok && j.bezig){   // Claude deelt nieuwe afspraken in: zo meteen nog eens ophalen
       indeelPogingen[dag] = (indeelPogingen[dag] || 0) + 1;
       if (indeelPogingen[dag] <= 5) setTimeout(() => { if (Array.isArray(dagen[dag])) { delete dagen[dag]; laadDag(dag); } }, 5000);
@@ -5585,6 +5593,7 @@ async function verversDag(dag){
     const j = await (await post("dag", {datum: dag})).json();
     if (!j.ok) return;
     dagen[dag] = j.afspraken;
+    if (j.taken_verzet) await laad();
     if (!afsSleep && !sleep && !kaartSleep && !plSleep) (taak ? tekenTaak() : teken());
   } catch(e){}
 }

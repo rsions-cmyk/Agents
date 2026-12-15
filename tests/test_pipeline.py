@@ -3574,3 +3574,108 @@ def test_taak_die_al_in_je_agenda_staat(omgeving):
     assert "on the event already in your calendar" in melding and "1 already in your calendar" in melding and len(ids) == 1
     zet_taken_klaar_terug(store, bronnen, wacht[1]["id"], ids)
     assert store.taak(ids[0]) is None and ag.weg == []
+
+
+def test_taak_volgt_afspraak_die_je_buiten_attache_verzette(omgeving, monkeypatch):
+    """Verzet je de afspraak van een taak in Outlook of Agenda, dan krijgt de taak de nieuwe tijd en duur; ook als
+    de afspraak naar een andere dag ging. Herhaalde, verdwenen en afgevinkte gevallen blijven zoals ze waren."""
+    import threading
+    import urllib.request
+    from datetime import date, datetime, timedelta
+    from http.server import HTTPServer
+    from mailagent.pipeline import volg_verzette_afspraken
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLM())
+    item = store.items(status="wacht")[0]["id"]
+    dag = date.today()
+    om = lambda d, u, m=0: datetime.combine(d, datetime.min.time()).astimezone() + timedelta(hours=u, minutes=m)
+    iso = lambda t: t.isoformat(timespec="minutes")
+    plan = lambda naam, aid, start, minuten=30: store.voeg_taken_toe(item, "werk", [
+        {"omschrijving": naam, "afspraak": {"id": aid, "start": iso(start), "minuten": minuten}}])[0]
+    a = plan("Verzet op dezelfde dag", "e1", om(dag, 10))
+    b = plan("Verzet naar morgen", "e2", om(dag, 11))
+    c = plan("Herhaalde afspraak", "e3", om(dag, 12))
+    d = plan("Afspraak weg", "e4", om(dag, 13))
+    e = plan("Niet verzet", "e5", om(dag, 16), 45)
+    f = plan("Al afgevinkt", "e6", om(dag, 9))
+    store.db.execute("UPDATE taken SET klaar=1 WHERE id=?", (f,)); store.db.commit()
+    g = plan("Overmorgen", "e7", om(dag + timedelta(days=2), 9))
+
+    class Agenda:
+        def __init__(self):
+            self.gevraagd = []
+            self.lijst = [
+                {"id": "e1", "titel": "Verzet op dezelfde dag", "start": om(dag, 14), "eind": om(dag, 15), "heledag": False, "vrij": False},
+                {"id": "e3", "titel": "Herhaalde afspraak", "start": om(dag, 15), "eind": om(dag, 15, 30), "heledag": False, "vrij": False, "herhaalt": True},
+                {"id": "e5", "titel": "Niet verzet", "start": om(dag, 16), "eind": om(dag, 16, 45), "heledag": False, "vrij": False},
+                {"id": "e6", "titel": "Al afgevinkt", "start": om(dag, 17), "eind": om(dag, 17, 30), "heledag": False, "vrij": False},
+            ]
+            self.elders = {"e2": {"id": "e2", "start": om(dag + timedelta(days=1), 9), "eind": om(dag + timedelta(days=1), 9, 30),
+                                  "heledag": False, "herhaalt": False},
+                           "e7": {"id": "e7", "start": om(dag, 8), "eind": om(dag, 9), "heledag": False, "herhaalt": False}}
+
+        def afspraken(self, van, tot):
+            return [x for x in self.lijst if van <= x["start"] < tot]
+
+        def bezet(self, van, tot):
+            return [(x["start"], x["eind"]) for x in self.afspraken(van, tot)]
+
+        def afspraak(self, aid):
+            self.gevraagd.append(aid)
+            return self.elders.get(aid)
+
+    ag = Agenda()
+    assert volg_verzette_afspraken(store, ag, dag, ag.afspraken(om(dag, 0), om(dag, 24))) == 2
+    t = {i: store.taak(i) for i in (a, b, c, d, e, f, g)}
+    assert (t[a]["gepland"], t[a]["minuten"]) == (iso(om(dag, 14)), 60) and t[a]["afspraak_id"] == "e1"
+    assert t[b]["gepland"] == iso(om(dag + timedelta(days=1), 9))
+    assert t[c]["gepland"] == iso(om(dag, 12)) and t[d]["gepland"] == iso(om(dag, 13))
+    assert (t[e]["gepland"], t[e]["minuten"]) == (iso(om(dag, 16)), 45)
+    assert t[f]["gepland"] == iso(om(dag, 9)) and t[g]["gepland"] == iso(om(dag + timedelta(days=2), 9))
+    assert sorted(ag.gevraagd) == ["e2", "e4"]          # alleen taken van deze dag die er niet meer staan
+    assert volg_verzette_afspraken(store, ag, dag, ag.afspraken(om(dag, 0), om(dag, 24))) == 0
+
+    # via de app: /api/dag meldt het, en /api/data geeft de taak op de nieuwe tijd (Your day)
+    ag.lijst[0]["start"], ag.lijst[0]["eind"] = om(dag, 15, 30), om(dag, 16)
+    monkeypatch.setattr("mailagent.web.maak_agenda", lambda cfg: (ag, None))
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, NepLLM))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        j = json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/dag", data=json.dumps({"datum": dag.isoformat()}).encode(), method="POST", headers=kop)).read())
+        assert j["ok"] and j["taken_verzet"] == 1
+        d_ = json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
+        assert next(x for x in d_["ochtend"]["ingepland"] if x["id"] == a)["gepland"] == iso(om(dag, 15, 30))
+    finally:
+        server.shutdown()
+
+
+def test_agenda_leest_vers_en_een_verzoek_tegelijk():
+    """De EventKit-opslag wordt vóór het lezen ververst (hoogstens eens per twee seconden, Exchange hoogstens eens per
+    twee minuten), zodat een afspraak die je in Outlook verzette niet op de oude tijd blijft staan."""
+    from mailagent.agenda import AppleAgenda
+
+    class Opslag:
+        def __init__(self):
+            self.resets = self.bronnen = 0
+
+        def reset(self):
+            self.resets += 1
+
+        def refreshSourcesIfNecessary(self):
+            self.bronnen += 1
+
+        def eventWithIdentifier_(self, aid):
+            return None
+
+    ag = object.__new__(AppleAgenda)
+    ag.store = Opslag()
+    assert ag.afspraak("x") is None and ag.afspraak("y") is None
+    assert (ag.store.resets, ag.store.bronnen) == (1, 1)
+    ag._gereset -= AppleAgenda.VERS_SECONDEN
+    ag.afspraak("x")
+    assert (ag.store.resets, ag.store.bronnen) == (2, 1)
