@@ -3466,7 +3466,9 @@ function tekenBeoordelen(items){
   return items.map(it => { const a = afzender(it.van), [ai, al] = ACTIES[it.actie] || ["mail", it.actie];
     const g = groepVan(it), kop = g !== vorige ? (() => { const [, naam, uitleg] = GROEPEN[GROEP_NR[g]];
       const alle = g === "klaar" ? items.filter(x => groepVan(x) === "klaar").map(x => x.id).join(",") : "";
-      return `${vorige ? "</div>" : ""}<h2 class="tdgroep tdg-${g}"><span class="label-vraag lv-${g}">${ik(LABELS[g][0])}${naam}</span><span class="n">${tel[g]}</span><span class="uitleg">${uitleg}</span>${alle ? `<button class="knop klein" data-alleklaar="${alle}" title="Mark all ${tel[g]} as done and file them, with Undo">Mark all done</button>` : ""}</h2><div class="lijst">`; })() : "";
+      const mislukt = g === "check" ? items.filter(x => x.status === "fout" && groepVan(x) === "check").length : 0;
+      const opnieuwKnop = mislukt > 1 && !D.claude_aanmelding ? `<button class="knop klein" data-opnieuwalles="1"${D.opnieuw && D.opnieuw.bezig ? " disabled" : ""} title="Ask Claude to sort and draft the emails it could not handle">${ik("refresh")}Try again for ${mislukt}</button>` : "";
+      return `${vorige ? "</div>" : ""}<h2 class="tdgroep tdg-${g}"><span class="label-vraag lv-${g}">${ik(LABELS[g][0])}${naam}</span><span class="n">${tel[g]}</span><span class="uitleg">${uitleg}</span>${opnieuwKnop}${alle ? `<button class="knop klein" data-alleklaar="${alle}" title="Mark all ${tel[g]} as done and file them, with Undo">Mark all done</button>` : ""}</h2><div class="lijst">`; })() : "";
     vorige = g;
     // één label: wat er van jou nodig is; deadline erbij als die er is
     const dl = it.deadline ? ` · ${new Date(it.deadline + "T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}` : "";
