@@ -240,6 +240,11 @@ button.vd-titel:hover{text-decoration:underline;text-underline-offset:2px}
 .catkies:hover{background:var(--s2,var(--vlak2))}
 .catkies select{font:inherit;font-weight:500;border:0;background:transparent;color:inherit;cursor:pointer;padding:2px 0;max-width:150px}
 .catkies .stip{width:9px;height:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.labelkies{cursor:pointer;padding-right:4px}
+.labelkies select{font:inherit;font-weight:600;color:inherit;background:transparent;border:0;padding:0 2px;cursor:pointer;max-width:200px}
+.labelkies:focus-within{outline:2px solid var(--lk,var(--accent));outline-offset:1px}
+.melding-knoppen{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.aanmeld-balk{margin:0 0 12px}.aanmeld-balk code{font-size:12.5px;padding:1px 5px;border-radius:4px;background:var(--s2,var(--vlak2))}
 .overlay .vel.breed{width:min(700px,calc(100vw - 32px));max-height:min(88vh,920px);overflow:auto;position:relative}
 .vel .vel-sluit{position:absolute;top:14px;right:14px}
 .vel .vel-intro{margin:0 0 14px;color:var(--t2,var(--zacht));font-size:13px;line-height:1.5;max-width:60ch}
@@ -349,7 +354,7 @@ details.origineel pre{white-space:pre-wrap;font:13px/1.5 -apple-system,sans-seri
 .balk.open{transform:translate(-50%,0);visibility:visible}
 .balk .knop{background:transparent;border-color:color-mix(in srgb,var(--bg) 30%,transparent);color:var(--bg)}
 .balk .knop:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
-.toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:20;max-width:min(420px,calc(100vw - 32px))}
+.toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:30;max-width:min(420px,calc(100vw - 32px))}
 .toast{display:flex;gap:10px;align-items:flex-start;background:var(--vlak);border:1px solid var(--lijn);border-left:4px solid var(--ok);padding:10px 14px;border-radius:10px;box-shadow:var(--schaduw);animation:in .2s}
 .toast.fout{border-left-color:var(--hoog)}
 .toast svg{color:var(--ok)}.toast.fout svg{color:var(--hoog)}
@@ -1752,9 +1757,12 @@ function labelHTML(it, tekst){
   const g = groepVan(it), [i, t] = LABELS[g];
   return `<span class="label-vraag lv-${g}">${ik(it.status === "fout" ? "alert" : i)}${esc(tekst || t)}</span>`;
 }
+// labels die je zelf kunt kiezen; Probably handled bepaalt attaché alleen zelf
+const LABEL_KEUZE = {reply: "Reply", decide: "Decide", do: "Do", check: "Check yourself", info: "For information"};
 const isReview = it => /\b(review|reviewer|referee|beoordel)/i.test(`${it.onderwerp || ""} ${it.samenvatting || ""}`);
 function groepVan(it){
   if (it.uitnodiging){ const z = it.uitnodiging.soort; return z === "nieuw" || z === "tegenvoorstel" ? "decide" : "check"; }   // je antwoordt in Agenda
+  if (it.label_jij && LABEL_KEUZE[it.label_jij]) return it.label_jij;         // het label dat je zelf koos
   if (it.status === "fout" || it.status === "handmatig") return "check";
   if (it.lijkt_beantwoord) return "klaar";
   if (it.actie === "ter_info" || it.actie === "negeren") return "info";
@@ -1785,6 +1793,10 @@ async function laad(){
     const nieuw = await r.json();
     if (afsSleep){ D = nieuw; peilTimer = setTimeout(laad, 1500); return; }   // niet hertekenen midden in het slepen
     const oudKlaar = D && D.oud_ophalen && D.oud_ophalen.bezig && nieuw.oud_ophalen && !nieuw.oud_ophalen.bezig && nieuw.oud_ophalen.nieuw > 0;
+    if ((wachtOpOpnieuw || (D && D.opnieuw && D.opnieuw.bezig)) && nieuw.opnieuw && !nieuw.opnieuw.bezig && nieuw.opnieuw.laatste){
+      wachtOpOpnieuw = false;
+      setTimeout(() => toast(nieuw.opnieuw.laatste, /still|failed|expired/.test(nieuw.opnieuw.laatste)), 0);
+    }
     D = nieuw;
     if (oudKlaar && staat.tab === "opruimen") setTimeout(() => document.getElementById("groep-oud")?.scrollIntoView({block: "start", behavior: "smooth"}), 50);
   } catch(e){
@@ -1795,7 +1807,7 @@ async function laad(){
   }
   teken();
   opstartWeg();
-  if (D.ophalen.bezig || (D.oud_ophalen && D.oud_ophalen.bezig)) peilTimer = setTimeout(laad, 3000);
+  if (D.ophalen.bezig || (D.oud_ophalen && D.oud_ophalen.bezig) || (D.opnieuw && D.opnieuw.bezig)) peilTimer = setTimeout(laad, 3000);
 }
 
 async function actie(naam, data){
@@ -2313,7 +2325,7 @@ function teken(){
     : fp.dataset.herplan ? `[data-herplan="${fp.dataset.herplan}"]` : `[data-kaartweg="${fp.dataset.kaartweg}"]`;
   if (staat.tab === "te_doen" && staat.td === "afgehandeld") inhoud.innerHTML = tekenAfgehandeld();
   else if (staat.tab === "vandaag") inhoud.innerHTML = tekenVandaagPlaats();
-  else if (staat.tab === "te_doen") inhoud.innerHTML = tekenMailRegel() + tekenBeoordelen(teDoen()) + tekenFilingRij() + tekenWachtOp() + tekenBelangrijk();
+  else if (staat.tab === "te_doen") inhoud.innerHTML = aanmeldBalk() + tekenMailRegel() + tekenBeoordelen(teDoen()) + tekenFilingRij() + tekenWachtOp() + tekenBelangrijk();
   else if (staat.tab === "planning"){
     const ntFocus = document.activeElement && document.activeElement.id === "nt-veld" ? document.activeElement.selectionStart : null;
     inhoud.innerHTML = tekenPlanning(); requestAnimationFrame(pasPlHoogteAan);
@@ -2980,6 +2992,7 @@ function tekenVandaagPlaats(){
   const deedRegel = deedKort.length ? `attaché ${deedKort.join(", ")} today` : "";
   return `<div class="vp">
     <header class="vp-kop"><div class="vp-kop-r"><h1>Today</h1>${eerste ? `<button class="knop goed vp-start-kop" data-startmail="${eerste.id}">${ik("inbox")}Start with mail</button>` : ""}</div><p class="vp-datum">${esc(titel)}${ronde ? ` · ${ronde}` : ""}${deedRegel ? ` · <a class="link" href="#vp-deed">${deedRegel}</a>` : ""}</p></header>
+    ${aanmeldBalk()}
     ${D.agenda_aan ? `<section class="vp-blok"><h2>Your day</h2><div class="vp-dag">${dagRegels}</div>
       <button class="link vp-meer" data-tab="planning">Open Planning</button></section>` : ""}
     <section class="vp-blok"><h2>Deadlines and loose ends</h2>${tekenVandaag(true)}</section>
@@ -3002,6 +3015,7 @@ function tekenMailRegel(){
   const delen = [];
   if (afs.length) delen.push(meervoud(afs.length, "event") + " still today");
   if (o.deadlines.length) delen.push(meervoud(o.deadlines.length, "deadline") + " this week");
+  if (D.opnieuw && D.opnieuw.bezig) delen.push(`Claude is reading failed email again${D.opnieuw.voortgang ? " (" + esc(D.opnieuw.voortgang) + ")" : ""}`);
   return `<div class="mail-regel"><button class="link" data-tab="vandaag">${ik("zon")}Today</button>${delen.length ? `<span>${delen.join(" · ")}</span>` : ""}</div>`;
 }
 // onder de lijst: wat alleen nog opgeborgen hoeft te worden (nu nog in een eigen weergave)
@@ -3034,6 +3048,44 @@ function tekenDagkol(){
       + `<div class="tijdlijn dk-tijdlijn"><div class="tl-binnen" style="height:${(tot - van) * schaal}px">${h}</div></div>`;
   }
   return `<div class="dk-kop"><span class="label">Today · ${esc(titel)}</span><button class="ikoon" data-tab="planning" title="Open Planning">${ik("calendar")}</button></div>${tl}${tekenVandaag(true)}`;
+}
+
+// ---------------- Claude kon een mail niet behandelen: Try again, of zelf een label kiezen ----------------
+const foutTekst = it => it.aanmeldfout ? "Claude could not read this email because your Claude sign-in had expired."
+  : String(it.opmerking || "").replace(/^Claude-fout: (Claude Code-fout: )?/, "Claude could not handle this email: ");
+const opnieuwBezig = new Set();
+let wachtOpOpnieuw = false;
+async function probeerOpnieuw(id){
+  if (opnieuwBezig.has(id)) return;
+  opnieuwBezig.add(id); teken();
+  const j = await stil("opnieuw", {id});
+  opnieuwBezig.delete(id);
+  toast(j.melding, !j.ok);
+  await laad();
+}
+async function kiesLabel(id, label){
+  const it = vindItem(id); if (!it) return;
+  const voor = {label_jij: it.label_jij, status: it.status};
+  it.label_jij = label || null;
+  if (it.status === "fout" && label && label !== "check") it.status = "wacht";
+  teken();
+  const j = await stil("label", {id, label: label || null});
+  if (!j.ok){ Object.assign(it, voor); toast(j.melding, true); return teken(); }
+  toast(j.melding, false, {label: "Undo", doe: async () => {
+    const r = await stil("label", {id, label: j.oud.label, status: j.oud.status});
+    toast(r.ok ? "Label back as it was" : r.melding, !r.ok); laad();
+  }});
+  laad();
+}
+// bovenaan Today en Mail zolang je aanmelding bij Claude verlopen is; weg zodra Claude weer antwoordt
+function aanmeldBalk(){
+  const a = D.claude_aanmelding;
+  if (!a) return "";
+  const bezig = D.opnieuw && D.opnieuw.bezig;
+  return `<div class="melding fout aanmeld-balk" role="status">${ik("alert")}<div><b>Your Claude sign-in has expired</b> (since ${esc(kortMoment(a.sinds))}).
+      Claude can't sort or draft your email until you sign in again. In Terminal, run <code>claude auth login</code>, then click Try again.
+      <div class="melding-knoppen"><button class="knop klein" data-kopieer="claude auth login">Copy the command</button>
+      ${a.mails ? `<button class="knop klein goed" data-opnieuwalles="1"${bezig ? " disabled" : ""}>${ik("refresh")}${bezig ? `Trying again${D.opnieuw.voortgang ? ", " + esc(D.opnieuw.voortgang) : ""}…` : `Try again for ${meervoud(a.mails, "email")}`}</button>` : ""}</div></div></div>`;
 }
 
 // Een open taak inplannen; nooit twee keer
@@ -3421,7 +3473,7 @@ function tekenBeoordelen(items){
     const chips = [];
     if (it.categorie) chips.push(catChip(it.categorie, it.categorie_door));
     if (it.status === "handmatig") chips.push(`<span class="chip">${ik("slot")}Private sender</span>`);
-    else if (it.status === "fout") chips.push(`<span class="chip let">${ik("alert")}Claude could not handle this</span>`);
+    else if (it.status === "fout") chips.push(`<span class="chip let">${ik("alert")}${it.aanmeldfout ? "Claude sign-in expired" : "Claude could not handle this"}</span>`);
     if (it.deadline) chips.push(`<span class="chip${it.deadline < isoDag(new Date()) ? " let" : ""}">${ik("clock")}${dl.replace(" · ", "")}</span>`);
     if (it.uitnodiging){
       const u = it.uitnodiging;
@@ -3434,7 +3486,7 @@ function tekenBeoordelen(items){
       <div class="midden">
         <div class="regel1"><span class="van">${it.belangrijk ? `<span class="vip" title="Important sender">${ik("ster")}</span>` : ""}${esc(a.naam)}${it.prioriteit === "hoog" || isUrgent(it) ? `<span class="prio" title="${it.prioriteit === "hoog" ? "High priority" : "Needs you soon"}" role="img" aria-label="${it.prioriteit === "hoog" ? "High priority" : "Needs you soon"}"></span>` : ""}</span><span class="datum">${datum(it.datum)}</span></div>
         <div class="onderwerp">${esc(it.onderwerp)}</div>
-        <div class="samenvatting">${esc(it.samenvatting && it.samenvatting !== it.onderwerp ? it.samenvatting : (it.opmerking || ""))}</div>
+        <div class="samenvatting">${esc(it.samenvatting && it.samenvatting !== it.onderwerp ? it.samenvatting : it.status === "fout" ? foutTekst(it) : "")}</div>
         ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
       </div>
     </div>`; }).join("") + "</div>";
@@ -3733,6 +3785,16 @@ function tekenBalk(){
 // de vraag van deze mail, in dezelfde woorden als de groep in de lijst
 const UITN_KOP = {nieuw: "Invitation", gewijzigd: "Invitation changed", afgezegd: "Cancelled", tegenvoorstel: "New time proposed",
                   antwoord: "Reply to your invitation", bestand: "Calendar file"};
+// in de kop van het paneel: het label als keuzelijst, zodat je het zelf kunt veranderen
+function labelKies(it){
+  if (it.uitnodiging || it.id < 0) return vraagChip(it);
+  const g = groepVan(it), [i] = LABELS[g];
+  const naam = k => k === "check" && it.status === "handmatig" ? "Check yourself (private sender)" : LABEL_KEUZE[k];
+  const opties = Object.keys(LABEL_KEUZE).map(k => `<option value="${k}"${k === g ? " selected" : ""}>${naam(k)}</option>`).join("")
+    + (g === "klaar" ? `<option value="klaar" selected disabled>Probably handled</option>` : "")
+    + (it.label_jij ? `<option value="">Let attaché choose</option>` : "");
+  return `<label class="label-vraag lv-${g} labelkies" title="${it.label_jij ? "You chose this label" : "Change the label"}">${ik(it.status === "fout" && g === "check" ? "alert" : i)}<select data-labelkies="${it.id}" aria-label="Label">${opties}</select></label>`;
+}
 function vraagChip(it){
   if (it.uitnodiging) return labelHTML(it, UITN_KOP[it.uitnodiging.soort] || "Invitation");
   if (it) return labelHTML(it, it.status === "handmatig" ? "Private sender" : "");
@@ -3745,6 +3807,8 @@ function vraagChip(it){
 // Eén messing hoofdknop per soort mail: wat je hier meestal doet
 function hoofdActie(it){
   if (it.uitnodiging) return "gedaan";                          // antwoorden doe je in Agenda; hier berg je de mail op
+  if (it.label_jij === "info") return "gedaan";                 // je koos zelf For information
+  if (it.label_jij === "do") return "taak";                     // je koos zelf Do
   if (it.lijkt_beantwoord || it.actie === "ter_info" || it.actie === "negeren") return "gedaan";
   if (it.status === "handmatig" && !String(concepten[it.id] ?? it.concept ?? "").trim()) return "gedaan";   // niets bij Claude, nog geen tekst
   const g = groepVan(it), heeftTekst = !!String(concepten[it.id] ?? it.concept ?? "").trim();
@@ -3792,7 +3856,7 @@ function tekenPaneel(it){
   const p = document.getElementById("paneel");
   planGelezen(it.id, staat.autoOpen !== it.id);
   const af = afspr[it.id];
-  const sig = JSON.stringify([it, bewerkt[it.id] || null, schrijft.has(it.id), drieKolommen(), chats[it.id] ? chats[it.id].versie : 0,
+  const sig = JSON.stringify([it, bewerkt[it.id] || null, schrijft.has(it.id), opnieuwBezig.has(it.id), drieKolommen(), chats[it.id] ? chats[it.id].versie : 0,
                               af ? [af.laden, af.fout, af.data, [...af.gekozen], af.vast, af.bezig] : null]);
   if (p.dataset.sig === sig && Number(p.dataset.id) === it.id && p.classList.contains("open")) return;   // niets veranderd
   p.dataset.sig = sig;
@@ -3813,7 +3877,7 @@ function tekenPaneel(it){
   p.innerHTML = `
     <div class="p-kop">
       <div class="p-kop-tekst"><h2>${esc(it.onderwerp)}</h2>
-        <div class="p-meta">${vraagChip(it)}<span class="van">${esc(a.naam)}</span><span class="p-adres">${esc(a.adres)}</span><span class="datum">${datum(it.datum)}</span>
+        <div class="p-meta">${labelKies(it)}<span class="van">${esc(a.naam)}</span><span class="p-adres">${esc(a.adres)}</span><span class="datum">${datum(it.datum)}</span>
           <button class="ikoon sterknop${it.belangrijk ? " aan" : ""}" data-ster="${esc(a.adres)}" data-naam="${esc(a.naam)}" data-aan="${it.belangrijk ? "0" : "1"}"
             title="${it.belangrijk ? "Important sender: click to remove" : "Mark as important sender: always in To do, with a notification on your Mac"}">${ik("ster")}</button></div>
         <div class="p-meta2"><select class="projectkies" data-projectkies="${it.id}" style="background-color:${kleur(it.project)}" aria-label="Project">
@@ -3831,7 +3895,9 @@ function tekenPaneel(it){
           ${it.eigen_antwoord ? `<details class="al-beantwoord"><summary>Your earlier reply</summary><div class="jouw-antwoord">${esc(it.eigen_antwoord)}</div></details>` : ""}</div></div>` : ""}
       ${it.uitnodiging ? uitnodigingHTML(it) : it.samenvatting && it.samenvatting !== it.onderwerp ? `<p class="p-samenvatting">${esc(it.samenvatting)}</p>` : ""}
       ${it.status === "handmatig" ? `<div class="melding prive">${ik("slot")}<div><b>Private sender.</b> Claude never sees this email; write the reply yourself.</div></div>`
-        : zelf ? `<div class="melding fout">${ik("alert")}<div>${esc(it.opmerking || it.reden || "Check this email yourself.")}</div></div>` : ""}
+        : it.status === "fout" ? `<div class="melding fout">${ik("alert")}<div>${esc(foutTekst(it) || it.reden || "Check this email yourself.")}
+            <div class="melding-knoppen"><button class="knop klein" data-opnieuw="${it.id}"${opnieuwBezig.has(it.id) ? " disabled" : ""}>${ik("refresh")}${opnieuwBezig.has(it.id) ? "Claude is reading it again…" : "Try again"}</button>
+            <span class="meta">or pick a label above and handle it yourself</span></div></div></div>` : ""}
       ${it.vragen ? `<details class="p-beslis"><summary>${ik("potlood")}<span><b>Your decision.</b> ${esc(it.vragen)}</span></summary></details>` : ""}
       ${openPuntenHTML(it, concept)}
       ${it.uitnodiging ? `<details class="uitn-antwoord"${concept.trim() || (zelfdeMail && p.querySelector("details.uitn-antwoord")?.open) ? " open" : ""}><summary>${ik("reply")}Write to the organiser</summary>` : ""}
@@ -4642,6 +4708,18 @@ document.addEventListener("click", async ev => {
     else if (!Object.keys(j.voorstellen).length) { toast("No free time found before the deadline", true); deadlineVoorstel = null; }
     return teken();
   }
+  if (d.opnieuw) return probeerOpnieuw(Number(d.opnieuw));
+  if (d.opnieuwalles){
+    const j = await stil("opnieuw-alles", {});
+    toast(j.melding, !j.ok);
+    if (j.ok) wachtOpOpnieuw = true;             // de uitkomst als melding, ook als het al klaar is
+    return laad();
+  }
+  if (d.kopieer){
+    try { await navigator.clipboard.writeText(d.kopieer); toast("Copied. Paste it in Terminal with ⌘V"); }
+    catch(e){ toast(`Copying didn't work. Type it yourself: ${d.kopieer}`, true); }
+    return;
+  }
   if (d.deadlineagenda){
     t.disabled = true;
     const j = await stil("deadline-agenda", {id: Number(d.deadlineagenda), soort: d.soort});
@@ -4924,7 +5002,8 @@ function aiKort(taken){
 const AI_WAAR = {claude: "Claude", lokaal: "This Mac", lokaal_eerst: "This Mac, then Claude if that fails", niemand: "No model: you read it yourself"};
 const AI_AANLEIDING = {ronde: "Mail round", "oude-mail": "Older email", agenda: "Calendar", chat: "Chat", "taak-voorstel": "New task",
                        "antwoord-concept": "Reply", "afspraak-voorstel": "Meeting", "afspraak-concept": "Meeting",
-                       "taken-controleren": "Task check", "wacht-herinnering": "Reminder", dag: "Calendar"};
+                       "taken-controleren": "Task check", "wacht-herinnering": "Reminder", dag: "Calendar",
+                       opnieuw: "Try again", "opnieuw-alles": "Try again"};
 let aiVel = {dagen: 7, data: null};
 async function toonAiVel(dagen){
   overlayTerug = document.activeElement;
@@ -5208,6 +5287,7 @@ async function zetTaakCategorie(id, cat){
 document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.projectkies) zetProject(Number(ev.target.dataset.projectkies), ev.target.value);
   if (ev.target.dataset && ev.target.dataset.catkies) zetCategorie(Number(ev.target.dataset.catkies), ev.target.value);
+  if (ev.target.dataset && ev.target.dataset.labelkies) kiesLabel(Number(ev.target.dataset.labelkies), ev.target.value);
   if (ev.target.dataset && ev.target.dataset.taakcat) zetTaakCategorie(Number(ev.target.dataset.taakcat), ev.target.value);
 });
 window.addEventListener("resize", () => { if (D) teken(); });

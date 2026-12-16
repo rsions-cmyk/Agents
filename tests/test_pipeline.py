@@ -3679,3 +3679,157 @@ def test_agenda_leest_vers_en_een_verzoek_tegelijk():
     ag._gereset -= AppleAgenda.VERS_SECONDEN
     ag.afspraak("x")
     assert (ag.store.resets, ag.store.bronnen) == (2, 1)
+
+
+AANMELD_TEKST = ("Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` "
+                 "to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs")
+
+
+class NepLLMUitgelogd(NepLLM):
+    """Als Claude Code met een verlopen aanmelding: elke vraag mislukt, en komt zo in het logboek van modelgebruik."""
+
+    def __init__(self, pad):
+        super().__init__()
+        self.pad = pad
+
+    def sorteer(self, mail, tekst, vast_project):
+        from datetime import datetime
+        from mailagent.llm import AanmeldFout
+        from mailagent.store import schrijf_ai_gebruik
+        schrijf_ai_gebruik(self.pad, {"tijd": datetime.now().astimezone().isoformat(timespec="seconds"), "taak": "sorteer",
+                                      "waar": "claude", "backend": "claude-code", "ok": 0,
+                                      "fout": f"Claude Code-fout: {AANMELD_TEKST}"[:200]})
+        raise AanmeldFout(f"Claude Code-fout: {AANMELD_TEKST}")
+
+
+def _claude_ok(pad):
+    from datetime import datetime
+    from mailagent.store import schrijf_ai_gebruik
+    schrijf_ai_gebruik(pad, {"tijd": datetime.now().astimezone().isoformat(timespec="seconds"), "taak": "sorteer",
+                             "waar": "claude", "backend": "claude-code", "ok": 1})
+
+
+def test_verlopen_aanmelding_melding_en_try_again(omgeving, monkeypatch):
+    """Een verlopen aanmelding bij Claude: één melding per keer, de balk in de app tot Claude weer antwoordt, en
+    Try again vult dezelfde items opnieuw; Try again voor alles stopt als je nog steeds niet bent aangemeld."""
+    from types import SimpleNamespace
+    from mailagent.llm import AanmeldFout, ClaudeCodeLLM, LLMFout
+    from mailagent.pipeline import meld_aanmelding, probeer_alles_opnieuw, probeer_opnieuw
+    cfg, store, bronnen = omgeving
+
+    # Claude Code zegt het zo; een andere fout is geen aanmeldfout
+    mail = bronnen["test"].haal_op(None, 10)[1]
+    uit = lambda tekst: (lambda cmd, **kw: SimpleNamespace(returncode=1, stderr="", stdout=json.dumps({"is_error": True, "result": tekst})))
+    with pytest.raises(AanmeldFout):
+        ClaudeCodeLLM(cfg, uitvoerder=uit(AANMELD_TEKST)).sorteer(mail, mail.tekst, None)
+    try:
+        ClaudeCodeLLM(cfg, uitvoerder=uit("Overloaded, try again later")).sorteer(mail, mail.tekst, None)
+    except LLMFout as e:
+        assert not isinstance(e, AanmeldFout)
+
+    meldingen = []
+    monkeypatch.setattr("mailagent.melding.meld", lambda titel, tekst: meldingen.append((titel, tekst)))
+    run(cfg, store, bronnen, NepLLMUitgelogd(store.pad))
+    fout = [r["id"] for r in store.items(status="fout")]
+    assert len(fout) >= 3 and not store.items(status="wacht")
+    assert len(meldingen) == 1 and "claude auth login" in meldingen[0][1]     # één melding voor de hele ronde
+    a = store.claude_aanmelding()
+    assert a is not None and a["mails"] == len(fout)
+    assert not meld_aanmelding(store) and len(meldingen) == 1                 # ook niet bij de volgende ronde
+
+    # Try again terwijl je nog niet bent aangemeld: het item blijft, Try again voor alles stopt na één mail
+    r = probeer_opnieuw(cfg, store, NepLLMUitgelogd(store.pad), fout[0])
+    assert not r["ok"] and r["aanmelding"] and "claude auth login" in r["melding"]
+    r = probeer_alles_opnieuw(cfg, store, NepLLMUitgelogd(store.pad))
+    assert r == {"totaal": len(fout), "gelukt": 0, "mislukt": 1, "aanmelding": True}
+
+    # weer aangemeld: Try again voor één mail, in hetzelfde item
+    _claude_ok(store.pad)
+    assert store.claude_aanmelding() is None
+    r = probeer_opnieuw(cfg, store, NepLLM(), fout[0])
+    assert r["ok"] and store.item(fout[0])["status"] != "fout" and "Claude handled this email" in r["melding"]
+    with pytest.raises(ValueError):
+        probeer_opnieuw(cfg, store, NepLLM(), fout[0])
+    r = probeer_alles_opnieuw(cfg, store, NepLLM())
+    assert r["gelukt"] == len(fout) - 1 and not r["aanmelding"] and not store.items(status="fout")
+    assert {i["id"] for i in store.items()} >= set(fout)                     # dezelfde items, geen nieuwe
+
+    # verloopt het later weer, dan komt er weer één melding
+    _schrijf_extra(bronnen)
+    run(cfg, store, bronnen, NepLLMUitgelogd(store.pad))
+    assert len(meldingen) == 2
+
+
+def _schrijf_extra(bronnen):
+    pad = bronnen["test"].pad
+    (pad / "90-extra.eml").write_text("From: Iemand <iemand@example.org>\nTo: jij@buas.nl\nSubject: Vraag over het rooster\n"
+                                      "Message-ID: <extra-90@example.org>\nDate: Mon, 14 Dec 2026 09:00:00 +0100\n\nKun je even kijken?\n")
+    return pad / "90-extra.eml"
+
+
+def test_label_zelf_kiezen_en_via_de_app(omgeving):
+    """Het label zelf kiezen: een mislukte mail gaat uit Check yourself, een privé-afzender houdt zijn status, Undo
+    zet alles terug. Via de app: label, Try again voor één mail en voor alles, en de balk over je aanmelding."""
+    import threading
+    import time as _t
+    import urllib.request
+    from http.server import HTTPServer
+    from mailagent.pipeline import kies_label
+    from mailagent.web import maak_handler
+    cfg, store, bronnen = omgeving
+    run(cfg, store, bronnen, NepLLMUitgelogd(store.pad))
+    fout = [r["id"] for r in store.items(status="fout")]
+    a, b, c = fout[0], fout[1], fout[2]
+
+    oud = kies_label(store, a, "do")
+    assert oud == {"label": None, "status": "fout"}
+    assert (store.item(a)["status"], store.item(a)["label_jij"]) == ("wacht", "do")
+    kies_label(store, a, oud["label"], oud["status"])                          # Undo
+    assert (store.item(a)["status"], store.item(a)["label_jij"]) == ("fout", None)
+    assert kies_label(store, a, "check")["status"] == "fout" and store.item(a)["status"] == "fout"
+    store.db.execute("UPDATE items SET status='handmatig' WHERE id=?", (c,)); store.db.commit()
+    kies_label(store, c, "reply")
+    assert (store.item(c)["status"], store.item(c)["label_jij"]) == ("handmatig", "reply")   # gaat niet naar Claude
+    with pytest.raises(ValueError):
+        kies_label(store, a, "klaar")
+    store.db.execute("UPDATE items SET status='ter_info' WHERE id=?", (c,)); store.db.commit()
+    with pytest.raises(ValueError):
+        kies_label(store, c, "do")
+
+    llm = {"nu": NepLLMUitgelogd(store.pad)}
+    server = HTTPServer(("127.0.0.1", 0), maak_handler(cfg, store, bronnen, lambda: llm["nu"]))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{server.server_port}"
+    try:
+        token = urllib.request.urlopen(basis + "/").read().decode().split('const TOKEN = "')[1].split('"')[0]
+        kop = {"Content-Type": "application/json", "X-Token": token}
+        post = lambda naam, data: json.loads(urllib.request.urlopen(urllib.request.Request(
+            basis + "/api/" + naam, data=json.dumps(data).encode(), method="POST", headers=kop)).read())
+        data = lambda: json.loads(urllib.request.urlopen(urllib.request.Request(basis + "/api/data", headers=kop)).read())
+        d = data()
+        assert d["claude_aanmelding"]["mails"] == len(store.items(status="fout"))
+        rij = next(i for i in d["zelf"] if i["id"] == a)
+        assert rij["aanmeldfout"] is True and rij["label_jij"] == "check"
+
+        j = post("label", {"id": b, "label": "do"})
+        assert j["ok"] and j["melding"] == "Label set to Do" and j["oud"] == {"label": None, "status": "fout"}
+        assert next(i for i in data()["wacht"] if i["id"] == b)["label_jij"] == "do"
+        j = post("label", {"id": b, "label": None, "status": "fout"})
+        assert j["ok"] and store.item(b)["status"] == "fout" and store.item(b)["label_jij"] is None
+
+        j = post("opnieuw", {"id": b})
+        assert not j["ok"] and j["aanmelding"]
+        llm["nu"] = NepLLM()                                                    # weer aangemeld
+        j = post("opnieuw", {"id": b})
+        assert j["ok"] and store.item(b)["status"] != "fout"
+        j = post("opnieuw-alles", {})
+        assert j["ok"]
+        for _ in range(100):
+            if not data()["opnieuw"]["bezig"]:
+                break
+            _t.sleep(0.05)
+        d = data()
+        assert "Claude handled" in d["opnieuw"]["laatste"] and not store.items(status="fout")
+        assert post("opnieuw-alles", {})["ok"] is False                         # niets meer om opnieuw te proberen
+    finally:
+        server.shutdown()

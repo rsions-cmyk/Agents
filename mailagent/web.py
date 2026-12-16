@@ -28,12 +28,12 @@ from datetime import date, datetime, timedelta
 from .agenda import SOORTEN, afspraak_sleutel, mag_agenda_naar_claude, les_regel_bij, lees_werktijd, maak_agenda, soort_bepalen, vrije_momenten
 from .config import anonimiseer, mag_naar_claude
 from .categorie import lijst as categorie_lijst, namen as categorie_namen
-from .llm import AI_AANLEIDING, aanleiding
+from .llm import AI_AANLEIDING, aanleiding, is_aanmeldfout
 from .agenda import ROOSTER_WAAROM
 from .models import Email
 from .models import Sortering
 from .opmaak import externe_afbeeldingen, html_uit_bron, veilig
-from .pipeline import RondeBezig, mail_begin, berg_op, berg_slim_op, haal_oude_mail, kies_plek, plek_naam, zet_afwijzen_terug, ruim_beantwoord_op, schone_open_punten, terug_naar_te_doen, agenda_check, lijkt_afspraak, achtergrond_voor_item, afspraak_momenten, bevestig_voorlopig, geef_voorlopig_vrij, haal_uit_agenda, houd_vast, verzet_taak, afzender_adres, deadline_in_agenda, ochtend, voorstellen_voor, controleer_taken, controleer_uitgaand, is_belangrijk, plus_werkdagen, zet_taken_klaar, zet_taken_klaar_terug, volg_verzette_afspraken, map_voorstellen, markeer_gedaan, zet_gedaan_terug, zet_terug, plan_bestaande_taak, stijlvoorbeelden, keur_goed, maak_taak, markeer_mail, open_antwoord, overzicht, run, verplaats_items, wijs_af
+from .pipeline import LABELS as LABEL_NAMEN, RondeBezig, mail_begin, berg_op, berg_slim_op, haal_oude_mail, kies_plek, plek_naam, zet_afwijzen_terug, ruim_beantwoord_op, schone_open_punten, terug_naar_te_doen, agenda_check, lijkt_afspraak, achtergrond_voor_item, afspraak_momenten, bevestig_voorlopig, geef_voorlopig_vrij, haal_uit_agenda, houd_vast, verzet_taak, afzender_adres, deadline_in_agenda, ochtend, voorstellen_voor, controleer_taken, controleer_uitgaand, is_belangrijk, plus_werkdagen, zet_taken_klaar, zet_taken_klaar_terug, volg_verzette_afspraken, probeer_opnieuw, probeer_alles_opnieuw, kies_label, map_voorstellen, markeer_gedaan, zet_gedaan_terug, zet_terug, plan_bestaande_taak, stijlvoorbeelden, keur_goed, maak_taak, markeer_mail, open_antwoord, overzicht, run, verplaats_items, wijs_af
 from .melding import meld
 from .store import Store
 
@@ -61,6 +61,7 @@ def item_dict(rij, volledig: bool = False) -> dict:
     d["gelezen"] = bool(rij["gelezen"]) if "gelezen" in rij.keys() else False
     d["categorie"] = rij["categorie"] if "categorie" in rij.keys() else None
     d["categorie_door"] = rij["categorie_door"] if "categorie_door" in rij.keys() else None
+    d["label_jij"] = rij["label_jij"] if "label_jij" in rij.keys() else None
     # nieuwsbrief: bulkmarkering of afmeldlink (nieuw sinds ronde 3), of de reden die attaché er eerder bij schreef
     d["nieuwsbrief"] = bool("bulk" in rij.keys() and rij["bulk"]) or \
         str(rij["reden"] if "reden" in rij.keys() else "").startswith("newsletter or advertising")
@@ -72,6 +73,7 @@ def item_dict(rij, volledig: bool = False) -> dict:
         d.update({
             "reden": rij["reden"], "concept": rij["concept"] or "", "agenda": rij["agenda"],
             "vragen": rij["vragen"], "opmerking": rij["opmerking"], "context": json.loads(rij["context"] or "[]"),
+            "aanmeldfout": rij["status"] == "fout" and is_aanmeldfout(rij["opmerking"]),
             "taken": json.loads(rij["taken"] or "[]"), "tekst": (rij["tekst"] or "")[:8000],
             "open_punten": json.loads(rij["open_punten"] or "[]") if "open_punten" in rij.keys() else [],
             "terug_in_inbox": rij["terug_in_inbox"] if "terug_in_inbox" in rij.keys() else None,
@@ -294,7 +296,7 @@ def cfg_bronnen(cfg: Config) -> list[str]:
     return [b.get("naam") for b in (cfg.bronnen or []) if b.get("naam")]
 
 
-def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None = None) -> dict:
+def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None = None, opnieuw: dict | None = None) -> dict:
     werk = lees_werktijd(cfg.agenda)
     tellingen = {p: len(store.items(status="wacht", project=p)) for p in cfg.projecten}
     zelf = store.items(status="fout") + store.items(status="handmatig")
@@ -309,6 +311,8 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
         "regels": [dict(r) for r in store.afzender_regels()],
         **afzender_voorstellen(store),
         "ophalen": {"bezig": ophalen["bezig"], "laatste": ophalen["laatste"]},
+        "opnieuw": dict(opnieuw or {"bezig": False, "laatste": "", "voortgang": ""}),
+        "claude_aanmelding": store.claude_aanmelding(),
         "achterstand": len(store.achterstand()) if cfg.opbergen_na_afhandelen else 0,
         "oud": oud_dict(store, store.items(status="oud")[:400]),
         "oud_aantal": len(store.items(status="oud")),
@@ -339,7 +343,7 @@ def verzamel(cfg: Config, store: Store, ophalen: dict, oud_ophalen: dict | None 
 
 
 # knoppen waarvan 'id' een mail is (en geen taak): het logboek van modelgebruik noemt dan die mail
-MAIL_ACTIES = {"chat", "antwoord-concept", "afspraak-voorstel", "afspraak-concept", "taak-voorstel", "taken-controleren"}
+MAIL_ACTIES = {"chat", "opnieuw", "antwoord-concept", "afspraak-voorstel", "afspraak-concept", "taak-voorstel", "taken-controleren"}
 
 
 def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
@@ -348,6 +352,7 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
     db_pad = store.pad
     ophalen = {"bezig": False, "laatste": ""}
     oud_ophalen = {"bezig": False, "laatste": "", "voortgang": ""}
+    opnieuw = {"bezig": False, "laatste": "", "voortgang": ""}   # Try again voor alle mail in Check yourself
     mail_slot = threading.Lock()  # Apple Mail krijgt één opdracht tegelijk
     agenda_cache: dict = {}
     mappen_cache: dict = {}   # bron -> lijst mappen; eenmaal per sessie opgehaald
@@ -438,6 +443,24 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
             ophalen["laatste"] = f"getting mail failed: {ex}"
         finally:
             ophalen["bezig"] = False
+
+    def opnieuw_op_achtergrond():
+        try:
+            with aanleiding("opnieuw-alles"):
+                r = probeer_alles_opnieuw(cfg, Store(db_pad), llm_factory(), agenda=lambda: agenda()[0], voortgang=opnieuw)
+            if r["aanmelding"] and not r["gelukt"]:
+                opnieuw["laatste"] = "Your Claude sign-in has still expired. In Terminal, run claude auth login first"
+            else:
+                delen = [f"Claude handled {r['gelukt']} of {r['totaal']} " + ("email" if r["totaal"] == 1 else "emails")]
+                if r["mislukt"]:
+                    delen.append(f"{r['mislukt']} still failed")
+                if r["aanmelding"]:
+                    delen.append("stopped because your sign-in has expired again")
+                opnieuw["laatste"] = "; ".join(delen)
+        except Exception as ex:
+            opnieuw["laatste"] = f"Try again failed: {ex}"
+        finally:
+            opnieuw["bezig"], opnieuw["voortgang"] = False, ""
 
     def oude_mail_op_achtergrond(dagen: int, met_claude: bool, alles: bool = False):
         voortgang: dict = {}
@@ -643,7 +666,7 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                 return self._weiger()
             store = Store(db_pad)  # eigen verbinding per verzoek: verzoeken lopen naast elkaar
             if pad == "/api/data":
-                return self._json(verzamel(cfg, store, ophalen, oud_ophalen))
+                return self._json(verzamel(cfg, store, ophalen, oud_ophalen, opnieuw))
             if pad == "/api/overzicht.md":
                 return self._stuur(overzicht(cfg, store), soort="text/markdown; charset=utf-8")
             self._stuur("Not found", 404, "text/plain; charset=utf-8")
@@ -1403,6 +1426,23 @@ def maak_handler(cfg: Config, store: Store, bronnen: dict, llm_factory):
                                          args=(max(7, min(90, int(v.get("dagen") or 30))), bool(v.get("claude")),
                                                bool(v.get("alles")))).start()
                         melding = "Bringing in older email"
+                elif actie == "opnieuw":   # Try again voor één mail in Check yourself; wacht op Claude
+                    r = probeer_opnieuw(cfg, store, llm_factory(), int(v["id"]), agenda=lambda: agenda()[0])
+                    return self._json(r)
+                elif actie == "opnieuw-alles":
+                    if opnieuw["bezig"]:
+                        melding = "Already trying again"
+                    elif not store.items(status="fout"):
+                        return self._json({"ok": False, "melding": "There is no email that Claude could not handle"})
+                    else:
+                        opnieuw.update(bezig=True, laatste="", voortgang="")
+                        threading.Thread(target=opnieuw_op_achtergrond, daemon=True).start()
+                        melding = "Claude is reading these emails again"
+                elif actie == "label":
+                    label = v.get("label") or None
+                    oud = kies_label(store, int(v["id"]), label, v.get("status"))
+                    return self._json({"ok": True, "oud": oud,
+                                       "melding": f"Label set to {LABEL_NAMEN.get(label, '')}" if label else "attaché chooses the label again"})
                 elif actie == "ophalen":
                     if ophalen["bezig"]:
                         melding = "Already getting mail"

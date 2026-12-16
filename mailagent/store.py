@@ -230,7 +230,8 @@ class Store:
                       "gelezen",          # wanneer je hem in attaché opende (en Mail hem op gelezen zette)
                       "uitnodiging",      # de afspraak uit een uitnodiging (JSON, zie uitnodiging.py)
                       "categorie",        # zoals in Outlook (zie categorie.py); leeg is geen categorie
-                      "categorie_door"):  # jij | afzender | rooster | claude | project; leeg: nog niet bepaald
+                      "categorie_door",   # jij | afzender | rooster | claude | project; leeg: nog niet bepaald
+                      "label_jij"):       # het label dat je zelf koos: reply | decide | do | check | info
             if kolom not in itemkolommen:
                 self.db.execute(f"ALTER TABLE items ADD COLUMN {kolom} TEXT")
         wachtkolommen = {r["name"] for r in self.db.execute("PRAGMA table_info(wacht_op)")}
@@ -446,6 +447,59 @@ class Store:
             return bestaand["id"]   # deze mail had al een item
         self.log(cur.lastrowid, f"aangemaakt ({status})")
         return cur.lastrowid
+
+    def werk_item_bij(self, item_id: int, s: Sortering, u: Optional[Uitwerking], status: str,
+                      opmerking: Optional[str] = None) -> int:
+        """Try again: hetzelfde item opnieuw gevuld, zoals nieuw_item het zou maken. Een categorie die je zelf koos
+        blijft staan."""
+        self.db.execute(
+            "UPDATE items SET project=?, actie=?, prioriteit=?, deadline=?, samenvatting=?, reden=?, concept=?, taken=?, "
+            "agenda=?, vragen=?, open_punten=?, status=?, opmerking=?, label_jij=NULL, "
+            "categorie=CASE WHEN categorie_door='jij' THEN categorie ELSE ? END, "
+            "categorie_door=CASE WHEN categorie_door='jij' THEN categorie_door ELSE ? END WHERE id=?",
+            (s.project, s.actie, s.prioriteit, s.deadline, s.samenvatting, s.reden,
+             u.concept_antwoord if u else None,
+             json.dumps([t.model_dump() for t in u.taken], ensure_ascii=False) if u else "[]",
+             u.agenda_voorstel if u else None, u.vragen_aan_jou if u else None,
+             json.dumps([p.model_dump() for p in u.open_punten], ensure_ascii=False) if u and u.open_punten else None,
+             status, opmerking, getattr(s, "categorie", None), "claude" if getattr(s, "categorie", None) else None,
+             item_id))
+        self.db.commit()
+        self.log(item_id, f"opnieuw verwerkt ({status})")
+        return item_id
+
+    def zet_label(self, item_id: int, label: Optional[str], status: Optional[str] = None) -> None:
+        """Het label dat je zelf kiest (None: attaché bepaalt het weer), eventueel met een andere status. Raakt
+        'afgehandeld' niet aan: de mail blijft in To do."""
+        if status:
+            self.db.execute("UPDATE items SET label_jij=?, status=? WHERE id=?", (label, status, item_id))
+        else:
+            self.db.execute("UPDATE items SET label_jij=? WHERE id=?", (label, item_id))
+        self.db.commit()
+        self.log(item_id, f"label -> {label or 'automatisch'}" + (f", status -> {status}" if status else ""))
+
+    def aanmeld_mislukt(self) -> list[int]:
+        """Mail in Check yourself omdat je aanmelding bij Claude verlopen was."""
+        from .llm import is_aanmeldfout
+        return [r["id"] for r in self.db.execute("SELECT id, opmerking FROM items WHERE status='fout' ORDER BY id")
+                if is_aanmeldfout(r["opmerking"])]
+
+    def laatste_claude_ok(self) -> Optional[str]:
+        return self.db.execute("SELECT MAX(tijd) FROM ai_gebruik WHERE waar='claude' AND ok=1").fetchone()[0]
+
+    def claude_aanmelding(self) -> Optional[dict]:
+        """Is je aanmelding bij Claude verlopen? Ja als de laatste vraag aan Claude daarop mislukte; weg zodra een
+        vraag aan Claude weer lukt. Geeft {'sinds': de eerste mislukte vraag op rij, 'mails': aantal in Check yourself}."""
+        from .llm import is_aanmeldfout
+        rijen = self.db.execute("SELECT tijd, ok, fout FROM ai_gebruik WHERE waar='claude' ORDER BY id DESC LIMIT 500").fetchall()
+        if not rijen or rijen[0]["ok"] or not is_aanmeldfout(rijen[0]["fout"]):
+            return None
+        sinds = rijen[0]["tijd"]
+        for r in rijen:
+            if r["ok"] or not is_aanmeldfout(r["fout"]):
+                break
+            sinds = r["tijd"]
+        return {"sinds": sinds, "mails": len(self.aanmeld_mislukt())}
 
     def item(self, item_id: int) -> Optional[sqlite3.Row]:
         return self.db.execute(

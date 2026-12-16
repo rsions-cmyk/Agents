@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .config import Config, anonimiseer, mag_naar_claude, pas_instellingen_toe, sorteer_met_regels
-from .llm import LLM, LLMFout, aanleiding
+from .llm import LLM, AanmeldFout, LLMFout, aanleiding, is_aanmeldfout
 from .models import UITWERK_ACTIES, Email, OpenPunt, Sortering
 from .store import OPEN_STATUSSEN, Store, normaal_message_id
 
@@ -132,13 +132,14 @@ def stijlvoorbeelden(cfg: Config, store: Store, mail: Email, project: str, aanta
     return (zelfde + project_)[:aantal]
 
 
-def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) -> int:
+def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None, item_id: int | None = None) -> int:
     """Verwerkt één mail en geeft het id van het item in de wachtrij terug, met zijn categorie (categorie.py).
 
-    De mail wordt pas als verwerkt opgeslagen samen met zijn item (zie Store.nieuw_item)."""
+    De mail wordt pas als verwerkt opgeslagen samen met zijn item (zie Store.nieuw_item). Met `item_id` (Try again)
+    vult hij dat bestaande item opnieuw in plaats van een nieuw te maken."""
     from .categorie import categoriseer_item
     with aanleiding(sleutel=mail.sleutel):
-        item_id = _verwerk_mail(cfg, store, llm, mail, agenda)
+        item_id = _verwerk_mail(cfg, store, llm, mail, agenda, item_id)
     try:
         categoriseer_item(cfg, store, item_id)
     except Exception as e:   # zonder categorie is de mail er wel
@@ -146,7 +147,14 @@ def verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) 
     return item_id
 
 
-def _verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None) -> int:
+def _verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None, item_id: int | None = None) -> int:
+    bestaand = item_id
+
+    def bewaar(s, u, status, opmerking=None):
+        if bestaand is None:
+            return store.nieuw_item(mail, s, u, status, opmerking=opmerking)
+        return store.werk_item_bij(bestaand, s, u, status, opmerking=opmerking)
+
     vast_project, sortering = sorteer_met_regels(cfg, mail)
     belangrijk = is_belangrijk(cfg, store, mail.van)
 
@@ -155,11 +163,11 @@ def _verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None)
         s = Sortering(project=geleerd["project"] or vast_project or "overig", actie=geleerd["actie"],
                       prioriteit="laag", deadline=None, samenvatting=mail.onderwerp,
                       reden="sender is on your list of senders to skip")
-        return store.nieuw_item(mail, s, None, "genegeerd")
+        return bewaar(s, None, "genegeerd")
 
     if mail.extra.get("uitnodiging"):   # een uitnodiging: de afspraak staat in het agendadeel, Claude is niet nodig
         s, status, u = sorteer_uitnodiging(cfg, store, mail, mail.extra["uitnodiging"], agenda, vast_project, belangrijk)
-        item_id = store.nieuw_item(mail, s, None, status)
+        item_id = bewaar(s, None, status)
         store.zet_uitnodiging(item_id, u)
         return item_id
 
@@ -175,12 +183,12 @@ def _verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None)
                                          "reden": "never sent to Claude; summarised by the local model on your Mac"})
             except Exception as e:
                 log.warning("lokaal model: %s", e)
-        return store.nieuw_item(mail, s, None, "handmatig")
+        return bewaar(s, None, "handmatig")
 
     if cfg.bulk_overslaan and mail.extra.get("bulk") and vast_project is None and sortering is None and not belangrijk:
         s = Sortering(project="overig", actie="negeren", prioriteit="laag", deadline=None,
                       samenvatting=mail.onderwerp, reden="newsletter or advertising (has an unsubscribe link); not sent to Claude")
-        return store.nieuw_item(mail, s, None, "genegeerd")
+        return bewaar(s, None, "genegeerd")
 
     tekst = anonimiseer(cfg, mail.tekst)
     uitwerking, context, verzoek = None, [], None
@@ -200,23 +208,121 @@ def _verwerk_mail(cfg: Config, store: Store, llm: LLM, mail: Email, agenda=None)
     except Exception as e:  # ook een kapot antwoord of een onverwachte fout: de mail komt bij 'zelf doen'
         soort = "Claude-fout" if isinstance(e, LLMFout) else f"onverwachte fout ({type(e).__name__})"
         log.warning("%s bij %s: %s", soort, mail.sleutel, e)
+        if isinstance(e, AanmeldFout):
+            meld_aanmelding(store)
         s = sortering or Sortering(project=vast_project or "overig", actie="antwoorden", prioriteit="normaal",
                                    deadline=None, samenvatting=mail.onderwerp, reden="not sorted")
-        return store.nieuw_item(mail, s, None, "fout", opmerking=f"{soort}: {e}"[:500])
+        return bewaar(s, None, "fout", opmerking=f"{soort}: {e}"[:500])
     if belangrijk:   # nooit missen: altijd in Te doen, bovenaan
         sortering = sortering.model_copy(update={"prioriteit": "hoog",
                                                  "reden": f"{sortering.reden} · belangrijke afzender".strip(" ·")})
     if sortering.actie in UITWERK_ACTIES:
-        item_id = store.nieuw_item(mail, sortering, uitwerking, "wacht")
+        item_id = bewaar(sortering, uitwerking, "wacht")
         if context:
             store.zet_context(item_id, context)
         if verzoek:   # Afspraak plannen hoeft de mail dan niet opnieuw aan Claude voor te leggen
             store.zet_afspraak_verzoek(item_id, verzoek)
         return item_id
     if belangrijk:
-        return store.nieuw_item(mail, sortering, None, "wacht")
+        return bewaar(sortering, None, "wacht")
     status = "genegeerd" if sortering.actie == "negeren" else "ter_info"
-    return store.nieuw_item(mail, sortering, None, status)
+    return bewaar(sortering, None, status)
+
+
+AANMELD_MELDING = ("Your Claude sign-in has expired, so Claude can't sort or draft your email. In Terminal, run: "
+                   "claude auth login. Then click Try again in attaché.")
+
+
+def meld_aanmelding(store: Store) -> bool:
+    """Eén melding op je Mac als je aanmelding bij Claude verloopt. Weer een melding pas nadat Claude tussendoor
+    werkte, dus niet bij elke mail in de ronde en niet bij elke ronde."""
+    from .melding import meld
+    gemeld, laatste_ok = store.instelling("claude_aanmelding_gemeld"), store.laatste_claude_ok()
+    if gemeld and (laatste_ok is None or gemeld > laatste_ok):
+        return False
+    meld("Claude sign-in expired", AANMELD_MELDING)
+    store.zet_instelling("claude_aanmelding_gemeld", datetime.now().astimezone().isoformat(timespec="seconds"))
+    return True
+
+
+def mail_uit_item(it) -> Email:
+    try:
+        datum = datetime.fromisoformat(it["datum"])
+    except (TypeError, ValueError):
+        datum = datetime.now().astimezone()
+    extra = {"verwijzingen": it["verwijzingen"]} if "verwijzingen" in it.keys() and it["verwijzingen"] else {}
+    return Email(bron=it["bron"], bron_id=it["bron_id"], van=it["van"] or "", aan=it["aan"] or "",
+                 onderwerp=it["onderwerp"] or "", datum=datum, tekst=it["tekst"] or "", thread_id=it["thread_id"],
+                 extra=extra)
+
+
+def probeer_opnieuw(cfg: Config, store: Store, llm: LLM, item_id: int, agenda=None) -> dict:
+    """Try again: een mail waarbij Claude faalde (Check yourself) helemaal opnieuw laten sorteren en uitwerken, in
+    hetzelfde item. Geeft {'ok', 'status', 'melding', 'aanmelding'}; 'aanmelding' als je nog steeds niet bent aangemeld."""
+    it = store.item(item_id)
+    if it is None:
+        raise ValueError("email not found")
+    if it["status"] != "fout":
+        raise ValueError("Claude already handled this email")
+    verwerk_mail(cfg, store, llm, mail_uit_item(it), agenda, item_id=item_id)
+    nieuw = store.item(item_id)
+    status = nieuw["status"]
+    if status == "fout":
+        if is_aanmeldfout(nieuw["opmerking"]):
+            return {"ok": False, "status": status, "aanmelding": True,
+                    "melding": "Your Claude sign-in has still expired. In Terminal, run claude auth login first"}
+        fout = str(nieuw["opmerking"] or "").split(": ", 1)[-1][:160]
+        return {"ok": False, "status": status, "aanmelding": False, "melding": f"Claude still could not handle this email ({fout})"}
+    waar = {"wacht": "It is in To do", "ter_info": "It is for information, under Tidy up",
+            "genegeerd": "It is set aside under Tidy up", "handmatig": "This sender is never sent to Claude, so check it yourself"}
+    return {"ok": True, "status": status, "aanmelding": False,
+            "melding": f"Claude handled this email. {waar.get(status, '')}".strip()}
+
+
+def probeer_alles_opnieuw(cfg: Config, store: Store, llm: LLM, agenda=None, voortgang: dict | None = None) -> dict:
+    """Try again voor alle mail in Check yourself waarbij Claude faalde. Stopt bij de eerste mail die mislukt omdat je
+    nog niet bent aangemeld: de rest zou ook mislukken."""
+    ids = [r["id"] for r in store.items(status="fout")]
+    uit = {"totaal": len(ids), "gelukt": 0, "mislukt": 0, "aanmelding": False}
+    for n, i in enumerate(ids, 1):
+        if voortgang is not None:
+            voortgang["voortgang"] = f"{n} of {len(ids)}"
+        try:
+            r = probeer_opnieuw(cfg, store, llm, i, agenda)
+        except ValueError:   # intussen afgehandeld
+            continue
+        if r["ok"]:
+            uit["gelukt"] += 1
+        else:
+            uit["mislukt"] += 1
+            if r["aanmelding"]:
+                uit["aanmelding"] = True
+                break
+    return uit
+
+
+LABELS = {"reply": "Reply", "decide": "Decide", "do": "Do", "check": "Check yourself", "info": "For information"}
+
+
+def kies_label(store: Store, item_id: int, label: str | None, status: str | None = None) -> dict:
+    """Het label van een mail in To do zelf kiezen. Een mail waarbij Claude faalde gaat dan uit Check yourself
+    (status 'wacht'); een mail van een afzender die nooit naar Claude gaat houdt zijn status, zodat er niets naar
+    Claude gaat. `status` is voor Undo: de status van vóór de keuze. Geeft de oude stand terug, voor Undo."""
+    it = store.item(item_id)
+    if it is None:
+        raise ValueError("email not found")
+    if label is not None and label not in LABELS:
+        raise ValueError("unknown label")
+    if it["status"] not in ("wacht", "fout", "handmatig"):
+        raise ValueError("this email is no longer in To do")
+    oud = {"label": it["label_jij"], "status": it["status"]}
+    nieuw_status = None
+    if status in ("wacht", "fout") and it["status"] in ("wacht", "fout"):
+        nieuw_status = status
+    elif it["status"] == "fout" and label not in (None, "check"):
+        nieuw_status = "wacht"
+    store.zet_label(item_id, label, nieuw_status)
+    return oud
 
 
 WEEKDAG = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

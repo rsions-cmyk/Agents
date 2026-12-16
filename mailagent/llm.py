@@ -47,6 +47,19 @@ class LLMFout(Exception):
     pass
 
 
+class AanmeldFout(LLMFout):
+    """Claude Code of de API weigert omdat je niet (meer) bent aangemeld: alle volgende vragen mislukken ook."""
+
+
+# Zo meldt Claude Code (of de API) dat de aanmelding verlopen of ongeldig is
+AANMELD_PATROON = re.compile(r"failed to authenticate|claude auth login|please run /login|not logged in|oauth token|"
+                             r"invalid api key|authentication_error|setup-token", re.I)
+
+
+def is_aanmeldfout(tekst) -> bool:
+    return bool(tekst) and bool(AANMELD_PATROON.search(str(tekst)))
+
+
 # Waarvoor een vraag aan een model gesteld wordt, voor het logboek van modelgebruik (zie Store.ai_gebruik):
 # {'aanleiding': 'ronde' of de knop in de app, 'sleutel': de mail}. De ronde en de knoppen zetten dit zelf.
 AI_AANLEIDING: contextvars.ContextVar = contextvars.ContextVar("ai_aanleiding", default=None)
@@ -229,6 +242,8 @@ class ClaudeLLM:
         except anthropic.RateLimitError as e:
             raise LLMFout(f"rate limit: {e.message}") from e
         except anthropic.APIStatusError as e:
+            if e.status_code == 401:
+                raise AanmeldFout(f"API-fout 401 (authentication_error): {e.message}") from e
             raise LLMFout(f"API-fout {e.status_code}: {e.message}") from e
         except anthropic.APIConnectionError as e:
             raise LLMFout(f"geen verbinding met de API: {e}") from e
@@ -534,9 +549,12 @@ class ClaudeCodeLLM(ClaudeLLM):
         try:
             uit = json.loads(r.stdout)
         except json.JSONDecodeError:
-            raise LLMFout(f"Claude Code gaf geen JSON terug (code {r.returncode}): {(r.stderr or r.stdout)[:300]}")
+            tekst = (r.stderr or r.stdout)[:300]
+            raise (AanmeldFout if is_aanmeldfout(tekst) else LLMFout)(
+                f"Claude Code gaf geen JSON terug (code {r.returncode}): {tekst}")
         if r.returncode != 0 or uit.get("is_error"):
-            raise LLMFout(f"Claude Code-fout: {str(uit.get('result') or r.stderr)[:300]}")
+            tekst = str(uit.get("result") or r.stderr)[:300]
+            raise (AanmeldFout if is_aanmeldfout(tekst) else LLMFout)(f"Claude Code-fout: {tekst}")
         gebruik = uit.get("modelUsage")
         if isinstance(gebruik, dict) and gebruik and getattr(self, "_draad", None) is not None:
             # het model met het meeste antwoord; Claude Code noemt hier het echte model, niet de alias uit config
